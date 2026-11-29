@@ -4980,8 +4980,6 @@ document.getElementById("rosterPickModal").addEventListener("click", (e) => {
 
       // Service Worker 登録（PWAオフライン動作）
       // Service Worker is managed by the parent shell.
-        });
-      }
 
       // ---------------------------------------------------------
       // 1. 定数・カラーパレット・デフォルトプリセット
@@ -6614,21 +6612,32 @@ document.getElementById("rosterPickModal").addEventListener("click", (e) => {
         }
       });
 
-      // Override fullscreen button to request parent fullscreen so switcher stays visible
-      const origFsBtn = el.fullscreenBtn;
-      if (origFsBtn) {
-        const cloneFs = origFsBtn.cloneNode(true);
-        origFsBtn.parentNode.replaceChild(cloneFs, origFsBtn);
-        el.fullscreenBtn = cloneFs;
-        el.fullscreenIconContainer = cloneFs.querySelector('#fullscreenIconContainer');
-        cloneFs.addEventListener('click', () => {
-          if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'TOGGLE_FULLSCREEN' }, '*');
-          }
-        });
+      function setupParentFullscreen() {
+        const origFsBtn = el.fullscreenBtn;
+        if (origFsBtn) {
+          const cloneFs = origFsBtn.cloneNode(true);
+          origFsBtn.parentNode.replaceChild(cloneFs, origFsBtn);
+          el.fullscreenBtn = cloneFs;
+          el.fullscreenIconContainer = cloneFs.querySelector('#fullscreenIconContainer');
+          cloneFs.addEventListener('click', () => {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'TOGGLE_FULLSCREEN' }, '*');
+            }
+          });
+        }
       }
 
-      window.addEventListener('DOMContentLoaded', () => { init(); notifyParentTimerStatus(); });
+      function bootTimer() {
+        init();
+        setupParentFullscreen();
+        notifyParentTimerStatus();
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootTimer);
+      } else {
+        bootTimer();
+      }
     })();
   <\/script>
 </body>
