@@ -1166,6 +1166,195 @@
       font-weight: 800;
     }
 
+    /* =========================================================
+       授業ログ・振り返りモーダル用スタイル
+       ========================================================= */
+    .log-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-soft-border);
+    }
+    .log-banner-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-soft-text);
+      line-height: 1.5;
+    }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .log-empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.7;
+      background: var(--bg-subtle);
+      border-radius: 16px;
+      border: 1px dashed var(--border-strong);
+    }
+    .log-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .log-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .log-date {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .log-preset-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+    .log-summary-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .diff-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .diff-ok {
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+    }
+    .diff-over {
+      background: var(--red-soft);
+      color: var(--red-text);
+    }
+    .diff-under {
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+    }
+    .log-phases-table {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-modal);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .log-phase-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .log-phase-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .log-phase-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      color: var(--text-primary);
+      min-width: 0;
+    }
+    .log-phase-times {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .log-bar-track {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .log-bar-planned {
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-radius: 999px;
+      opacity: 0.28;
+    }
+    .log-bar-actual {
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-radius: 999px;
+      opacity: 0.92;
+    }
+    .log-memo-input {
+      width: 100%;
+      min-height: 54px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--bg-modal);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .log-memo-input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+    .log-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .log-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: var(--bg-modal);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      transition: background-color 0.2s;
+    }
+    .log-action-btn:hover {
+      background: var(--bg-subtle-hover);
+    }
+    .log-action-btn.danger:hover {
+      background: var(--red-soft);
+      color: var(--red-text);
+      border-color: transparent;
+    }
+
     /* トースト通知 */
     .toast-container {
       position: fixed;
@@ -1285,6 +1474,12 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
           </svg>
           <span class="btn-text">配分編集</span>
+        </button>
+
+        <button id="openLogBtn" type="button" class="tool-btn" title="授業の振り返りログを見る">
+          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+          </svg>
         </button>
 
         <button id="wakeLockToggleBtn" type="button" class="tool-btn active-emerald" title="画面スリープ防止 ON（タイマー稼働中に有効）" aria-pressed="true">
@@ -1490,6 +1685,48 @@
   </div>
 
   <!-- =========================================================
+       授業ログ・振り返りモーダル（予定 vs 実績の自動記録）
+       ========================================================= -->
+  <div id="logModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">授業ログ・振り返り</h2>
+          <p class="modal-subtitle">設定した時間配分と、実際の授業でかかった時間を自動記録します</p>
+        </div>
+        <button id="closeLogBtn" type="button" class="tool-btn" aria-label="閉じる">
+          <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 進行中の授業を途中でも手動記録できるバナー -->
+        <div id="currentSessionBanner" class="log-banner hidden">
+          <div class="log-banner-text">
+            <div>現在の授業を計測中（実績合計: <strong id="currentSessionElapsed" class="tabular-nums">00:00</strong>）</div>
+            <div style="opacity:0.85;">授業終了時に自動保存されますが、途中でも記録できます。</div>
+          </div>
+          <button id="saveCurrentSessionBtn" type="button" class="btn-primary-sm" style="flex-shrink:0;">
+            今の実績を記録する
+          </button>
+        </div>
+
+        <div id="logListContainer" class="log-list"></div>
+      </div>
+
+      <div class="modal-footer" style="justify-content:space-between;">
+        <div style="display:flex; gap:8px;">
+          <button id="exportLogsCsvBtn" type="button" class="btn-secondary-sm">CSV出力</button>
+          <button id="clearAllLogsBtn" type="button" class="btn-secondary-sm" style="color:#ef4444;">全削除</button>
+        </div>
+        <button id="closeLogFooterBtn" type="button" class="btn-primary-sm">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        カスタム確認モーダル（alert / confirm の代替）
        ========================================================= -->
   <div id="confirmModal" class="modal-backdrop hidden">
@@ -1517,6 +1754,8 @@
       // 1. 定数・プリセット定義
       // ---------------------------------------------------------
       const STORAGE_KEY = 'class_timekeeper_v1';
+      const LOG_STORAGE_KEY = 'class_timekeeper_logs_v1';
+      const MAX_LOGS = 50;
 
       const COLOR_PALETTE = [
         { name: 'ブルー', hex: '#3b82f6' },
@@ -1590,6 +1829,10 @@
       const wakeLockSupported = 'wakeLock' in navigator;
       let audioCtx = null;
 
+      // 授業ログ履歴 ＆ 現在の授業セッション計測データ
+      let lessonLogs = [];
+      let currentSession = null;
+
       // ---------------------------------------------------------
       // 3. DOM参照
       // ---------------------------------------------------------
@@ -1601,6 +1844,7 @@
         currentClock: document.getElementById('currentClock'),
         totalRemainingDisplay: document.getElementById('totalRemainingDisplay'),
         openEditorBtn: document.getElementById('openEditorBtn'),
+        openLogBtn: document.getElementById('openLogBtn'),
         wakeLockToggleBtn: document.getElementById('wakeLockToggleBtn'),
         wakeLockIconContainer: document.getElementById('wakeLockIconContainer'),
         wakeLockDot: document.getElementById('wakeLockDot'),
@@ -1660,6 +1904,16 @@
         addPhaseBtn: document.getElementById('addPhaseBtn'),
         editorPhaseList: document.getElementById('editorPhaseList'),
 
+        logModal: document.getElementById('logModal'),
+        closeLogBtn: document.getElementById('closeLogBtn'),
+        closeLogFooterBtn: document.getElementById('closeLogFooterBtn'),
+        currentSessionBanner: document.getElementById('currentSessionBanner'),
+        currentSessionElapsed: document.getElementById('currentSessionElapsed'),
+        saveCurrentSessionBtn: document.getElementById('saveCurrentSessionBtn'),
+        logListContainer: document.getElementById('logListContainer'),
+        exportLogsCsvBtn: document.getElementById('exportLogsCsvBtn'),
+        clearAllLogsBtn: document.getElementById('clearAllLogsBtn'),
+
         confirmModal: document.getElementById('confirmModal'),
         confirmTitle: document.getElementById('confirmTitle'),
         confirmMessage: document.getElementById('confirmMessage'),
@@ -1694,6 +1948,29 @@
         const mins = Math.floor(clamped / 60);
         const secs = clamped % 60;
         return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      // 予定との差分（±M分SS秒）を読みやすくフォーマット
+      function formatDiffLabel(diffSec) {
+        const rounded = Math.round(diffSec);
+        if (Math.abs(rounded) < 10) return 'ほぼ予定通り';
+        const sign = rounded > 0 ? '+' : '-';
+        const abs = Math.abs(rounded);
+        const m = Math.floor(abs / 60);
+        const s = abs % 60;
+        if (m > 0 && s > 0) return `${sign}${m}分${s}秒`;
+        if (m > 0) return `${sign}${m}分`;
+        return `${sign}${s}秒`;
+      }
+
+      function formatDateTime(isoString) {
+        const d = new Date(isoString);
+        const y = d.getFullYear();
+        const mo = String(d.getMonth() + 1).padStart(2, '0');
+        const da = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${y}/${mo}/${da} ${hh}:${mm}`;
       }
 
       function describeRemainingSector(cx, cy, r, ratio) {
@@ -1846,6 +2123,75 @@
         }
       }
 
+      function saveLogsToStorage() {
+        try {
+          localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(lessonLogs.slice(0, MAX_LOGS)));
+        } catch (e) {
+          // ストレージ制限時は無視
+        }
+      }
+
+      function loadLogsFromStorage() {
+        try {
+          const raw = localStorage.getItem(LOG_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) lessonLogs = parsed;
+          }
+        } catch (e) {
+          lessonLogs = [];
+        }
+      }
+
+      // 現在の授業セッション計測を初期化
+      function initCurrentSession() {
+        const activePreset = state.presets.find((p) => p.id === state.activePresetId);
+        currentSession = {
+          id: generateId('log'),
+          startedAt: null,
+          finishedAt: null,
+          presetName: activePreset ? activePreset.name : 'カスタム配分',
+          adjustCount: 0,
+          saved: false,
+          phases: state.phases.map((p) => ({
+            name: p.name,
+            color: p.color,
+            plannedSec: Math.max(1, p.minutes) * 60,
+            actualSec: 0,
+          })),
+        };
+      }
+
+      // 現在の授業セッションをログ配列へ保存
+      function saveCurrentSessionToLogs(isCompleted = false) {
+        if (!currentSession) return false;
+        const totalActual = currentSession.phases.reduce((sum, p) => sum + p.actualSec, 0);
+        if (totalActual < 1) return false;
+
+        const nowIso = new Date().toISOString();
+        const entry = {
+          id: currentSession.saved ? generateId('log') : currentSession.id,
+          startedAt: currentSession.startedAt || nowIso,
+          finishedAt: nowIso,
+          completed: isCompleted,
+          presetName: currentSession.presetName,
+          adjustCount: currentSession.adjustCount,
+          memo: '',
+          phases: currentSession.phases.map((p) => ({
+            name: p.name,
+            color: p.color,
+            plannedSec: p.plannedSec,
+            actualSec: Math.round(p.actualSec),
+          })),
+        };
+
+        lessonLogs.unshift(entry);
+        if (lessonLogs.length > MAX_LOGS) lessonLogs = lessonLogs.slice(0, MAX_LOGS);
+        currentSession.saved = true;
+        saveLogsToStorage();
+        return true;
+      }
+
       function loadFromStorage() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1894,6 +2240,7 @@
         const sec = firstPhase ? Math.max(1, firstPhase.minutes) * 60 : 60;
         state.phaseTotalSec = sec;
         state.phaseRemainingSec = sec;
+        initCurrentSession();
         updateWakeLock(false);
         renderAll();
       }
@@ -1915,6 +2262,9 @@
 
         state.isRunning = !state.isRunning;
         if (state.isRunning) {
+          if (currentSession && !currentSession.startedAt) {
+            currentSession.startedAt = new Date().toISOString();
+          }
           state.lastTickMs = performance.now();
           updateWakeLock(true);
         } else {
@@ -1943,6 +2293,7 @@
 
       function adjustCurrentPhaseMinutes(deltaMinutes) {
         if (state.isFinished) return;
+        if (currentSession) currentSession.adjustCount += 1;
         const nextRemaining = state.phaseRemainingSec + deltaMinutes * 60;
         if (nextRemaining <= 0) {
           advancePhaseAutomatically();
@@ -1975,7 +2326,8 @@
           updateWakeLock(false);
           triggerVisualFlash('#10b981');
           playGentleChime(true);
-          showToast('授業時間が終了しました。お疲れさまでした！');
+          const didSave = saveCurrentSessionToLogs(true);
+          showToast(didSave ? '授業終了！実績を授業ログに自動記録しました' : '授業時間が終了しました。お疲れさまでした！');
         }
         renderAll();
       }
@@ -1998,6 +2350,10 @@
         if (state.isRunning && !state.isFinished) {
           if (state.lastTickMs !== null) {
             const dt = (nowMs - state.lastTickMs) / 1000;
+            // 現在フェーズの実績時間を自動加算（予定との比較ログ用）
+            if (currentSession && currentSession.phases[state.currentPhaseIndex]) {
+              currentSession.phases[state.currentPhaseIndex].actualSec += dt;
+            }
             state.phaseRemainingSec -= dt;
             if (state.phaseRemainingSec <= 0) {
               advancePhaseAutomatically();
@@ -2314,6 +2670,203 @@
         el.editorModal.classList.add('hidden');
       }
 
+      // ---------------------------------------------------------
+      // 9.5 授業ログ・振り返りモーダルロジック
+      // ---------------------------------------------------------
+      function openLogModal() {
+        renderLogModal();
+        el.logModal.classList.remove('hidden');
+      }
+
+      function closeLogModal() {
+        el.logModal.classList.add('hidden');
+      }
+
+      function buildLogPlainText(log) {
+        const totalPlanned = log.phases.reduce((s, p) => s + p.plannedSec, 0);
+        const totalActual = log.phases.reduce((s, p) => s + p.actualSec, 0);
+        const lines = [
+          `【授業タイムキーパー 振り返りログ】`,
+          `日時: ${formatDateTime(log.startedAt)}`,
+          `配分: ${log.presetName}`,
+          `合計: 予定 ${formatElapsedMMSS(totalPlanned)} → 実績 ${formatElapsedMMSS(totalActual)}（${formatDiffLabel(totalActual - totalPlanned)}）`,
+          `--- フェーズ別実績 ---`,
+        ];
+        log.phases.forEach((p, idx) => {
+          const diff = formatDiffLabel(p.actualSec - p.plannedSec);
+          lines.push(`${idx + 1}. ${p.name}: 予定 ${formatElapsedMMSS(p.plannedSec)} / 実績 ${formatElapsedMMSS(p.actualSec)}（${diff}）`);
+        });
+        if (log.memo && log.memo.trim()) {
+          lines.push(`--- 振り返りメモ ---`);
+          lines.push(log.memo.trim());
+        }
+        return lines.join('\n');
+      }
+
+      function exportLogsToCsv() {
+        if (lessonLogs.length === 0) {
+          showToast('出力する授業ログがありません');
+          return;
+        }
+        const headers = ['日時', 'プリセット名', 'ステータス', '予定合計(分)', '実績合計(分)', '差分(秒)', 'フェーズ詳細', '振り返りメモ'];
+        const rows = lessonLogs.map((log) => {
+          const totalPlanned = log.phases.reduce((s, p) => s + p.plannedSec, 0);
+          const totalActual = log.phases.reduce((s, p) => s + p.actualSec, 0);
+          const detail = log.phases.map((p) => `${p.name}(予定${Math.round(p.plannedSec / 60)}分/実績${formatElapsedMMSS(p.actualSec)})`).join(' | ');
+          return [
+            formatDateTime(log.startedAt),
+            log.presetName,
+            log.completed ? '完了' : '途中記録',
+            (totalPlanned / 60).toFixed(1),
+            (totalActual / 60).toFixed(1),
+            Math.round(totalActual - totalPlanned),
+            detail,
+            (log.memo || '').replace(/\r?\n/g, ' '),
+          ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
+        });
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `class-timekeeper-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('CSVファイルをダウンロードしました');
+      }
+
+      function renderLogModal() {
+        // 現在のセッションに実績があり未保存なら途中保存バナーを表示
+        const currentActual = currentSession
+          ? currentSession.phases.reduce((s, p) => s + p.actualSec, 0)
+          : 0;
+        if (currentSession && currentActual >= 1 && !currentSession.saved) {
+          el.currentSessionBanner.classList.remove('hidden');
+          el.currentSessionElapsed.textContent = formatElapsedMMSS(currentActual);
+        } else {
+          el.currentSessionBanner.classList.add('hidden');
+        }
+
+        el.logListContainer.innerHTML = '';
+        if (lessonLogs.length === 0) {
+          el.logListContainer.innerHTML = `
+            <div class="log-empty">
+              <div style="font-weight:800; color:var(--text-primary); margin-bottom:4px;">まだ授業ログがありません</div>
+              <div>タイマーを開始して授業を終えると、<br>各フェーズの「予定時間 vs 実際にかかった時間」が自動でここに記録されます。</div>
+            </div>
+          `;
+          return;
+        }
+
+        lessonLogs.forEach((log) => {
+          const totalPlanned = log.phases.reduce((s, p) => s + p.plannedSec, 0);
+          const totalActual = log.phases.reduce((s, p) => s + p.actualSec, 0);
+          const totalDiff = totalActual - totalPlanned;
+          const diffClass = Math.abs(totalDiff) < 10 ? 'diff-ok' : (totalDiff > 0 ? 'diff-over' : 'diff-under');
+
+          const card = document.createElement('article');
+          card.className = 'log-card';
+
+          // カードヘッダー
+          const header = document.createElement('div');
+          header.className = 'log-card-header';
+          header.innerHTML = `
+            <div>
+              <div class="log-date tabular-nums">${escapeHtml(formatDateTime(log.startedAt))}${log.completed ? '' : '（途中記録）'}</div>
+              <div class="log-preset-title">${escapeHtml(log.presetName)}</div>
+            </div>
+            <div class="log-summary-badges tabular-nums">
+              <span class="badge">実績 ${formatElapsedMMSS(totalActual)} / 予定 ${formatElapsedMMSS(totalPlanned)}</span>
+              <span class="diff-badge ${diffClass}">${escapeHtml(formatDiffLabel(totalDiff))}</span>
+            </div>
+          `;
+          card.appendChild(header);
+
+          // フェーズ別 予定 vs 実績テーブル
+          const table = document.createElement('div');
+          table.className = 'log-phases-table';
+
+          log.phases.forEach((p) => {
+            const pDiff = p.actualSec - p.plannedSec;
+            const pDiffClass = Math.abs(pDiff) < 10 ? 'diff-ok' : (pDiff > 0 ? 'diff-over' : 'diff-under');
+            const maxSec = Math.max(p.plannedSec, p.actualSec, 1);
+            const plannedPct = (p.plannedSec / maxSec) * 100;
+            const actualPct = (p.actualSec / maxSec) * 100;
+
+            const row = document.createElement('div');
+            row.className = 'log-phase-row';
+            row.innerHTML = `
+              <div class="log-phase-top">
+                <span class="log-phase-name">
+                  <span class="legend-dot" style="background:${p.color}"></span>
+                  <span>${escapeHtml(p.name)}</span>
+                </span>
+                <span class="log-phase-times tabular-nums">
+                  <span>予定 ${formatElapsedMMSS(p.plannedSec)}</span>
+                  <span style="opacity:0.45;">→</span>
+                  <strong>実績 ${formatElapsedMMSS(p.actualSec)}</strong>
+                  <span class="diff-badge ${pDiffClass}" style="padding:1px 6px;">${escapeHtml(formatDiffLabel(pDiff))}</span>
+                </span>
+              </div>
+              <div class="log-bar-track" title="薄いバー: 予定 / 濃いバー: 実績">
+                <div class="log-bar-planned" style="width:${plannedPct.toFixed(1)}%; background:${p.color};"></div>
+                <div class="log-bar-actual" style="width:${actualPct.toFixed(1)}%; background:${pDiff > 30 ? '#ef4444' : p.color};"></div>
+              </div>
+            `;
+            table.appendChild(row);
+          });
+          card.appendChild(table);
+
+          // 振り返りメモ入力欄（自動保存）
+          const memoInput = document.createElement('textarea');
+          memoInput.className = 'log-memo-input';
+          memoInput.placeholder = '振り返りメモ（例：導入が2分延びたが、活動で巻き返せた）';
+          memoInput.value = log.memo || '';
+          memoInput.addEventListener('change', (e) => {
+            log.memo = e.target.value;
+            saveLogsToStorage();
+            showToast('メモを保存しました');
+          });
+          card.appendChild(memoInput);
+
+          // アクションボタン（テキストコピー・削除）
+          const actions = document.createElement('div');
+          actions.className = 'log-card-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'log-action-btn';
+          copyBtn.textContent = 'テキストコピー';
+          copyBtn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(buildLogPlainText(log));
+              showToast('振り返りテキストをコピーしました');
+            } catch (e) {
+              showToast('コピーに失敗しました');
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'log-action-btn danger';
+          delBtn.textContent = '削除';
+          delBtn.addEventListener('click', () => {
+            lessonLogs = lessonLogs.filter((item) => item.id !== log.id);
+            saveLogsToStorage();
+            renderLogModal();
+            showToast('ログを削除しました');
+          });
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(delBtn);
+          card.appendChild(actions);
+
+          el.logListContainer.appendChild(card);
+        });
+      }
+
       function renderEditorPresets() {
         el.editorPresetChips.innerHTML = '';
         state.presets.forEach((preset) => {
@@ -2560,6 +3113,30 @@
         el.closeEditorBtn.addEventListener('click', closeEditor);
         el.cancelEditorBtn.addEventListener('click', closeEditor);
 
+        // 授業ログモーダル操作
+        el.openLogBtn.addEventListener('click', openLogModal);
+        el.closeLogBtn.addEventListener('click', closeLogModal);
+        el.closeLogFooterBtn.addEventListener('click', closeLogModal);
+
+        el.saveCurrentSessionBtn.addEventListener('click', () => {
+          if (saveCurrentSessionToLogs(false)) {
+            renderLogModal();
+            showToast('現在の実績を授業ログに保存しました');
+          }
+        });
+
+        el.exportLogsCsvBtn.addEventListener('click', exportLogsToCsv);
+
+        el.clearAllLogsBtn.addEventListener('click', () => {
+          if (lessonLogs.length === 0) return;
+          showConfirm('授業ログをすべて削除', '保存されているすべての授業ログを削除しますか？この操作は取り消せません。', () => {
+            lessonLogs = [];
+            saveLogsToStorage();
+            renderLogModal();
+            showToast('すべての授業ログを削除しました');
+          });
+        });
+
         el.addPhaseBtn.addEventListener('click', () => {
           const nextColor = COLOR_PALETTE[editorDraftPhases.length % COLOR_PALETTE.length].hex;
           editorDraftPhases.push({
@@ -2629,9 +3206,15 @@
         });
 
         document.addEventListener('keydown', (e) => {
-          const isModalOpen = !el.editorModal.classList.contains('hidden') || !el.confirmModal.classList.contains('hidden');
+          const isModalOpen =
+            !el.editorModal.classList.contains('hidden') ||
+            !el.logModal.classList.contains('hidden') ||
+            !el.confirmModal.classList.contains('hidden');
           if (isModalOpen) {
-            if (e.key === 'Escape') closeEditor();
+            if (e.key === 'Escape') {
+              closeEditor();
+              closeLogModal();
+            }
             return;
           }
           if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'SELECT') {
@@ -2666,6 +3249,7 @@
       function init() {
         initTimerTicks();
         loadFromStorage();
+        loadLogsFromStorage();
         renderPresetSelect();
         resetTimerToStart();
         bindEvents();

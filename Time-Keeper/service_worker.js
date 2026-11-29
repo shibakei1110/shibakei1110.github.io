@@ -4,7 +4,7 @@
 // オフライン（機内モード・Wi-Fiなし）でも即座に起動させます。
 // =========================================================
 
-const CACHE_NAME = 'class-timekeeper-pwa-v1';
+const CACHE_NAME = 'class-timekeeper-pwa-v2';
 
 // 相対パスで指定することで GitHub Pages のサブディレクトリ構成でも確実に動作します
 const ASSETS_TO_CACHE = [
