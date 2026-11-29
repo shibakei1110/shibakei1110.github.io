@@ -1,1 +1,1491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
+<!-- iPad / iPhone ホーム画面追加・全画面起動用設定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="座席評価">
+<meta name="theme-color" content="#0f172a">
+
+<!-- ブラウザタブ用SVGファビコン -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230f172a'/%3E%3Crect x='22' y='24' width='136' height='22' rx='6' fill='%2314532d' stroke='%2392400e' stroke-width='4'/%3E%3Crect x='22' y='60' width='40' height='36' rx='8' fill='%23334155'/%3E%3Crect x='70' y='60' width='40' height='36' rx='8' fill='%23065f46' stroke='%2310b981' stroke-width='4'/%3E%3Crect x='118' y='60' width='40' height='36' rx='8' fill='%23334155'/%3E%3Crect x='22' y='108' width='40' height='36' rx='8' fill='%23065f46' stroke='%2310b981' stroke-width='4'/%3E%3Crect x='70' y='108' width='40' height='36' rx='8' fill='%23334155'/%3E%3Crect x='118' y='108' width='40' height='36' rx='8' fill='%232563eb'/%3E%3C/svg%3E">
+<!-- iOSホーム画面用アイコン（ページ読込時にPNGを自動セット） -->
+<link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
+
+<title>座席表タップ式 観点別パフォーマンス評価カウンター</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --seat: #334155;
+    --seat-done: #065f46;
+    --seat-absent: #3f1d2e;
+    --accent: #3b82f6;
+    --green: #10b981;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #475569;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    overscroll-behavior: none;
+    background: var(--bg);
+  }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ホーム画面（全画面アプリ）起動時の上部余白調整 */
+  @media (display-mode: standalone) {
+    body {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+  }
+
+  /* ヘッダーバー */
+  .topbar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .topbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  select, input[type="date"], input[type="text"], input[type="number"] {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 15px;
+    outline: none;
+  }
+  input[type="text"].topic-input { width: 170px; }
+
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fff;
+    background: var(--seat);
+    transition: transform 0.1s, opacity 0.2s;
+    white-space: nowrap;
+  }
+  button:active { transform: scale(0.96); }
+  .btn-primary { background: var(--accent); }
+  .btn-green { background: var(--green); }
+  .btn-yellow { background: var(--yellow); color: #111; }
+  .btn-red { background: var(--red); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+  /* サブバー */
+  .subbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .badge-summary {
+    background: var(--panel);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: bold;
+  }
+
+  /* 座席表エリア */
+  .classroom-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 8px 10px;
+    gap: 8px;
+    width: 100%;
+  }
+  .blackboard {
+    background: #14532d;
+    border: 2px solid #92400e;
+    color: #dcfce7;
+    text-align: center;
+    padding: 5px;
+    margin: 0;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 13px;
+    letter-spacing: 4px;
+  }
+  .seat-grid {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+  }
+
+  /* 各座席カード（正方形に近い長方形＋名前をど真ん中） */
+  .seat-card {
+    position: relative;
+    background: var(--seat);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 8px 6px;
+    aspect-ratio: 1.15 / 1;
+    min-height: 92px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    overflow: hidden;
+  }
+  .seat-card:active { transform: scale(0.97); }
+  .seat-card.evaluated {
+    background: var(--seat-done);
+    border-color: #10b981;
+  }
+  .seat-card.absent {
+    background: var(--seat-absent);
+    border-color: #ef4444;
+    opacity: 0.78;
+  }
+  .seat-card.empty-hidden {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .seat-card.empty-edit {
+    background: rgba(15, 23, 42, 0.45);
+    border: 2px dashed #475569;
+    color: #94a3b8;
+    justify-content: center;
+  }
+
+  /* 生徒名：大きく・枠のど真ん中 */
+  .seat-name {
+    font-size: clamp(18px, 2.4vw, 28px);
+    font-weight: 800;
+    line-height: 1.2;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0 2px;
+  }
+
+  /* 評価バッジは枠の下部に配置 */
+  .seat-badges {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+    pointer-events: none;
+  }
+  .seat-card.has-badges .seat-name {
+    transform: translateY(-7px);
+  }
+
+  .mini-badge {
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: bold;
+    background: rgba(0,0,0,0.45);
+    color: #fff;
+    line-height: 1.3;
+  }
+  .mini-badge.grade-A { background: #2563eb; }
+  .mini-badge.grade-B { background: #0d9488; }
+  .mini-badge.grade-C { background: #d97706; }
+  .mini-badge.cnt { background: #7c3aed; }
+  .mini-badge.memo-dot { background: #ec4899; }
+
+  /* モーダル共通 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+  }
+  .modal-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 540px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title { font-size: 19px; font-weight: bold; }
+
+  /* 評価モーダル */
+  .eval-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .eval-label { font-size: 14px; font-weight: bold; color: #cbd5e1; }
+  .grade-btns { display: flex; gap: 6px; }
+  .grade-btn {
+    width: 48px;
+    height: 42px;
+    font-size: 16px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .grade-btn.active-A { background: #2563eb; color: #fff; border-color: #60a5fa; }
+  .grade-btn.active-B { background: #0d9488; color: #fff; border-color: #2dd4bf; }
+  .grade-btn.active-C { background: #d97706; color: #fff; border-color: #fbbf24; }
+
+  .counter-wrap { display: flex; align-items: center; gap: 12px; }
+  .counter-val { font-size: 24px; font-weight: bold; min-width: 36px; text-align: center; }
+  .counter-btn { width: 46px; height: 42px; font-size: 20px; }
+
+  .quick-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .quick-tag {
+    font-size: 12px;
+    padding: 5px 10px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: #cbd5e1;
+  }
+  textarea {
+    width: 100%;
+    min-height: 75px;
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .modal-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .modal-footer button { flex: 1; padding: 11px; font-size: 15px; }
+
+  /* 生徒選択（名簿）モーダル */
+  .roster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+    max-height: 46dvh;
+    overflow-y: auto;
+    padding: 4px 2px;
+    margin-bottom: 12px;
+  }
+  .roster-item {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .roster-item:active { transform: scale(0.96); }
+  .roster-item.assigned {
+    background: #1e293b;
+    border-color: #334155;
+    color: var(--muted);
+  }
+  .roster-item.current-seat {
+    background: #1d4ed8;
+    border-color: #60a5fa;
+    color: #fff;
+  }
+  .roster-status {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-weight: normal;
+  }
+  .status-assigned { background: #334155; color: #cbd5e1; }
+  .status-current { background: rgba(255,255,255,0.2); color: #fff; }
+
+  .manual-input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .manual-input-row input { flex: 1; }
+
+  .section-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .section-box h3 { margin: 0 0 8px 0; font-size: 15px; color: #93c5fd; }
+  .help-text { font-size: 12px; color: var(--muted); margin: 4px 0 8px 0; line-height: 1.5; }
+
+  .hidden { display: none !important; }
+  .edit-banner {
+    background: #b45309;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-weight: bold;
+    font-size: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* iPhone 横画面（ランドスケープ）最適化 */
+  @media (orientation: landscape) and (max-height: 520px) {
+    body {
+      padding-top: max(6px, env(safe-area-inset-top));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .topbar {
+      padding: 6px 10px;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .topbar select,
+    .topbar input[type="date"],
+    .topbar input[type="text"] {
+      padding: 5px 8px;
+      font-size: 13px;
+    }
+    input[type="text"].topic-input { width: 130px; }
+    .topbar button {
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+    .subbar {
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .autosave-note { display: none; }
+    .classroom-wrap {
+      padding: 6px 8px;
+      gap: 6px;
+    }
+    .blackboard {
+      padding: 3px;
+      font-size: 12px;
+    }
+    .seat-grid { gap: 6px; }
+    .seat-card {
+      aspect-ratio: 1.2 / 1;
+      min-height: 70px;
+      padding: 6px 4px;
+      border-radius: 10px;
+    }
+    .seat-name {
+      font-size: clamp(16px, 2.3vw, 22px);
+    }
+    .seat-card.has-badges .seat-name {
+      transform: translateY(-6px);
+    }
+    .mini-badge {
+      font-size: 10px;
+      padding: 1px 4px;
+    }
+  }
+
+  /* iPhone 縦画面（ポートレート）最適化 */
+  @media (max-width: 600px) and (orientation: portrait) {
+    .topbar {
+      padding: 8px;
+      gap: 6px;
+    }
+    .topbar-group { width: 100%; }
+    input[type="text"].topic-input { flex: 1; min-width: 120px; }
+    .topbar button {
+      padding: 7px 10px;
+      font-size: 12px;
+      flex: 1 1 auto;
+    }
+    .classroom-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px;
+    }
+    .seat-grid {
+      gap: 5px;
+      min-width: 460px;
+    }
+    .seat-card {
+      aspect-ratio: 1.08 / 1;
+      min-height: 76px;
+    }
+    .seat-name {
+      font-size: 16px;
+    }
+  }
+
+  /* iPad 最適化 */
+  @media (min-width: 768px) and (max-width: 1366px) {
+    .seat-grid { gap: 10px; }
+    .seat-card {
+      aspect-ratio: 1.15 / 1;
+      min-height: 100px;
+    }
+    .seat-name {
+      font-size: clamp(20px, 2.5vw, 28px);
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ヘッダー操作バー -->
+<div class="topbar">
+  <div class="topbar-group">
+    <select id="classSelect" onchange="switchClass()"></select>
+    <input type="date" id="lessonDate">
+    <input type="text" id="lessonTopic" class="topic-input" placeholder="単元・テーマ" oninput="saveTopic()">
+  </div>
+  <div class="topbar-group">
+    <button class="btn-outline" onclick="toggleViewMode()" id="viewModeBtn">🔄 教卓視点</button>
+    <button class="btn-outline" onclick="toggleEditSeatMode()" id="editSeatBtn">🪑 座席編集</button>
+    <button class="btn-outline" onclick="openSettings()">⚙️ 設定・読込</button>
+    <button class="btn-primary" onclick="exportCSV()">📥 CSV</button>
+    <button class="btn-green" onclick="sendToGAS()" id="sendGasBtn">☁️ スプシ追記</button>
+  </div>
+</div>
+
+<!-- サブバー -->
+<div class="subbar">
+  <div class="badge-summary" id="summaryText">評価済み: 0 / 0 人</div>
+  <div class="topbar-group">
+    <span class="autosave-note" style="font-size:12px;">💾 自動保存ON（次回起動時に復元）</span>
+    <button class="btn-outline" style="padding:4px 10px; font-size:12px;" onclick="clearTodayEvaluations()">🧹 今日の評価をリセット</button>
+  </div>
+</div>
+
+<!-- 座席編集モード中の案内バナー -->
+<div id="editBanner" class="edit-banner hidden">
+  <span>🪑 座席編集モード中：各マスをタップして「名簿から生徒を選択」または「空席にする」ことができます。</span>
+  <button class="btn-red" style="padding:6px 12px; font-size:13px;" onclick="clearAllSeats()">🧹 全席クリア</button>
+</div>
+
+<!-- 教室・座席表エリア -->
+<div class="classroom-wrap" id="classroomWrap">
+  <div class="blackboard" id="boardTop">黒 板 （前）</div>
+  <div class="seat-grid" id="seatGrid"></div>
+  <div class="blackboard hidden" id="boardBottom">教 卓 ・ 黒 板 （手前）</div>
+</div>
+
+<!-- ① 評価入力モーダル -->
+<div id="evalModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="evalStudentName">生徒名</div>
+      <label style="display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer;">
+        <input type="checkbox" id="evalAbsent" style="width:18px; height:18px;"> 欠席
+      </label>
+    </div>
+
+    <div class="eval-row">
+      <div class="eval-label">知識・技能</div>
+      <div class="grade-btns" data-field="k">
+        <button class="grade-btn" onclick="setGrade('k','A')">A</button>
+        <button class="grade-btn" onclick="setGrade('k','B')">B</button>
+        <button class="grade-btn" onclick="setGrade('k','C')">C</button>
+      </div>
+    </div>
+
+    <div class="eval-row">
+      <div class="eval-label">思考・判断・表現</div>
+      <div class="grade-btns" data-field="t">
+        <button class="grade-btn" onclick="setGrade('t','A')">A</button>
+        <button class="grade-btn" onclick="setGrade('t','B')">B</button>
+        <button class="grade-btn" onclick="setGrade('t','C')">C</button>
+      </div>
+    </div>
+
+    <div class="eval-row">
+      <div class="eval-label">主体的に学習に取り組む態度</div>
+      <div class="grade-btns" data-field="a">
+        <button class="grade-btn" onclick="setGrade('a','A')">A</button>
+        <button class="grade-btn" onclick="setGrade('a','B')">B</button>
+        <button class="grade-btn" onclick="setGrade('a','C')">C</button>
+      </div>
+    </div>
+
+    <div class="eval-row" style="margin-top:14px;">
+      <div class="eval-label">💬 発言・貢献回数</div>
+      <div class="counter-wrap">
+        <button class="counter-btn" onclick="changeCount(-1)">－</button>
+        <div class="counter-val" id="evalCount">0</div>
+        <button class="counter-btn btn-primary" onclick="changeCount(1)">＋</button>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <div class="eval-label" style="margin-bottom:6px;">📝 一言メモ</div>
+      <div class="quick-tags">
+        <button class="quick-tag" onclick="addMemoTag('挙手発言')">＋挙手発言</button>
+        <button class="quick-tag" onclick="addMemoTag('鋭い視点')">＋鋭い視点</button>
+        <button class="quick-tag" onclick="addMemoTag('班をリード')">＋班をリード</button>
+        <button class="quick-tag" onclick="addMemoTag('発表良好')">＋発表良好</button>
+        <button class="quick-tag" onclick="addMemoTag('要フォロー')">＋要フォロー</button>
+      </div>
+      <textarea id="evalMemo" placeholder="気づいたことを記録..."></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="clearSingleEval()">クリア</button>
+      <button class="btn-green" onclick="saveEvalModal()">保存して閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ② 生徒選択（名簿から配置）モーダル -->
+<div id="rosterPickModal" class="modal-backdrop hidden">
+  <div class="modal-box" style="max-width: 580px;">
+    <div class="modal-header">
+      <div class="modal-title" id="pickSeatTitle">座席に生徒を配置</div>
+      <button class="btn-outline" onclick="closeRosterPickModal()">✕ 閉じる</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+      <input type="text" id="rosterFilterInput" placeholder="🔍 名前で絞り込み..." style="flex:1;" oninput="renderRosterPickList()">
+      <button class="btn-red" onclick="setSeatEmpty()">🚫 空席にする</button>
+    </div>
+
+    <div id="rosterPickHint" class="help-text" style="margin-bottom:8px;">
+      名簿の生徒をタップするとこの席に配置されます（すでに別の席にいる生徒を選ぶと、元の席から移動します）。
+    </div>
+
+    <div id="rosterPickGrid" class="roster-grid"></div>
+
+    <div class="manual-input-row">
+      <input type="text" id="manualSeatName" placeholder="名簿にない名前を直接入力...">
+      <button class="btn-primary" onclick="applyManualSeatName()">直接セット</button>
+    </div>
+  </div>
+</div>
+
+<!-- ③ 設定・名簿/座席表読込モーダル -->
+<div id="settingsModal" class="modal-backdrop hidden">
+  <div class="modal-box" style="max-width: 620px;">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ クラス・名簿・座席表・GAS設定</div>
+      <button class="btn-outline" onclick="closeSettings()">✕ 閉じる</button>
+    </div>
+
+    <div class="section-box">
+      <h3>🏫 現在のクラスの縦×横サイズ・名称</h3>
+      <div class="topbar-group" style="margin-bottom:8px;">
+        <input type="text" id="setClassName" style="width:130px;" placeholder="クラス名">
+        <label>横(列): <input type="number" id="setCols" min="1" max="12" style="width:65px;"></label>
+        <label>縦(行): <input type="number" id="setRows" min="1" max="12" style="width:65px;"></label>
+        <button class="btn-primary" onclick="applyClassGridSize()">サイズ変更</button>
+      </div>
+      <div class="help-text">※不揃いなクラス（例：1列だけ7人、他は6人）は、最大の「横6 × 縦7」に設定し、余分なマスを空席にします。</div>
+      <div class="topbar-group">
+        <button class="btn-outline" onclick="addNewClass()">＋ 新しいクラスを追加</button>
+        <button class="btn-red" onclick="deleteCurrentClass()" style="font-size:12px;">このクラスを削除</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h3>🧑‍🎓 生徒名簿の一括登録（座席タップ選択用）</h3>
+      <div class="help-text">
+        Excelの出席番号順の名簿（1列分）をコピーして下に貼り付け（1行に1人）してください。<br>
+        登録すると「🪑 座席編集」でマスをタップしたときに名簿一覧から選んで配置できます。
+      </div>
+      <textarea id="rosterPasteArea" placeholder="山田 太郎&#10;佐藤 花子&#10;鈴木 一郎&#10;..."></textarea>
+      <div class="topbar-group" style="margin-top:8px;">
+        <button class="btn-green" style="flex:1;" onclick="importRosterList()">💾 この名簿を保存する</button>
+        <button class="btn-outline" onclick="extractRosterFromSeats()" style="font-size:12px;">今の座席表から名簿を作成</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h3>📋 Excelの座席表をそのまま一括コピペ（不揃い対応）</h3>
+      <div class="help-text">
+        Excelで作成した座席表（黒板が上）のセル範囲をそのままコピーして下に貼り付けてください。<br>
+        <strong>空白セルは自動的に「空席（非表示）」</strong>になり、名簿にも自動登録されます。
+      </div>
+      <textarea id="excelPasteArea" placeholder="Excelからコピーした座席表をここに貼り付け..."></textarea>
+      <button class="btn-primary" style="width:100%; margin-top:8px;" onclick="importExcelSeats()">📥 この座席表を反映する</button>
+    </div>
+
+    <div class="section-box">
+      <h3>☁️ Googleスプレッドシート連携（GAS URL）</h3>
+      <div class="help-text">デプロイしたGASの「ウェブアプリ URL」を貼り付けて保存してください。</div>
+      <input type="text" id="setGasUrl" style="width:100%; margin-bottom:8px;" placeholder="https://script.google.com/macros/s/....../exec">
+      <button class="btn-primary" style="width:100%;" onclick="saveGasUrl()">URLを保存</button>
+    </div>
+
+    <div class="section-box">
+      <h3>💾 座席表・名簿データのバックアップ（別端末への移行用）</h3>
+      <div class="help-text">
+        データは自動でこのブラウザに保存されますが、別端末（PC ⇔ iPad / iPhone）へ移す場合はバックアップファイルをご利用ください。
+      </div>
+      <div class="topbar-group">
+        <button class="btn-outline" onclick="exportBackupJson()">📤 バックアップ保存</button>
+        <button class="btn-outline" onclick="document.getElementById('backupFileInput').click()">📥 バックアップ復元</button>
+        <input type="file" id="backupFileInput" accept=".json" class="hidden" onchange="importBackupJson(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================
+   iOSホーム画面用 PNGアイコン自動生成
+========================================== */
+(function generateAppleTouchIcon() {
+  try {
+    const size = 180;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+
+    // 背景
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, size, size);
+
+    const drawRoundRect = (x, y, w, h, r, fill, stroke, lineWidth = 4) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    };
+
+    // 黒板
+    drawRoundRect(22, 22, 136, 24, 6, "#14532d", "#92400e", 3);
+
+    // 座席グリッド（3x2）
+    const cols = [22, 70, 118];
+    const rows = [62, 112];
+    const states = [
+      ["#334155", null],
+      ["#065f46", "#10b981"],
+      ["#334155", null],
+      ["#065f46", "#10b981"],
+      ["#334155", null],
+      ["#2563eb", "#60a5fa"]
+    ];
+
+    let k = 0;
+    rows.forEach(y => {
+      cols.forEach(x => {
+        const [fill, stroke] = states[k++];
+        drawRoundRect(x, y, 40, 38, 8, fill, stroke, 3);
+      });
+    });
+
+    // 右下カードに「A」バッジ風マーク
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 22px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("A", 138, 132);
+
+    const pngUrl = canvas.toDataURL("image/png");
+    const link = document.getElementById("appleTouchIcon");
+    if (link) link.href = pngUrl;
+  } catch (e) {}
+})();
+
+const STORAGE_KEY = "perfEvalSeatApp_v1";
+
+function createDefaultData() {
+  const makeSampleClass = (name) => {
+    const cols = 6, rows = 7;
+    const seats = [];
+    const roster = [];
+    let num = 1;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (r === 6 && (c < 2 || c > 3)) {
+          seats.push({ active: false, name: "" });
+        } else {
+          const sName = `生徒 ${num}`;
+          seats.push({ active: true, name: sName });
+          roster.push(sName);
+          num++;
+        }
+      }
+    }
+    return { name, cols, rows, seats, roster, evaluations: {} };
+  };
+
+  return {
+    gasUrl: "",
+    currentClassId: "c1",
+    viewMode: "teacher",
+    topic: "",
+    classes: {
+      c1: makeSampleClass("2年1組"),
+      c2: makeSampleClass("2年2組"),
+      c3: makeSampleClass("2年3組")
+    }
+  };
+}
+
+function loadAppData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultData();
+    const parsed = JSON.parse(raw);
+    Object.values(parsed.classes || {}).forEach(cls => {
+      if (!Array.isArray(cls.roster)) {
+        cls.roster = (cls.seats || []).filter(s => s.active && s.name).map(s => s.name);
+      }
+    });
+    return parsed;
+  } catch (e) {
+    return createDefaultData();
+  }
+}
+
+let appData = loadAppData();
+let isEditSeatMode = false;
+let editingSeatIndex = null;
+let pickingSeatIndex = null;
+let tempEval = { k: "", t: "", a: "", count: 0, memo: "", absent: false };
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+}
+
+window.onload = () => {
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  const dd = String(today.getDate()).padStart(2, "0");
+  document.getElementById("lessonDate").value = `${yyyy}-${mm}-${dd}`;
+  document.getElementById("lessonTopic").value = appData.topic || "";
+
+  renderClassSelect();
+  renderGrid();
+  updateViewModeUI();
+};
+
+function saveTopic() {
+  appData.topic = document.getElementById("lessonTopic").value;
+  saveData();
+}
+
+function getCurrentClass() {
+  return appData.classes[appData.currentClassId];
+}
+
+function renderClassSelect() {
+  const sel = document.getElementById("classSelect");
+  sel.innerHTML = "";
+  Object.keys(appData.classes).forEach(id => {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = appData.classes[id].name;
+    if (id === appData.currentClassId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function switchClass() {
+  appData.currentClassId = document.getElementById("classSelect").value;
+  saveData();
+  renderGrid();
+}
+
+function toggleViewMode() {
+  appData.viewMode = appData.viewMode === "teacher" ? "student" : "teacher";
+  saveData();
+  updateViewModeUI();
+  renderGrid();
+}
+
+function updateViewModeUI() {
+  const btn = document.getElementById("viewModeBtn");
+  const topB = document.getElementById("boardTop");
+  const botB = document.getElementById("boardBottom");
+  if (appData.viewMode === "teacher") {
+    btn.textContent = "🔄 教卓視点";
+    topB.classList.add("hidden");
+    botB.classList.remove("hidden");
+  } else {
+    btn.textContent = "🔄 生徒視点";
+    topB.classList.remove("hidden");
+    botB.classList.add("hidden");
+  }
+}
+
+function toggleEditSeatMode() {
+  isEditSeatMode = !isEditSeatMode;
+  const btn = document.getElementById("editSeatBtn");
+  const banner = document.getElementById("editBanner");
+  if (isEditSeatMode) {
+    btn.classList.remove("btn-outline");
+    btn.classList.add("btn-yellow");
+    btn.textContent = "✅ 編集終了";
+    banner.classList.remove("hidden");
+  } else {
+    btn.classList.add("btn-outline");
+    btn.classList.remove("btn-yellow");
+    btn.textContent = "🪑 座席編集";
+    banner.classList.add("hidden");
+  }
+  renderGrid();
+}
+
+function clearAllSeats() {
+  const cls = getCurrentClass();
+  if (!confirm(`「${cls.name}」の座席配置をすべて空席にリセットしますか？\n（※生徒名簿はそのまま残ります）`)) return;
+
+  const currentNames = cls.seats.filter(s => s.active && s.name).map(s => s.name);
+  cls.roster = [...new Set([...(cls.roster || []), ...currentNames])];
+
+  cls.seats = cls.seats.map(() => ({ active: false, name: "" }));
+  cls.evaluations = {};
+
+  saveData();
+  renderGrid();
+}
+
+function renderGrid() {
+  const cls = getCurrentClass();
+  const grid = document.getElementById("seatGrid");
+  grid.style.gridTemplateColumns = `repeat(${cls.cols}, minmax(0, 1fr))`;
+  grid.innerHTML = "";
+
+  const rowOrder = [];
+  for (let r = 0; r < cls.rows; r++) rowOrder.push(r);
+  const colOrder = [];
+  for (let c = 0; c < cls.cols; c++) colOrder.push(c);
+
+  if (appData.viewMode === "teacher") {
+    rowOrder.reverse();
+    colOrder.reverse();
+  }
+
+  let activeCount = 0;
+  let evaluatedCount = 0;
+
+  rowOrder.forEach(r => {
+    colOrder.forEach(c => {
+      const idx = r * cls.cols + c;
+      const seat = cls.seats[idx] || { active: false, name: "" };
+      const ev = cls.evaluations[idx];
+
+      if (seat.active) {
+        activeCount++;
+        if (ev && (ev.k || ev.t || ev.a || ev.count > 0 || ev.memo || ev.absent)) {
+          evaluatedCount++;
+        }
+      }
+
+      const card = document.createElement("div");
+      card.className = "seat-card";
+
+      if (!seat.active) {
+        if (isEditSeatMode) {
+          card.classList.add("empty-edit");
+          card.innerHTML = `<div style="font-size:13px;">＋ 空席</div>`;
+          card.onclick = () => openRosterPickModal(idx);
+        } else {
+          card.classList.add("empty-hidden");
+        }
+      } else {
+        if (ev) {
+          if (ev.absent) card.classList.add("absent");
+          else if (ev.k || ev.t || ev.a || ev.count > 0 || ev.memo) card.classList.add("evaluated");
+        }
+
+        let badgesHtml = "";
+        if (ev) {
+          if (ev.absent) {
+            badgesHtml += `<span class="mini-badge" style="background:#ef4444;">欠席</span>`;
+          } else {
+            if (ev.k) badgesHtml += `<span class="mini-badge grade-${ev.k}">知${ev.k}</span>`;
+            if (ev.t) badgesHtml += `<span class="mini-badge grade-${ev.t}">思${ev.t}</span>`;
+            if (ev.a) badgesHtml += `<span class="mini-badge grade-${ev.a}">態${ev.a}</span>`;
+            if (ev.count > 0) badgesHtml += `<span class="mini-badge cnt">💬${ev.count}</span>`;
+            if (ev.memo) badgesHtml += `<span class="mini-badge memo-dot">📝</span>`;
+          }
+        }
+
+        if (badgesHtml) {
+          card.classList.add("has-badges");
+        }
+
+        card.innerHTML = `
+          <div class="seat-name">${escapeHtml(seat.name)}</div>
+          ${badgesHtml ? `<div class="seat-badges">${badgesHtml}</div>` : ""}
+        `;
+
+        card.onclick = () => {
+          if (isEditSeatMode) openRosterPickModal(idx);
+          else openEvalModal(idx);
+        };
+      }
+      grid.appendChild(card);
+    });
+  });
+
+  document.getElementById("summaryText").textContent = `評価済み: ${evaluatedCount} / ${activeCount} 人`;
+}
+
+/* ==========================================
+   名簿から選択して座席に配置する機能
+========================================== */
+function openRosterPickModal(idx) {
+  pickingSeatIndex = idx;
+  const cls = getCurrentClass();
+  const currentSeat = cls.seats[idx] || { active: false, name: "" };
+
+  document.getElementById("pickSeatTitle").textContent =
+    currentSeat.active ? `座席の変更（現在：${currentSeat.name}）` : "空席に生徒を配置";
+  document.getElementById("rosterFilterInput").value = "";
+  document.getElementById("manualSeatName").value = currentSeat.active ? currentSeat.name : "";
+
+  renderRosterPickList();
+  document.getElementById("rosterPickModal").classList.remove("hidden");
+}
+
+function closeRosterPickModal() {
+  document.getElementById("rosterPickModal").classList.add("hidden");
+}
+
+function renderRosterPickList() {
+  const cls = getCurrentClass();
+  const grid = document.getElementById("rosterPickGrid");
+  const filter = document.getElementById("rosterFilterInput").value.trim().toLowerCase();
+
+  const assignedMap = new Map();
+  cls.seats.forEach((s, i) => {
+    if (s.active && s.name) assignedMap.set(s.name, i);
+  });
+
+  const roster = cls.roster || [];
+  grid.innerHTML = "";
+
+  if (roster.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:16px; font-size:13px;">
+      名簿が登録されていません。<br>「⚙️ 設定・読込」からExcelの名簿を貼り付けるか、下の欄から直接入力してください。
+    </div>`;
+    return;
+  }
+
+  const filtered = roster.filter(name => !filter || name.toLowerCase().includes(filter));
+
+  filtered.forEach(name => {
+    const assignedIdx = assignedMap.has(name) ? assignedMap.get(name) : -1;
+    const isCurrent = assignedIdx === pickingSeatIndex;
+    const isAssignedElsewhere = assignedIdx !== -1 && !isCurrent;
+
+    const btn = document.createElement("button");
+    btn.className = "roster-item";
+    if (isCurrent) btn.classList.add("current-seat");
+    else if (isAssignedElsewhere) btn.classList.add("assigned");
+
+    let statusHtml = "";
+    if (isCurrent) statusHtml = `<span class="roster-status status-current">この席</span>`;
+    else if (isAssignedElsewhere) statusHtml = `<span class="roster-status status-assigned">配置済</span>`;
+
+    btn.innerHTML = `<span>${escapeHtml(name)}</span>${statusHtml}`;
+    btn.onclick = () => assignStudentToSeat(name, assignedIdx);
+    grid.appendChild(btn);
+  });
+}
+
+function assignStudentToSeat(name, prevIdx) {
+  const cls = getCurrentClass();
+
+  let movedEval = null;
+  if (prevIdx !== -1 && prevIdx !== pickingSeatIndex) {
+    cls.seats[prevIdx] = { active: false, name: "" };
+    if (cls.evaluations[prevIdx]) {
+      movedEval = cls.evaluations[prevIdx];
+      delete cls.evaluations[prevIdx];
+    }
+  }
+
+  cls.seats[pickingSeatIndex] = { active: true, name: name };
+  if (movedEval) {
+    cls.evaluations[pickingSeatIndex] = movedEval;
+  }
+
+  saveData();
+  closeRosterPickModal();
+  renderGrid();
+}
+
+function setSeatEmpty() {
+  const cls = getCurrentClass();
+  cls.seats[pickingSeatIndex] = { active: false, name: "" };
+  delete cls.evaluations[pickingSeatIndex];
+  saveData();
+  closeRosterPickModal();
+  renderGrid();
+}
+
+function applyManualSeatName() {
+  const name = document.getElementById("manualSeatName").value.trim();
+  if (!name) {
+    setSeatEmpty();
+    return;
+  }
+  const cls = getCurrentClass();
+  if (!cls.roster) cls.roster = [];
+  if (!cls.roster.includes(name)) {
+    cls.roster.push(name);
+  }
+  cls.seats[pickingSeatIndex] = { active: true, name: name };
+  saveData();
+  closeRosterPickModal();
+  renderGrid();
+}
+
+/* ==========================================
+   評価入力モーダル
+========================================== */
+function openEvalModal(idx) {
+  const cls = getCurrentClass();
+  const seat = cls.seats[idx];
+  editingSeatIndex = idx;
+
+  const existing = cls.evaluations[idx] || { k: "", t: "", a: "", count: 0, memo: "", absent: false };
+  tempEval = { ...existing };
+
+  document.getElementById("evalStudentName").textContent = seat.name;
+  document.getElementById("evalAbsent").checked = !!tempEval.absent;
+  document.getElementById("evalCount").textContent = tempEval.count || 0;
+  document.getElementById("evalMemo").value = tempEval.memo || "";
+
+  refreshGradeButtons();
+  document.getElementById("evalModal").classList.remove("hidden");
+}
+
+function setGrade(field, val) {
+  tempEval[field] = tempEval[field] === val ? "" : val;
+  refreshGradeButtons();
+}
+
+function refreshGradeButtons() {
+  ["k", "t", "a"].forEach(field => {
+    const group = document.querySelector(`.grade-btns[data-field="${field}"]`);
+    const btns = group.querySelectorAll(".grade-btn");
+    btns.forEach(b => {
+      b.className = "grade-btn";
+      if (b.textContent === tempEval[field]) {
+        b.classList.add(`active-${tempEval[field]}`);
+      }
+    });
+  });
+}
+
+function changeCount(delta) {
+  tempEval.count = Math.max(0, (tempEval.count || 0) + delta);
+  document.getElementById("evalCount").textContent = tempEval.count;
+}
+
+function addMemoTag(tag) {
+  const area = document.getElementById("evalMemo");
+  const cur = area.value.trim();
+  area.value = cur ? `${cur} / ${tag}` : tag;
+}
+
+function clearSingleEval() {
+  tempEval = { k: "", t: "", a: "", count: 0, memo: "", absent: false };
+  document.getElementById("evalAbsent").checked = false;
+  document.getElementById("evalCount").textContent = "0";
+  document.getElementById("evalMemo").value = "";
+  refreshGradeButtons();
+}
+
+function saveEvalModal() {
+  const cls = getCurrentClass();
+  tempEval.absent = document.getElementById("evalAbsent").checked;
+  tempEval.memo = document.getElementById("evalMemo").value.trim();
+
+  if (!tempEval.k && !tempEval.t && !tempEval.a && tempEval.count === 0 && !tempEval.memo && !tempEval.absent) {
+    delete cls.evaluations[editingSeatIndex];
+  } else {
+    cls.evaluations[editingSeatIndex] = { ...tempEval };
+  }
+
+  saveData();
+  document.getElementById("evalModal").classList.add("hidden");
+  renderGrid();
+}
+
+function clearTodayEvaluations() {
+  if (!confirm("現在表示中のクラスの「今日の評価記録」をすべてリセットしますか？（座席表と名簿は残ります）")) return;
+  getCurrentClass().evaluations = {};
+  saveData();
+  renderGrid();
+}
+
+/* ==========================================
+   設定・名簿・Excel読込・バックアップ
+========================================== */
+function openSettings() {
+  const cls = getCurrentClass();
+  document.getElementById("setClassName").value = cls.name;
+  document.getElementById("setCols").value = cls.cols;
+  document.getElementById("setRows").value = cls.rows;
+  document.getElementById("setGasUrl").value = appData.gasUrl || "";
+  document.getElementById("rosterPasteArea").value = (cls.roster || []).join("\n");
+  document.getElementById("excelPasteArea").value = "";
+  document.getElementById("settingsModal").classList.remove("hidden");
+}
+
+function closeSettings() {
+  document.getElementById("settingsModal").classList.add("hidden");
+}
+
+function applyClassGridSize() {
+  const cls = getCurrentClass();
+  const newName = document.getElementById("setClassName").value.trim() || cls.name;
+  const newCols = Math.max(1, Math.min(12, parseInt(document.getElementById("setCols").value, 10) || 6));
+  const newRows = Math.max(1, Math.min(12, parseInt(document.getElementById("setRows").value, 10) || 7));
+
+  const newSeats = [];
+  for (let r = 0; r < newRows; r++) {
+    for (let c = 0; c < newCols; c++) {
+      if (r < cls.rows && c < cls.cols) {
+        newSeats.push(cls.seats[r * cls.cols + c] || { active: false, name: "" });
+      } else {
+        newSeats.push({ active: false, name: "" });
+      }
+    }
+  }
+  cls.name = newName;
+  cls.cols = newCols;
+  cls.rows = newRows;
+  cls.seats = newSeats;
+  cls.evaluations = {};
+
+  saveData();
+  renderClassSelect();
+  renderGrid();
+  alert("クラス名・座席サイズを更新しました。");
+}
+
+function addNewClass() {
+  const name = prompt("追加するクラス名を入力してください（例：2年4組）");
+  if (!name || !name.trim()) return;
+  const id = "c" + Date.now();
+  const seats = Array.from({ length: 42 }, () => ({ active: false, name: "" }));
+  appData.classes[id] = { name: name.trim(), cols: 6, rows: 7, seats, roster: [], evaluations: {} };
+  appData.currentClassId = id;
+  saveData();
+  renderClassSelect();
+  renderGrid();
+  openSettings();
+}
+
+function deleteCurrentClass() {
+  const keys = Object.keys(appData.classes);
+  if (keys.length <= 1) {
+    alert("クラスは最低1つ必要です。");
+    return;
+  }
+  if (!confirm(`「${getCurrentClass().name}」を削除しますか？`)) return;
+  delete appData.classes[appData.currentClassId];
+  appData.currentClassId = Object.keys(appData.classes)[0];
+  saveData();
+  renderClassSelect();
+  renderGrid();
+  closeSettings();
+}
+
+function importRosterList() {
+  const raw = document.getElementById("rosterPasteArea").value;
+  const names = raw
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map(line => line.replace(/\t/g, " ").trim())
+    .filter(line => line !== "");
+
+  const uniqueNames = [...new Set(names)];
+  const cls = getCurrentClass();
+  cls.roster = uniqueNames;
+  saveData();
+  alert(`「${cls.name}」の名簿を ${uniqueNames.length} 名分保存しました！\n「🪑 座席編集」から各マスをタップして配置できます。`);
+}
+
+function extractRosterFromSeats() {
+  const cls = getCurrentClass();
+  const names = cls.seats.filter(s => s.active && s.name).map(s => s.name);
+  const uniqueNames = [...new Set(names)];
+  cls.roster = uniqueNames;
+  document.getElementById("rosterPasteArea").value = uniqueNames.join("\n");
+  saveData();
+  alert(`現在の座席表から ${uniqueNames.length} 名分の名簿を作成しました。`);
+}
+
+function importExcelSeats() {
+  const raw = document.getElementById("excelPasteArea").value;
+  if (!raw.trim()) {
+    alert("Excelからコピーした座席表を貼り付けてください。");
+    return;
+  }
+
+  const lines = raw.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
+  const matrix = lines.map(line => line.split("\t"));
+  const rows = matrix.length;
+  const cols = Math.max(...matrix.map(r => r.length));
+
+  const seats = [];
+  const extractedNames = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = (matrix[r][c] || "").trim();
+      if (cell === "") {
+        seats.push({ active: false, name: "" });
+      } else {
+        seats.push({ active: true, name: cell });
+        extractedNames.push(cell);
+      }
+    }
+  }
+
+  const cls = getCurrentClass();
+  cls.rows = rows;
+  cls.cols = cols;
+  cls.seats = seats;
+  cls.roster = [...new Set([...(cls.roster || []), ...extractedNames])];
+  cls.evaluations = {};
+
+  saveData();
+  renderGrid();
+  closeSettings();
+  alert(`座席表を取り込みました！（縦${rows}行 × 横${cols}列）`);
+}
+
+function saveGasUrl() {
+  appData.gasUrl = document.getElementById("setGasUrl").value.trim();
+  saveData();
+  alert("GASのURLを保存しました。");
+}
+
+function exportBackupJson() {
+  const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `座席評価アプリ_バックアップ_${document.getElementById("lessonDate").value}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackupJson(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const loaded = JSON.parse(e.target.result);
+      if (!loaded.classes) throw new Error("形式が正しくありません");
+      appData = loaded;
+      saveData();
+      renderClassSelect();
+      renderGrid();
+      updateViewModeUI();
+      closeSettings();
+      alert("バックアップからデータを復元しました！");
+    } catch (err) {
+      alert("ファイルの読み込みに失敗しました: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = "";
+}
+
+/* ==========================================
+   CSV出力 & GAS送信
+========================================== */
+function buildRecords() {
+  const cls = getCurrentClass();
+  const records = [];
+  cls.seats.forEach((seat, idx) => {
+    if (!seat.active) return;
+    const ev = cls.evaluations[idx] || { k: "", t: "", a: "", count: 0, memo: "", absent: false };
+    records.push({
+      name: seat.name,
+      k: ev.k || "",
+      t: ev.t || "",
+      a: ev.a || "",
+      count: ev.count || 0,
+      absent: !!ev.absent,
+      memo: ev.memo || ""
+    });
+  });
+  return records;
+}
+
+function exportCSV() {
+  const cls = getCurrentClass();
+  const date = document.getElementById("lessonDate").value;
+  const topic = document.getElementById("lessonTopic").value.trim();
+  const records = buildRecords();
+
+  const header = ["授業日", "クラス", "単元・テーマ", "生徒名", "知識・技能", "思考・判断・表現", "主体的に学習に取り組む態度", "発言回数", "出欠", "メモ"];
+  const rows = [header];
+
+  records.forEach(r => {
+    rows.push([
+      date, cls.name, topic, r.name, r.k, r.t, r.a, r.count, r.absent ? "欠席" : "出席", r.memo
+    ]);
+  });
+
+  const csvContent = "\uFEFF" + rows.map(row =>
+    row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+  ).join("\r\n");
+
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `評価_${cls.name}_${date}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function sendToGAS() {
+  const url = appData.gasUrl;
+  if (!url) {
+    alert("先に「⚙️ 設定・読込」からGoogle Apps ScriptのURLを登録してください。");
+    openSettings();
+    return;
+  }
+
+  const cls = getCurrentClass();
+  const date = document.getElementById("lessonDate").value;
+  const topic = document.getElementById("lessonTopic").value.trim();
+  const records = buildRecords();
+
+  if (!confirm(`「${cls.name}」の${records.length}名分の記録をスプレッドシートへ追記しますか？`)) return;
+
+  const btn = document.getElementById("sendGasBtn");
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "⏳ 送信中...";
+
+  try {
+    const payload = { date, className: cls.name, topic, records };
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    if (result.status === "success") {
+      alert(`✅ スプレッドシートに ${result.count} 名分のデータを追記しました！`);
+    } else {
+      alert("❌ エラーが発生しました: " + (result.message || "不明なエラー"));
+    }
+  } catch (err) {
+    alert("❌ 送信に失敗しました。ネット接続とGASのデプロイ設定（アクセスできるユーザー：全員）を確認してください。\n" + err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+// モーダル背景タップで閉じる
+document.getElementById("evalModal").addEventListener("click", (e) => {
+  if (e.target.id === "evalModal") saveEvalModal();
+});
+document.getElementById("rosterPickModal").addEventListener("click", (e) => {
+  if (e.target.id === "rosterPickModal") closeRosterPickModal();
+});
+</script>
+</body>
+</html>
