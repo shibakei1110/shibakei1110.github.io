@@ -3,129 +3,132 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>授業タイムキーパー | 45分授業サポート</title>
-
-  <!-- PWA / iOS ホーム画面追加用メタタグ -->
-  <meta name="description" content="45分授業の時間配分をひと目で把握できる教師向けタイムキーパーアプリ（オフライン対応）" />
-  <meta name="theme-color" content="#4f46e5" id="metaThemeColor" />
+  <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="授業タイマー" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%234f46e5'/%3E%3Ccircle cx='256' cy='256' r='164' fill='none' stroke='%23ffffff' stroke-width='32' stroke-opacity='0.28'/%3E%3Cpath d='M256 92 A164 164 0 1 1 114 338' fill='none' stroke='%23ffffff' stroke-width='32' stroke-linecap='round'/%3E%3Cpath d='M256 156 V256 L326 296' fill='none' stroke='%23ffffff' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>授業タイムキーパー | 45分授業サポート</title>
 
   <style>
     /* =========================================================
-       デザイントークン（ライト / ダークモード完全自立CSS）
-       外部CDNを使わず、オフラインでも美しく高速に描画します
+       CSS変数（ライトモード / ダークモード）
        ========================================================= */
     :root {
-      --bg-page: #f8fafc;
+      --bg-body: #f8fafc;
       --bg-surface: rgba(255, 255, 255, 0.92);
-      --bg-header: rgba(255, 255, 255, 0.85);
+      --bg-modal: #ffffff;
       --bg-subtle: #f1f5f9;
       --bg-subtle-hover: #e2e8f0;
-      --bg-modal: #ffffff;
       --border-color: rgba(226, 232, 240, 0.9);
       --border-strong: #cbd5e1;
+
       --text-primary: #0f172a;
       --text-secondary: #334155;
       --text-muted: #64748b;
       --text-faint: #94a3b8;
+
       --accent: #4f46e5;
       --accent-hover: #4338ca;
       --accent-soft: #eef2ff;
       --accent-soft-hover: #e0e7ff;
       --accent-soft-text: #4338ca;
-      --accent-soft-border: rgba(199, 210, 254, 0.8);
+      --accent-border: rgba(199, 210, 254, 0.8);
+
       --emerald-soft: #d1fae5;
       --emerald-soft-hover: #a7f3d0;
       --emerald-text: #047857;
-      --amber: #f59e0b;
-      --amber-hover: #d97706;
       --amber-soft: #fef3c7;
-      --amber-text: #92400e;
+      --amber-text: #b45309;
       --red-soft: #fee2e2;
       --red-text: #b91c1c;
-      --ring-bg-fill: rgba(255, 255, 255, 0.94);
+
+      --ring-bg: #ffffff;
       --ring-track: #e2e8f0;
-      --tick-color: #cbd5e1;
+      --ring-tick: #cbd5e1;
       --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-md: 0 8px 20px -4px rgba(79, 70, 229, 0.25);
-      --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
-      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Segoe UI", Roboto, sans-serif;
+      --shadow-md: 0 6px 18px rgba(79, 70, 229, 0.22);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.2);
     }
 
     html.dark {
-      --bg-page: #020617;
-      --bg-surface: rgba(15, 23, 42, 0.92);
-      --bg-header: rgba(15, 23, 42, 0.85);
+      --bg-body: #020617;
+      --bg-surface: rgba(15, 23, 42, 0.9);
+      --bg-modal: #0f172a;
       --bg-subtle: #1e293b;
       --bg-subtle-hover: #334155;
-      --bg-modal: #0f172a;
       --border-color: rgba(30, 41, 59, 0.95);
-      --border-strong: #334155;
+      --border-strong: #475569;
+
       --text-primary: #f8fafc;
       --text-secondary: #e2e8f0;
       --text-muted: #94a3b8;
       --text-faint: #64748b;
+
       --accent: #6366f1;
       --accent-hover: #4f46e5;
-      --accent-soft: rgba(49, 46, 129, 0.45);
-      --accent-soft-hover: rgba(55, 48, 163, 0.65);
-      --accent-soft-text: #a5b4fc;
-      --accent-soft-border: rgba(67, 56, 202, 0.55);
-      --emerald-soft: rgba(6, 78, 59, 0.55);
-      --emerald-soft-hover: rgba(6, 95, 70, 0.75);
+      --accent-soft: rgba(49, 46, 129, 0.55);
+      --accent-soft-hover: rgba(55, 48, 163, 0.75);
+      --accent-soft-text: #c7d2fe;
+      --accent-border: rgba(67, 56, 202, 0.6);
+
+      --emerald-soft: rgba(6, 78, 59, 0.6);
+      --emerald-soft-hover: rgba(6, 95, 70, 0.8);
       --emerald-text: #a7f3d0;
-      --amber: #f59e0b;
-      --amber-hover: #d97706;
       --amber-soft: rgba(120, 53, 15, 0.6);
       --amber-text: #fde68a;
-      --red-soft: rgba(127, 29, 29, 0.6);
+      --red-soft: rgba(127, 29, 29, 0.65);
       --red-text: #fecaca;
-      --ring-bg-fill: rgba(15, 23, 42, 0.94);
+
+      --ring-bg: #0f172a;
       --ring-track: #1e293b;
-      --tick-color: #334155;
+      --ring-tick: #334155;
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-      --shadow-md: 0 8px 20px -4px rgba(99, 102, 241, 0.3);
-      --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+      --shadow-md: 0 6px 20px rgba(99, 102, 241, 0.28);
+      --shadow-lg: 0 24px 48px rgba(0, 0, 0, 0.55);
     }
 
+    /* =========================================================
+       ベーススタイル（外部フォント不要のシステムフォント構成）
+       ========================================================= */
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    body {
-      font-family: var(--font-sans);
-      background-color: var(--bg-page);
-      color: var(--text-primary);
+    html, body {
       min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-primary);
       -webkit-font-smoothing: antialiased;
       transition: background-color 0.4s ease, color 0.4s ease;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    button, select, input {
+    button, select, input, textarea {
       font-family: inherit;
       color: inherit;
-      border: none;
-      background: none;
     }
 
     button {
+      border: none;
+      background: none;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
 
     button:disabled {
-      opacity: 0.35;
+      opacity: 0.38;
+      cursor: not-allowed;
       pointer-events: none;
     }
 
@@ -138,13 +141,13 @@
     }
 
     /* =========================================================
-       アニメーション（視覚通知・警告グロー・点滅）
+       視覚通知＆警告レイヤー
        ========================================================= */
     @keyframes gentleEdgePulse {
-      0%   { box-shadow: inset 0 0 0 0px var(--flash-color, rgba(59, 130, 246, 0)); }
-      25%  { box-shadow: inset 0 0 0 14px var(--flash-color, rgba(59, 130, 246, 0.55)); }
-      55%  { box-shadow: inset 0 0 0 6px var(--flash-color, rgba(59, 130, 246, 0.25)); }
-      80%  { box-shadow: inset 0 0 0 12px var(--flash-color, rgba(59, 130, 246, 0.45)); }
+      0% { box-shadow: inset 0 0 0 0px var(--flash-color, rgba(59, 130, 246, 0)); }
+      25% { box-shadow: inset 0 0 0 14px var(--flash-color, rgba(59, 130, 246, 0.55)); }
+      55% { box-shadow: inset 0 0 0 6px var(--flash-color, rgba(59, 130, 246, 0.25)); }
+      80% { box-shadow: inset 0 0 0 12px var(--flash-color, rgba(59, 130, 246, 0.45)); }
       100% { box-shadow: inset 0 0 0 0px var(--flash-color, rgba(59, 130, 246, 0)); }
     }
 
@@ -152,7 +155,7 @@
       pointer-events: none;
       position: fixed;
       inset: 0;
-      z-index: 60;
+      z-index: 80;
     }
 
     .visual-flash-active {
@@ -165,28 +168,23 @@
       pointer-events: none;
       z-index: 0;
       opacity: 0;
-      transition: opacity 0.8s ease, background 0.8s ease;
+      transition: opacity 0.8s ease;
     }
 
     @keyframes warnBreath {
       0%, 100% { opacity: 0.22; }
-      50%      { opacity: 0.46; }
+      50% { opacity: 0.46; }
     }
     .warn-glow {
       animation: warnBreath 2.6s ease-in-out infinite;
     }
 
-    @keyframes softPulse {
-      0%, 100% { opacity: 1; }
-      50%      { opacity: 0.45; }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
     }
-    .animate-pulse {
-      animation: softPulse 1.8s ease-in-out infinite;
-    }
-
-    @keyframes statusPing {
-      0%   { transform: scale(1); opacity: 1; }
-      75%, 100% { transform: scale(1.8); opacity: 0; }
+    .dot-pulse {
+      animation: pulseDot 1.6s ease-in-out infinite;
     }
 
     /* =========================================================
@@ -198,14 +196,14 @@
       width: 100%;
       padding: 10px 14px;
       padding-top: max(10px, env(safe-area-inset-top, 10px));
+      background: var(--bg-surface);
       border-bottom: 1px solid var(--border-color);
-      background: var(--bg-header);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
 
     .header-inner {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -224,7 +222,7 @@
     .brand-icon {
       width: 36px;
       height: 36px;
-      border-radius: 12px;
+      border-radius: 11px;
       background: var(--accent);
       color: #ffffff;
       display: flex;
@@ -234,7 +232,7 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .brand-text-wrap {
+    .brand-select-col {
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -243,14 +241,13 @@
     .brand-subtitle {
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.04em;
       color: var(--text-faint);
-      line-height: 1;
-      margin-bottom: 3px;
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
       display: none;
     }
 
-    .select-wrap {
+    .preset-select-wrap {
       position: relative;
       display: flex;
       align-items: center;
@@ -264,21 +261,25 @@
       font-weight: 700;
       font-size: 14px;
       padding: 6px 30px 6px 12px;
-      border-radius: 12px;
+      border: 1px solid transparent;
+      border-radius: 11px;
       cursor: pointer;
-      max-width: 190px;
+      max-width: 210px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      transition: background-color 0.2s;
+      transition: background-color 0.2s ease;
     }
+
     .preset-select:hover {
       background: var(--bg-subtle-hover);
     }
+
     .preset-select:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
+      outline: none;
+      border-color: var(--accent);
     }
+
     .select-chevron {
       position: absolute;
       right: 9px;
@@ -288,12 +289,13 @@
       pointer-events: none;
     }
 
-    /* 現在時刻 ＆ 全体残り時間バー */
+    /* 中央：現在時刻＆実際の残り時間＆ペース差 */
     .clock-pill {
       display: flex;
       align-items: center;
-      justify-content: space-around;
-      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 14px;
       background: var(--bg-subtle);
       border: 1px solid var(--border-color);
       padding: 6px 14px;
@@ -301,33 +303,70 @@
       order: 3;
       width: 100%;
     }
+
     .clock-item {
       display: flex;
-      align-items: center;
-      gap: 7px;
+      align-items: baseline;
+      gap: 6px;
     }
+
     .clock-label {
       font-size: 11px;
       font-weight: 700;
       color: var(--text-muted);
     }
+
     .clock-value {
       font-size: 16px;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--text-primary);
     }
+
     .clock-value.accent {
       color: var(--accent);
     }
+
+    .clock-value.is-overtime {
+      color: #ef4444;
+    }
+
     .clock-divider {
       width: 1px;
       height: 18px;
       background: var(--border-strong);
     }
 
+    .pace-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      background: var(--bg-modal);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+    }
+    .pace-pill.is-ahead {
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border-color: transparent;
+    }
+    .pace-pill.is-behind {
+      background: var(--red-soft);
+      color: var(--red-text);
+      border-color: transparent;
+    }
+    .pace-pill.is-ontrack {
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+      border-color: transparent;
+    }
+
     /* 右側ツールボタン群 */
-    .tools-group {
+    .tool-group {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -338,57 +377,81 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 9px;
-      border-radius: 12px;
+      gap: 5px;
+      height: 38px;
+      min-width: 38px;
+      padding: 0 9px;
+      border-radius: 11px;
       background: var(--bg-subtle);
       color: var(--text-secondary);
       font-size: 13px;
       font-weight: 700;
-      transition: background-color 0.2s, color 0.2s, transform 0.1s;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+      position: relative;
     }
+
     .tool-btn:hover {
       background: var(--bg-subtle-hover);
     }
+
     .tool-btn:active {
       transform: scale(0.96);
     }
-    .tool-btn svg {
-      width: 19px;
-      height: 19px;
-      display: block;
-    }
 
-    .tool-btn.editor-btn {
-      padding: 8px 12px;
+    .tool-btn.is-accent {
       background: var(--accent-soft);
       color: var(--accent-soft-text);
-      border: 1px solid var(--accent-soft-border);
-    }
-    .tool-btn.editor-btn:hover {
-      background: var(--accent-soft-hover);
-    }
-    .tool-btn.editor-btn .btn-text {
-      display: none;
+      border: 1px solid var(--accent-border);
     }
 
-    .tool-btn.active-emerald {
+    .tool-btn.is-accent:hover {
+      background: var(--accent-soft-hover);
+    }
+
+    .tool-btn.is-active {
       background: var(--emerald-soft);
       color: var(--emerald-text);
     }
-    .tool-btn.active-emerald:hover {
+
+    .tool-btn.is-active:hover {
       background: var(--emerald-soft-hover);
     }
-    .tool-btn.unsupported {
+
+    .tool-btn.is-unsupported {
       opacity: 0.45;
       cursor: not-allowed;
     }
 
-    .status-indicator-dot {
+    .tool-label {
+      display: none;
+    }
+
+    .status-dot-sm {
       width: 7px;
       height: 7px;
       border-radius: 999px;
-      display: inline-block;
+      background: #94a3b8;
+    }
+    .status-dot-sm.is-on {
+      background: #10b981;
+    }
+
+    .log-count-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     }
 
     /* =========================================================
@@ -399,7 +462,7 @@
       z-index: 10;
       flex: 1;
       width: 100%;
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
       padding: 14px;
       display: flex;
@@ -416,18 +479,15 @@
       align-items: center;
     }
 
-    /* =========================================================
-       タイマーリングセクション
-       ========================================================= */
+    /* タイマーリングセクション */
     .timer-section {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      position: relative;
     }
 
-    .badges-row {
+    .badge-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -436,7 +496,7 @@
       margin-bottom: 10px;
     }
 
-    .badge {
+    .pill-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -447,16 +507,18 @@
       background: var(--bg-subtle);
       color: var(--text-secondary);
     }
-    .badge-warn-orange {
+
+    .pill-badge.warn-orange {
       background: var(--amber-soft);
       color: var(--amber-text);
     }
-    .badge-warn-red {
+
+    .pill-badge.warn-red {
       background: var(--red-soft);
       color: var(--red-text);
     }
 
-    .ring-container {
+    .ring-wrapper {
       position: relative;
       width: min(82vw, 370px);
       aspect-ratio: 1 / 1;
@@ -468,9 +530,9 @@
 
     .ring-glow {
       position: absolute;
-      inset: 16px;
-      border-radius: 50%;
-      filter: blur(28px);
+      inset: 14px;
+      border-radius: 999px;
+      filter: blur(26px);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.6s ease, background-color 0.6s ease;
@@ -479,17 +541,17 @@
     .timer-svg {
       width: 100%;
       height: 100%;
-      filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.07));
+      filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.06));
     }
 
-    .svg-ring-base {
-      fill: var(--ring-bg-fill);
+    .ring-base-circle {
+      fill: var(--ring-bg);
       stroke: var(--ring-track);
       transition: fill 0.4s ease, stroke 0.4s ease;
     }
 
-    .svg-ticks {
-      fill: var(--tick-color);
+    .ring-ticks {
+      fill: var(--ring-tick);
     }
 
     .ring-center-text {
@@ -500,16 +562,16 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 0 32px;
+      padding: 0 34px;
       pointer-events: none;
     }
 
     .phase-title {
-      font-size: clamp(22px, 5vw, 36px);
+      font-size: clamp(22px, 5.5vw, 36px);
       font-weight: 900;
       letter-spacing: -0.02em;
+      line-height: 1.2;
       color: var(--text-primary);
-      line-height: 1.15;
       max-width: 88%;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -518,9 +580,9 @@
     }
 
     .phase-time {
-      margin-top: 6px;
-      font-size: clamp(54px, 14vw, 92px);
-      font-weight: 800;
+      margin-top: 4px;
+      font-size: clamp(54px, 14vw, 88px);
+      font-weight: 900;
       letter-spacing: -0.04em;
       line-height: 1;
       color: var(--text-primary);
@@ -528,19 +590,17 @@
     }
 
     .phase-meta {
-      margin-top: 10px;
+      margin-top: 8px;
       font-size: 13px;
       font-weight: 700;
       color: var(--text-muted);
     }
 
-    /* =========================================================
-       コントロールパネルセクション
-       ========================================================= */
+    /* コントロールパネルセクション */
     .control-section {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       width: 100%;
       max-width: 520px;
       margin: 0 auto;
@@ -553,7 +613,7 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .next-phase-card {
+    .next-card {
       padding: 14px 16px;
       display: flex;
       align-items: center;
@@ -561,50 +621,50 @@
       gap: 12px;
     }
 
-    .next-phase-left {
+    .next-card-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       min-width: 0;
     }
 
-    .next-phase-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
+    .next-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
       flex-shrink: 0;
     }
 
-    .next-phase-label {
+    .next-label {
       font-size: 11px;
       font-weight: 700;
       color: var(--text-faint);
     }
 
-    .next-phase-name {
-      font-size: 17px;
+    .next-name {
+      font-size: 16px;
       font-weight: 800;
       color: var(--text-primary);
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
-    .next-phase-duration {
+    .next-duration {
       flex-shrink: 0;
       padding: 5px 12px;
-      border-radius: 12px;
+      border-radius: 11px;
       background: var(--bg-subtle);
-      color: var(--text-secondary);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
+      color: var(--text-secondary);
     }
 
-    .controls-card {
+    .control-card {
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
     .primary-row {
@@ -613,8 +673,8 @@
       gap: 10px;
     }
 
-    .btn-start {
-      padding: 16px 18px;
+    .btn-primary-action {
+      padding: 15px 18px;
       border-radius: 16px;
       background: var(--accent);
       color: #ffffff;
@@ -623,54 +683,46 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       box-shadow: var(--shadow-md);
-      transition: background-color 0.2s, transform 0.1s;
+      transition: background-color 0.2s ease, transform 0.1s ease;
     }
-    .btn-start:hover {
+
+    .btn-primary-action:hover {
       background: var(--accent-hover);
     }
-    .btn-start:active {
-      transform: scale(0.98);
+
+    .btn-primary-action.is-running {
+      background: #f59e0b;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25);
     }
-    .btn-start.is-running {
-      background: var(--amber);
-      box-shadow: 0 8px 20px -4px rgba(245, 158, 11, 0.28);
+
+    .btn-primary-action.is-running:hover {
+      background: #d97706;
     }
-    .btn-start.is-running:hover {
-      background: var(--amber-hover);
-    }
-    .btn-start svg {
-      width: 22px;
-      height: 22px;
+
+    .btn-primary-action:active,
+    .btn-sub:active {
+      transform: scale(0.97);
     }
 
     .btn-reset {
-      padding: 12px 8px;
+      padding: 10px 8px;
       border-radius: 16px;
       background: var(--bg-subtle);
       color: var(--text-secondary);
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 800;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      transition: background-color 0.2s, transform 0.1s;
+      transition: background-color 0.2s ease, transform 0.1s ease;
     }
+
     .btn-reset:hover {
       background: var(--bg-subtle-hover);
-    }
-    .btn-reset:active {
-      transform: scale(0.97);
-    }
-    .btn-reset svg {
-      width: 19px;
-      height: 19px;
-    }
-    .btn-reset span {
-      font-size: 11px;
-      line-height: 1;
     }
 
     .two-col-row {
@@ -679,9 +731,9 @@
       gap: 10px;
     }
 
-    .btn-adjust {
+    .btn-sub {
       padding: 12px 14px;
-      border-radius: 16px;
+      border-radius: 14px;
       background: var(--bg-subtle);
       border: 1px solid var(--border-color);
       color: var(--text-primary);
@@ -691,46 +743,25 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background-color 0.2s, transform 0.1s;
+      transition: background-color 0.2s ease, transform 0.1s ease;
     }
-    .btn-adjust:hover {
+
+    .btn-sub:hover {
       background: var(--bg-subtle-hover);
     }
-    .btn-adjust:active {
-      transform: scale(0.98);
-    }
-    .btn-adjust svg {
-      width: 18px;
-      height: 18px;
-      color: var(--text-muted);
-    }
 
-    .btn-nav {
-      padding: 11px 12px;
-      border-radius: 16px;
+    .btn-sub.is-ghost {
       background: transparent;
-      border: 1px solid var(--border-color);
-      color: var(--text-secondary);
       font-size: 13px;
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: background-color 0.2s, transform 0.1s;
-    }
-    .btn-nav:hover {
-      background: var(--bg-subtle);
-    }
-    .btn-nav:active {
-      transform: scale(0.98);
-    }
-    .btn-nav svg {
-      width: 16px;
-      height: 16px;
+      color: var(--text-secondary);
     }
 
-    .notify-footer {
+    .btn-sub.is-ghost:hover {
+      background: var(--bg-subtle);
+    }
+
+    .hint-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -738,17 +769,19 @@
       font-size: 12px;
       color: var(--text-muted);
     }
-    .notify-status {
+
+    .hint-left {
       display: flex;
       align-items: center;
       gap: 6px;
     }
+
     .shortcut-hint {
       display: none;
     }
 
     /* =========================================================
-       下部タイムラインバー
+       下部タイムライン（理想の流れ vs 実際の時間カウント）
        ========================================================= */
     .timeline-card {
       padding: 14px 16px;
@@ -758,8 +791,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
 
     .timeline-title-group {
@@ -778,9 +812,9 @@
       padding: 2px 8px;
       border-radius: 8px;
       background: var(--bg-subtle);
-      color: var(--text-secondary);
       font-size: 12px;
       font-weight: 800;
+      color: var(--text-secondary);
     }
 
     .timeline-elapsed {
@@ -788,11 +822,13 @@
       font-weight: 700;
       color: var(--text-muted);
     }
+
     .timeline-elapsed strong {
       color: var(--text-primary);
     }
 
     .timeline-bar {
+      position: relative;
       width: 100%;
       height: 44px;
       border-radius: 14px;
@@ -803,23 +839,88 @@
       overflow: hidden;
     }
 
+    /* 理想タイムライン上に重ねる「実際の経過位置」マーカー */
+    .ideal-playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--text-primary);
+      box-shadow: 0 0 0 2px var(--bg-modal);
+      z-index: 6;
+      pointer-events: none;
+      transform: translateX(-50%);
+      transition: left 0.15s linear;
+    }
+
+    /* 並列表示：実際の時間カウントバー */
+    .actual-track-wrap {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .actual-track-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .actual-track-header strong {
+      color: var(--text-primary);
+    }
+
+    .actual-track-header strong.is-overtime {
+      color: #ef4444;
+    }
+
+    .actual-bar-bg {
+      position: relative;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .actual-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #0ea5e9);
+      transition: width 0.15s linear, background 0.3s ease;
+    }
+
+    .actual-bar-fill.is-overtime {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+    }
+
     .timeline-seg {
       position: relative;
       height: 100%;
       border-radius: 10px;
       overflow: hidden;
       text-align: left;
-      transition: opacity 0.2s;
-    }
-    .timeline-seg.is-current {
-      box-shadow: 0 0 0 2px var(--text-primary);
-      z-index: 2;
-    }
-    .timeline-seg:not(.is-current) {
       opacity: 0.85;
+      transition: opacity 0.2s ease, box-shadow 0.2s ease;
     }
+
     .timeline-seg:hover {
       opacity: 1;
+    }
+
+    .timeline-seg.is-current {
+      opacity: 1;
+      box-shadow: inset 0 0 0 2px var(--text-primary);
+      z-index: 2;
     }
 
     .timeline-seg-fill {
@@ -830,7 +931,7 @@
 
     .timeline-seg-label {
       position: relative;
-      z-index: 2;
+      z-index: 3;
       height: 100%;
       padding: 0 8px;
       display: flex;
@@ -842,11 +943,13 @@
       white-space: nowrap;
       overflow: hidden;
     }
-    .timeline-seg-label .seg-name {
+
+    .timeline-seg-name {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .timeline-seg-label .seg-min {
+
+    .timeline-seg-min {
       display: none;
       opacity: 0.85;
       flex-shrink: 0;
@@ -863,58 +966,61 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 10px;
-      font-size: 12px;
-      font-weight: 700;
       background: var(--bg-subtle);
       color: var(--text-secondary);
-      transition: background-color 0.2s, color 0.2s;
+      font-size: 12px;
+      font-weight: 700;
+      transition: background-color 0.2s ease;
     }
+
     .legend-pill:hover {
       background: var(--bg-subtle-hover);
     }
+
     .legend-pill.is-current {
       background: var(--text-primary);
-      color: var(--bg-page);
+      color: var(--bg-body);
     }
+
     .legend-dot {
       width: 9px;
       height: 9px;
-      border-radius: 50%;
+      border-radius: 999px;
       flex-shrink: 0;
     }
 
     /* =========================================================
-       モーダル（時間配分編集・確認ダイアログ）
+       モーダル共通
        ========================================================= */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 50;
+      z-index: 60;
       background: rgba(2, 6, 23, 0.62);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 12px;
     }
 
     .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90dvh;
       background: var(--bg-modal);
       border: 1px solid var(--border-color);
       border-radius: 24px;
-      box-shadow: var(--shadow-modal);
-      width: 100%;
-      max-width: 660px;
-      max-height: 90dvh;
+      box-shadow: var(--shadow-lg);
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
-    .modal-box.confirm-box {
+    .modal-box.is-sm {
       max-width: 380px;
       padding: 22px;
       gap: 14px;
@@ -928,15 +1034,30 @@
       justify-content: space-between;
       gap: 12px;
     }
+
     .modal-title {
       font-size: 18px;
       font-weight: 800;
-      color: var(--text-primary);
     }
-    .modal-subtitle {
+
+    .modal-desc {
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .modal-close-btn:hover {
+      background: var(--bg-subtle);
     }
 
     .modal-body {
@@ -945,7 +1066,7 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .modal-footer {
@@ -956,8 +1077,38 @@
       align-items: center;
       justify-content: flex-end;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
+    .btn-modal-cancel {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .btn-modal-cancel:hover {
+      background: var(--bg-subtle-hover);
+    }
+
+    .btn-modal-ok {
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .btn-modal-ok:hover {
+      background: var(--accent-hover);
+    }
+
+    /* =========================================================
+       配分編集モーダル内スタイル
+       ========================================================= */
     .preset-panel {
       background: var(--bg-subtle);
       border: 1px solid var(--border-color);
@@ -968,7 +1119,7 @@
       gap: 10px;
     }
 
-    .preset-panel-top {
+    .preset-panel-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -976,29 +1127,51 @@
       gap: 8px;
     }
 
+    .preset-panel-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+
+    .btn-chip-accent {
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .btn-chip-accent:hover {
+      background: var(--accent-soft-hover);
+    }
+
     .preset-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
     }
 
-    .preset-chip {
+    .preset-chip-wrap {
       display: inline-flex;
       align-items: center;
-      background: var(--bg-modal);
-      border: 1px solid var(--border-strong);
       border-radius: 10px;
+      background: var(--bg-modal);
+      border: 1px solid var(--border-color);
       overflow: hidden;
     }
+
     .preset-chip-btn {
-      padding: 6px 10px;
+      padding: 6px 11px;
       font-size: 12px;
       font-weight: 700;
       color: var(--text-secondary);
     }
+
     .preset-chip-btn:hover {
       background: var(--bg-subtle);
     }
+
     .preset-chip-del {
       padding: 6px 8px;
       border-left: 1px solid var(--border-color);
@@ -1006,17 +1179,18 @@
       display: flex;
       align-items: center;
     }
+
     .preset-chip-del:hover {
       color: #ef4444;
       background: var(--red-soft);
     }
 
     .new-preset-form {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
       display: flex;
       align-items: center;
       gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-color);
     }
 
     .text-input {
@@ -1024,22 +1198,44 @@
       min-width: 0;
       padding: 8px 12px;
       border-radius: 10px;
-      background: var(--bg-modal);
       border: 1px solid var(--border-strong);
+      background: var(--bg-modal);
       color: var(--text-primary);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
     }
+
     .text-input:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: -1px;
+      outline: none;
+      border-color: var(--accent);
     }
 
-    .editor-list-header {
+    .editor-list-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+    }
+
+    .editor-total-badge {
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .btn-add-phase {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--text-primary);
+      color: var(--bg-body);
+      font-size: 12px;
+      font-weight: 800;
     }
 
     .editor-phase-list {
@@ -1048,14 +1244,14 @@
       gap: 10px;
     }
 
-    .editor-phase-row {
+    .editor-row {
       padding: 10px 12px;
-      border-radius: 16px;
+      border-radius: 15px;
       background: var(--bg-subtle);
       border: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .editor-row-left {
@@ -1072,14 +1268,19 @@
       gap: 2px;
       flex-shrink: 0;
     }
+
     .order-btn {
-      padding: 3px;
+      width: 24px;
+      height: 20px;
       border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       color: var(--text-muted);
     }
+
     .order-btn:hover {
       background: var(--bg-subtle-hover);
-      color: var(--text-primary);
     }
 
     .editor-row-right {
@@ -1093,18 +1294,22 @@
     .min-input-wrap {
       display: inline-flex;
       align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 10px;
       background: var(--bg-modal);
       border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 4px 8px;
     }
+
     .min-input {
       width: 44px;
+      border: none;
+      background: transparent;
       text-align: center;
       font-size: 14px;
       font-weight: 800;
-      color: var(--text-primary);
     }
+
     .min-input:focus {
       outline: none;
     }
@@ -1114,306 +1319,333 @@
       align-items: center;
       gap: 5px;
     }
+
     .color-dot-btn {
       width: 20px;
       height: 20px;
-      border-radius: 50%;
+      border-radius: 999px;
       opacity: 0.65;
-      transition: transform 0.15s, opacity 0.15s;
+      transition: transform 0.15s ease, opacity 0.15s ease;
     }
+
     .color-dot-btn:hover {
       opacity: 1;
     }
-    .color-dot-btn.selected {
+
+    .color-dot-btn.is-selected {
       opacity: 1;
       transform: scale(1.15);
-      box-shadow: 0 0 0 2px var(--bg-modal), 0 0 0 4px var(--text-primary);
+      box-shadow: 0 0 0 2px var(--bg-subtle), 0 0 0 4px var(--text-primary);
     }
 
-    .btn-primary-sm {
-      padding: 9px 16px;
-      border-radius: 12px;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 800;
-    }
-    .btn-primary-sm:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary-sm {
-      padding: 9px 14px;
-      border-radius: 12px;
-      background: var(--bg-subtle);
-      color: var(--text-secondary);
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .btn-secondary-sm:hover {
-      background: var(--bg-subtle-hover);
-    }
-
-    .btn-dark-xs {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 6px 12px;
+    .del-phase-btn {
+      width: 32px;
+      height: 32px;
       border-radius: 10px;
-      background: var(--text-primary);
-      color: var(--bg-page);
-      font-size: 12px;
-      font-weight: 800;
+      color: var(--text-faint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .del-phase-btn:hover {
+      color: #ef4444;
+      background: var(--red-soft);
     }
 
     /* =========================================================
-       授業ログ・振り返りモーダル用スタイル
+       授業ログ・振り返りモーダル内スタイル
        ========================================================= */
-    .log-banner {
+    .log-session-banner {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
-      padding: 12px 14px;
-      border-radius: 16px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-soft-border);
     }
-    .log-banner-text {
+
+    .log-session-info {
       font-size: 12px;
       font-weight: 700;
       color: var(--accent-soft-text);
-      line-height: 1.5;
+      line-height: 1.45;
     }
+
     .log-list {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
+
     .log-empty {
       text-align: center;
-      padding: 36px 16px;
+      padding: 28px 16px;
+      border-radius: 16px;
+      background: var(--bg-subtle);
       color: var(--text-muted);
       font-size: 13px;
-      line-height: 1.7;
-      background: var(--bg-subtle);
-      border-radius: 16px;
-      border: 1px dashed var(--border-strong);
+      font-weight: 600;
+      line-height: 1.6;
     }
+
     .log-card {
+      padding: 14px 16px;
+      border-radius: 18px;
       background: var(--bg-subtle);
       border: 1px solid var(--border-color);
-      border-radius: 18px;
-      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    .log-card-header {
+
+    .log-card-head {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
-      flex-wrap: wrap;
     }
+
     .log-date {
       font-size: 11px;
       font-weight: 700;
       color: var(--text-muted);
     }
-    .log-preset-title {
+
+    .log-preset-name {
       font-size: 15px;
       font-weight: 800;
       color: var(--text-primary);
       margin-top: 2px;
     }
-    .log-summary-badges {
+
+    .log-summary-pills {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
+      margin-top: 4px;
     }
-    .diff-badge {
-      padding: 3px 9px;
-      border-radius: 999px;
+
+    .log-pill {
+      padding: 3px 8px;
+      border-radius: 8px;
       font-size: 11px;
       font-weight: 800;
+      background: var(--bg-modal);
+      color: var(--text-secondary);
     }
-    .diff-ok {
-      background: var(--emerald-soft);
-      color: var(--emerald-text);
-    }
-    .diff-over {
+
+    .log-pill.is-over {
       background: var(--red-soft);
       color: var(--red-text);
     }
-    .diff-under {
+
+    .log-pill.is-under {
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+    }
+
+    .log-pill.is-exact {
       background: var(--accent-soft);
       color: var(--accent-soft-text);
     }
-    .log-phases-table {
+
+    .log-phase-rows {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 13px;
       background: var(--bg-modal);
       border: 1px solid var(--border-color);
-      border-radius: 14px;
-      padding: 10px 12px;
     }
-    .log-phase-row {
+
+    .log-phase-item {
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
+
     .log-phase-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       font-size: 12px;
+      font-weight: 700;
     }
-    .log-phase-name {
-      display: inline-flex;
+
+    .log-phase-name-wrap {
+      display: flex;
       align-items: center;
       gap: 6px;
-      font-weight: 800;
-      color: var(--text-primary);
       min-width: 0;
     }
+
     .log-phase-times {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      flex-shrink: 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
     }
+
+    .log-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
     .log-bar-track {
-      position: relative;
       width: 100%;
-      height: 8px;
+      height: 7px;
       border-radius: 999px;
       background: var(--bg-subtle);
       overflow: hidden;
     }
+
     .log-bar-planned {
-      position: absolute;
-      inset: 0 auto 0 0;
+      height: 100%;
       border-radius: 999px;
-      opacity: 0.28;
+      opacity: 0.35;
     }
+
     .log-bar-actual {
-      position: absolute;
-      inset: 0 auto 0 0;
+      height: 100%;
       border-radius: 999px;
-      opacity: 0.92;
     }
+
     .log-memo-input {
       width: 100%;
       min-height: 54px;
-      padding: 8px 10px;
+      padding: 9px 11px;
       border-radius: 12px;
-      background: var(--bg-modal);
       border: 1px solid var(--border-strong);
+      background: var(--bg-modal);
       color: var(--text-primary);
-      font-family: inherit;
       font-size: 12px;
       line-height: 1.5;
       resize: vertical;
     }
+
     .log-memo-input:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: -1px;
+      outline: none;
+      border-color: var(--accent);
     }
+
     .log-card-actions {
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
     }
-    .log-action-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 5px 10px;
+
+    .btn-log-mini {
+      padding: 6px 10px;
       border-radius: 9px;
       background: var(--bg-modal);
-      border: 1px solid var(--border-strong);
-      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
       font-size: 11px;
       font-weight: 700;
-      transition: background-color 0.2s;
+      color: var(--text-secondary);
     }
-    .log-action-btn:hover {
+
+    .btn-log-mini:hover {
       background: var(--bg-subtle-hover);
     }
-    .log-action-btn.danger:hover {
+
+    .btn-log-mini.is-danger:hover {
       background: var(--red-soft);
       color: var(--red-text);
       border-color: transparent;
     }
 
-    /* トースト通知 */
+    /* =========================================================
+       トースト通知
+       ========================================================= */
     .toast-container {
       position: fixed;
-      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
       left: 50%;
       transform: translateX(-50%);
-      z-index: 70;
+      z-index: 90;
       pointer-events: none;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      width: max-content;
-      max-width: 90vw;
     }
+
     .toast-item {
       padding: 10px 16px;
       border-radius: 14px;
       background: var(--text-primary);
-      color: var(--bg-page);
+      color: var(--bg-body);
       font-size: 13px;
-      font-weight: 700;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+      font-weight: 800;
+      box-shadow: var(--shadow-lg);
       opacity: 0;
       transform: translateY(8px);
       transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
     }
-    .toast-item.show {
+
+    .toast-item.is-visible {
       opacity: 1;
       transform: translateY(0);
     }
 
     /* =========================================================
-       レスポンシブ調整（タブレット・PC横画面）
+       レスポンシブ（タブレット・PC向け拡張）
        ========================================================= */
     @media (min-width: 640px) {
-      .app-header { padding: 12px 24px; }
-      .app-main { padding: 18px 24px; gap: 18px; }
-      .brand-subtitle { display: block; }
-      .preset-select { max-width: 260px; font-size: 15px; }
-      .clock-pill { order: 2; width: auto; justify-content: center; }
-      .tools-group { order: 3; }
-      .ring-container { width: min(60vw, 430px); }
-      .shortcut-hint { display: inline; }
-      .timeline-seg-label .seg-min { display: inline; }
-      .editor-phase-row { flex-direction: row; align-items: center; }
-      .editor-row-right { justify-content: flex-end; flex-wrap: nowrap; }
+      .app-header {
+        padding: 11px 22px;
+      }
+      .brand-subtitle {
+        display: block;
+      }
+      .preset-select {
+        font-size: 15px;
+        max-width: 260px;
+      }
+      .clock-pill {
+        order: 2;
+        width: auto;
+        padding: 7px 16px;
+      }
+      .tool-group {
+        order: 3;
+      }
+      .app-main {
+        padding: 18px 24px;
+      }
+      .ring-wrapper {
+        width: min(60vw, 430px);
+      }
+      .shortcut-hint {
+        display: inline;
+      }
+      .timeline-seg-min {
+        display: inline;
+      }
+      .editor-row {
+        flex-direction: row;
+        align-items: center;
+      }
     }
 
-    @media (min-width: 768px) {
-      .tool-btn.editor-btn .btn-text { display: inline; }
-    }
-
-    @media (min-width: 1024px) {
+    @media (min-width: 960px) {
+      .tool-label {
+        display: inline;
+      }
       .main-grid {
         grid-template-columns: 7fr 5fr;
-        gap: 24px;
+        gap: 28px;
       }
-      .ring-container {
+      .ring-wrapper {
         width: min(54vh, 490px);
       }
       .control-section {
@@ -1424,9 +1656,8 @@
 </head>
 
 <body>
-  <!-- 視覚通知用オーバーレイ（フェーズ切替時に画面枠がやさしく点滅） -->
+  <!-- 視覚通知用オーバーレイ -->
   <div id="visualFlashOverlay" class="visual-flash-overlay" aria-hidden="true"></div>
-
   <!-- 残り1分未満の穏やかな背景色変化レイヤー -->
   <div id="warningBgLayer" class="warning-bg-layer" aria-hidden="true"></div>
 
@@ -1435,26 +1666,26 @@
        ========================================================= -->
   <header class="app-header">
     <div class="header-inner">
-      <!-- 左側：アプリ名 ＆ プリセット選択 -->
+      <!-- 左側：アプリアイコン ＆ プリセット選択 -->
       <div class="brand-group">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9"></circle>
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
           </svg>
         </div>
-        <div class="brand-text-wrap">
+        <div class="brand-select-col">
           <span class="brand-subtitle">授業タイムキーパー</span>
-          <div class="select-wrap">
+          <div class="preset-select-wrap">
             <select id="presetSelect" class="preset-select" aria-label="時間配分プリセットを選択"></select>
-            <svg class="select-chevron" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <svg class="select-chevron" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
             </svg>
           </div>
         </div>
       </div>
 
-      <!-- 中央：現在時刻 ＆ 全体残り時間 -->
+      <!-- 中央：現在時刻 ＆ 実際の残り時間 ＆ ペース差 -->
       <div class="clock-pill">
         <div class="clock-item">
           <span class="clock-label">現在時刻</span>
@@ -1462,39 +1693,48 @@
         </div>
         <div class="clock-divider"></div>
         <div class="clock-item">
-          <span class="clock-label">全体残り</span>
+          <span class="clock-label">実際の残り</span>
           <span id="totalRemainingDisplay" class="clock-value accent tabular-nums">45:00</span>
         </div>
+        <span id="paceDiffBadge" class="pace-pill is-ontrack tabular-nums">予定通り</span>
       </div>
 
       <!-- 右側：ツールボタン群 -->
-      <div class="tools-group">
-        <button id="openEditorBtn" type="button" class="tool-btn editor-btn" title="時間配分を編集">
-          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <div class="tool-group">
+        <!-- 配分編集 -->
+        <button id="openEditorBtn" type="button" class="tool-btn is-accent" title="時間配分を編集">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
           </svg>
-          <span class="btn-text">配分編集</span>
+          <span class="tool-label">配分編集</span>
         </button>
 
-        <button id="openLogBtn" type="button" class="tool-btn" title="授業の振り返りログを見る">
-          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <!-- 授業ログ -->
+        <button id="openLogsBtn" type="button" class="tool-btn" title="授業ログ・振り返り">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
           </svg>
+          <span class="tool-label">ログ</span>
+          <span id="logCountBadge" class="log-count-badge hidden">0</span>
         </button>
 
-        <button id="wakeLockToggleBtn" type="button" class="tool-btn active-emerald" title="画面スリープ防止 ON（タイマー稼働中に有効）" aria-pressed="true">
+        <!-- スリープ防止（Wake Lock） -->
+        <button id="wakeLockToggleBtn" type="button" class="tool-btn is-active" title="画面スリープ防止 ON" aria-pressed="true">
           <span id="wakeLockIconContainer"></span>
-          <span id="wakeLockDot" class="status-indicator-dot" style="background:#10b981;"></span>
+          <span id="wakeLockDot" class="status-dot-sm is-on"></span>
         </button>
 
+        <!-- チャイム音 -->
         <button id="soundToggleBtn" type="button" class="tool-btn" title="チャイム音 ON/OFF" aria-pressed="false">
           <span id="soundIconContainer"></span>
         </button>
 
+        <!-- テーマ切替 -->
         <button id="themeToggleBtn" type="button" class="tool-btn" title="ダークモード / ライトモード切替">
           <span id="themeIconContainer"></span>
         </button>
 
+        <!-- フルスクリーン -->
         <button id="fullscreenBtn" type="button" class="tool-btn" title="フルスクリーン切替">
           <span id="fullscreenIconContainer"></span>
         </button>
@@ -1507,24 +1747,23 @@
        ========================================================= -->
   <main class="app-main">
     <div class="main-grid">
-      <!-- メインタイマーリング -->
+      <!-- 円形タイマーリング -->
       <section class="timer-section">
-        <div class="badges-row">
-          <span id="phaseStepBadge" class="badge">フェーズ 1 / 4</span>
-          <span id="statusBadge" class="badge">
-            <span id="statusDot" class="status-indicator-dot" style="background:#94a3b8;"></span>
+        <div class="badge-row">
+          <span id="phaseStepBadge" class="pill-badge">フェーズ 1 / 4</span>
+          <span id="statusBadge" class="pill-badge">
+            <span id="statusDot" class="status-dot-sm"></span>
             <span id="statusText">待機中</span>
           </span>
-          <span id="warningBadge" class="badge badge-warn-orange animate-pulse hidden">残り1分未満</span>
+          <span id="warningBadge" class="pill-badge warn-orange hidden">残り1分未満</span>
         </div>
 
-        <div class="ring-container">
+        <div class="ring-wrapper">
           <div id="ringGlow" class="ring-glow"></div>
-
           <svg id="timerSvg" class="timer-svg" viewBox="0 0 360 360" role="img" aria-label="フェーズ残り時間の円形グラフ">
-            <circle cx="180" cy="180" r="154" class="svg-ring-base" stroke-width="18"></circle>
+            <circle cx="180" cy="180" r="154" class="ring-base-circle" stroke-width="18"></circle>
             <path id="timerSector" d="" fill="#3b82f6" fill-opacity="0.14"></path>
-            <g id="timerTicks" class="svg-ticks"></g>
+            <g id="timerTicks" class="ring-ticks"></g>
             <circle id="timerProgressRing" cx="180" cy="180" r="154"
               fill="none"
               stroke="#3b82f6"
@@ -1532,7 +1771,6 @@
               stroke-linecap="round"
               transform="rotate(-90 180 180)"></circle>
           </svg>
-
           <div class="ring-center-text">
             <h1 id="currentPhaseName" class="phase-title">導入</h1>
             <div id="phaseTimeDisplay" class="phase-time tabular-nums">05:00</div>
@@ -1541,29 +1779,29 @@
         </div>
       </section>
 
-      <!-- 操作パネル -->
+      <!-- コントロールパネル -->
       <section class="control-section">
-        <!-- 次のフェーズ予告カード -->
-        <div class="card next-phase-card">
-          <div class="next-phase-left">
-            <span id="nextPhaseDot" class="next-phase-dot" style="background:#10b981;"></span>
+        <!-- 次のフェーズ予告 -->
+        <div class="card next-card">
+          <div class="next-card-left">
+            <span id="nextPhaseDot" class="next-dot" style="background:#10b981;"></span>
             <div style="min-width:0;">
-              <div class="next-phase-label">次のフェーズ</div>
-              <div id="nextPhaseName" class="next-phase-name">展開①</div>
+              <div class="next-label">次のフェーズ</div>
+              <div id="nextPhaseName" class="next-name">展開①</div>
             </div>
           </div>
-          <div id="nextPhaseDuration" class="next-phase-duration tabular-nums">15分</div>
+          <div id="nextPhaseDuration" class="next-duration tabular-nums">15分</div>
         </div>
 
-        <!-- メイン操作カード -->
-        <div class="card controls-card">
+        <!-- 操作ボタンカード -->
+        <div class="card control-card">
           <div class="primary-row">
-            <button id="startPauseBtn" type="button" class="btn-start">
+            <button id="startPauseBtn" type="button" class="btn-primary-action">
               <span id="startPauseIcon"></span>
               <span id="startPauseLabel">授業を開始</span>
             </button>
             <button id="resetBtn" type="button" class="btn-reset" title="授業を最初からリセット">
-              <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
               </svg>
               <span>リセット</span>
@@ -1571,14 +1809,14 @@
           </div>
 
           <div class="two-col-row">
-            <button id="minusMinBtn" type="button" class="btn-adjust">
-              <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <button id="minusMinBtn" type="button" class="btn-sub">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"></path>
               </svg>
               <span>1分</span>
             </button>
-            <button id="plusMinBtn" type="button" class="btn-adjust">
-              <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <button id="plusMinBtn" type="button" class="btn-sub">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
               </svg>
               <span>1分</span>
@@ -1586,24 +1824,24 @@
           </div>
 
           <div class="two-col-row">
-            <button id="prevPhaseBtn" type="button" class="btn-nav">
-              <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <button id="prevPhaseBtn" type="button" class="btn-sub is-ghost">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
               </svg>
               <span>前のフェーズ</span>
             </button>
-            <button id="nextPhaseBtn" type="button" class="btn-nav">
+            <button id="nextPhaseBtn" type="button" class="btn-sub is-ghost">
               <span>次のフェーズ</span>
-              <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
               </svg>
             </button>
           </div>
         </div>
 
-        <div class="notify-footer">
-          <div class="notify-status">
-            <span id="notifyModeIndicator" class="status-indicator-dot" style="background:#0ea5e9;"></span>
+        <div class="hint-bar">
+          <div class="hint-left">
+            <span id="notifyModeIndicator" class="status-dot-sm" style="background:#0ea5e9;"></span>
             <span id="notifyModeText">視覚通知のみ（無音）</span>
           </div>
           <span class="shortcut-hint">Space: 開始/一時停止</span>
@@ -1611,19 +1849,36 @@
       </section>
     </div>
 
-    <!-- 授業全体のタイムライン -->
+    <!-- 下部：理想タイムライン ＆ 実際の時間カウント並列表示 -->
     <section class="card timeline-card">
       <div class="timeline-header">
         <div class="timeline-title-group">
-          <span class="timeline-title">授業全体のタイムライン</span>
+          <span class="timeline-title">理想のタイムライン（予定配分）</span>
           <span id="totalMinutesBadge" class="timeline-total-badge tabular-nums">計 45分</span>
         </div>
         <div class="timeline-elapsed tabular-nums">
-          経過 <strong id="elapsedTotalDisplay">00:00</strong> / <span id="plannedTotalDisplay">45:00</span>
+          フェーズ残り計 <strong id="scheduleRemainingDisplay">45:00</strong>
         </div>
       </div>
 
       <div id="timelineBar" class="timeline-bar"></div>
+
+      <!-- 並列表示：実際の経過時間 ＆ 本当の残り時間 -->
+      <div class="actual-track-wrap">
+        <div class="actual-track-header tabular-nums">
+          <span>
+            実際の経過 <strong id="elapsedTotalDisplay">00:00</strong> / <span id="plannedTotalDisplay">45:00</span>
+          </span>
+          <span id="paceDiffDetail" class="pace-pill is-ontrack">予定通り</span>
+          <span>
+            実際の残り <strong id="actualRemainingInline">45:00</strong>
+          </span>
+        </div>
+        <div class="actual-bar-bg" title="授業開始からの実際の経過割合">
+          <div id="actualProgressBar" class="actual-bar-fill"></div>
+        </div>
+      </div>
+
       <div id="timelineLegend" class="timeline-legend"></div>
     </section>
   </main>
@@ -1636,10 +1891,10 @@
       <div class="modal-header">
         <div>
           <h2 class="modal-title">時間配分のカスタマイズ</h2>
-          <p class="modal-subtitle">フェーズの名前・分数・色・順番を自由に編集できます（自動保存）</p>
+          <p class="modal-desc">フェーズの名前・分数・色・順番を自由に編集できます（自動保存）</p>
         </div>
-        <button id="closeEditorBtn" type="button" class="tool-btn" aria-label="閉じる">
-          <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+        <button id="closeEditorBtn" type="button" class="modal-close-btn" aria-label="閉じる">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
@@ -1647,27 +1902,25 @@
 
       <div class="modal-body">
         <div class="preset-panel">
-          <div class="preset-panel-top">
-            <span style="font-size:12px; font-weight:800; color:var(--text-secondary);">プリセットから読み込む</span>
-            <button id="saveAsPresetBtn" type="button" class="tool-btn editor-btn" style="padding:6px 10px; font-size:12px;">
-              ＋ 現在の配分を新規保存
-            </button>
+          <div class="preset-panel-head">
+            <span class="preset-panel-label">プリセットから読み込む</span>
+            <button id="saveAsPresetBtn" type="button" class="btn-chip-accent">＋ 現在の配分を新規プリセット保存</button>
           </div>
           <div id="editorPresetChips" class="preset-chips"></div>
           <div id="newPresetForm" class="new-preset-form hidden">
             <input id="newPresetNameInput" type="text" class="text-input" placeholder="例：短縮40分・実験授業" maxlength="24" />
-            <button id="confirmSavePresetBtn" type="button" class="btn-primary-sm">保存</button>
-            <button id="cancelSavePresetBtn" type="button" class="btn-secondary-sm">取消</button>
+            <button id="confirmSavePresetBtn" type="button" class="btn-modal-ok">保存</button>
+            <button id="cancelSavePresetBtn" type="button" class="btn-modal-cancel">取消</button>
           </div>
         </div>
 
-        <div class="editor-list-header">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:14px; font-weight:800;">フェーズ一覧</span>
-            <span id="editorTotalTimeBadge" class="badge tabular-nums" style="background:var(--accent-soft); color:var(--accent-soft-text);">合計 45分</span>
+        <div class="editor-list-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;font-weight:800;">フェーズ一覧</span>
+            <span id="editorTotalTimeBadge" class="editor-total-badge tabular-nums">合計 45分</span>
           </div>
-          <button id="addPhaseBtn" type="button" class="btn-dark-xs">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <button id="addPhaseBtn" type="button" class="btn-add-phase">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
             </svg>
             フェーズを追加
@@ -1678,64 +1931,62 @@
       </div>
 
       <div class="modal-footer">
-        <button id="cancelEditorBtn" type="button" class="btn-secondary-sm">キャンセル</button>
-        <button id="applyEditorBtn" type="button" class="btn-primary-sm">この配分で適用する</button>
+        <button id="cancelEditorBtn" type="button" class="btn-modal-cancel">キャンセル</button>
+        <button id="applyEditorBtn" type="button" class="btn-modal-ok">この配分で適用する</button>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       授業ログ・振り返りモーダル（予定 vs 実績の自動記録）
+       授業ログ・振り返りモーダル
        ========================================================= -->
-  <div id="logModal" class="modal-backdrop hidden">
+  <div id="logsModal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-header">
         <div>
           <h2 class="modal-title">授業ログ・振り返り</h2>
-          <p class="modal-subtitle">設定した時間配分と、実際の授業でかかった時間を自動記録します</p>
+          <p class="modal-desc">設定した配分（薄いバー）と実際の所要時間（濃いバー）を比較できます</p>
         </div>
-        <button id="closeLogBtn" type="button" class="tool-btn" aria-label="閉じる">
-          <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+        <button id="closeLogsBtn" type="button" class="modal-close-btn" aria-label="閉じる">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
       </div>
 
       <div class="modal-body">
-        <!-- 進行中の授業を途中でも手動記録できるバナー -->
-        <div id="currentSessionBanner" class="log-banner hidden">
-          <div class="log-banner-text">
-            <div>現在の授業を計測中（実績合計: <strong id="currentSessionElapsed" class="tabular-nums">00:00</strong>）</div>
-            <div style="opacity:0.85;">授業終了時に自動保存されますが、途中でも記録できます。</div>
+        <!-- 現在の授業の途中記録バナー -->
+        <div id="currentSessionBanner" class="log-session-banner hidden">
+          <div class="log-session-info">
+            進行中の授業データがあります（実測 <span id="currentSessionElapsedText" class="tabular-nums">00:00</span>）<br />
+            チャイム等で途中終了した場合は、ここから実績を保存できます。
           </div>
-          <button id="saveCurrentSessionBtn" type="button" class="btn-primary-sm" style="flex-shrink:0;">
-            今の実績を記録する
-          </button>
+          <button id="saveCurrentSessionBtn" type="button" class="btn-modal-ok">今の実績を記録する</button>
         </div>
 
-        <div id="logListContainer" class="log-list"></div>
+        <div id="logsListContainer" class="log-list"></div>
       </div>
 
       <div class="modal-footer" style="justify-content:space-between;">
-        <div style="display:flex; gap:8px;">
-          <button id="exportLogsCsvBtn" type="button" class="btn-secondary-sm">CSV出力</button>
-          <button id="clearAllLogsBtn" type="button" class="btn-secondary-sm" style="color:#ef4444;">全削除</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="exportCsvBtn" type="button" class="btn-modal-cancel">CSV出力</button>
+          <button id="clearAllLogsBtn" type="button" class="btn-modal-cancel">全削除</button>
         </div>
-        <button id="closeLogFooterBtn" type="button" class="btn-primary-sm">閉じる</button>
+        <button id="closeLogsFooterBtn" type="button" class="btn-modal-ok">閉じる</button>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       カスタム確認モーダル（alert / confirm の代替）
+       カスタム確認モーダル
        ========================================================= -->
   <div id="confirmModal" class="modal-backdrop hidden">
-    <div class="modal-box confirm-box">
+    <div class="modal-box is-sm">
       <h3 id="confirmTitle" class="modal-title">確認</h3>
-      <p id="confirmMessage" style="font-size:14px; color:var(--text-muted); line-height:1.6;"></p>
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
-        <button id="confirmCancelBtn" type="button" class="btn-secondary-sm">キャンセル</button>
-        <button id="confirmOkBtn" type="button" class="btn-primary-sm">OK</button>
+      <p id="confirmMessage" style="font-size:13px;color:var(--text-muted);line-height:1.6;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button id="confirmCancelBtn" type="button" class="btn-modal-cancel">キャンセル</button>
+        <button id="confirmOkBtn" type="button" class="btn-modal-ok">OK</button>
       </div>
     </div>
   </div>
@@ -1750,12 +2001,20 @@
     (function () {
       'use strict';
 
+      // Service Worker 登録（PWAオフライン動作）
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {
+            // ローカルファイル直接表示等の非対応環境では静かに無視
+          });
+        });
+      }
+
       // ---------------------------------------------------------
-      // 1. 定数・プリセット定義
+      // 1. 定数・カラーパレット・デフォルトプリセット
       // ---------------------------------------------------------
-      const STORAGE_KEY = 'class_timekeeper_v1';
-      const LOG_STORAGE_KEY = 'class_timekeeper_logs_v1';
-      const MAX_LOGS = 50;
+      const STORAGE_KEY = 'class_timekeeper_pwa_v2';
+      const LOGS_STORAGE_KEY = 'class_timekeeper_logs_v1';
 
       const COLOR_PALETTE = [
         { name: 'ブルー', hex: '#3b82f6' },
@@ -1805,7 +2064,7 @@
       ];
 
       // ---------------------------------------------------------
-      // 2. 状態管理
+      // 2. 状態管理 (State)
       // ---------------------------------------------------------
       let state = {
         presets: [],
@@ -1814,6 +2073,7 @@
         currentPhaseIndex: 0,
         phaseTotalSec: 300,
         phaseRemainingSec: 300,
+        actualElapsedSec: 0, // 授業開始からの実際の経過秒数（フェーズ切替の影響を受けない）
         isRunning: false,
         isFinished: false,
         lastTickMs: null,
@@ -1824,27 +2084,27 @@
         },
       };
 
+      let lessonLogs = [];
+      let currentSession = null;
       let editorDraftPhases = [];
       let wakeLockSentinel = null;
       const wakeLockSupported = 'wakeLock' in navigator;
       let audioCtx = null;
 
-      // 授業ログ履歴 ＆ 現在の授業セッション計測データ
-      let lessonLogs = [];
-      let currentSession = null;
-
       // ---------------------------------------------------------
       // 3. DOM参照
       // ---------------------------------------------------------
       const el = {
-        metaThemeColor: document.getElementById('metaThemeColor'),
         visualFlashOverlay: document.getElementById('visualFlashOverlay'),
         warningBgLayer: document.getElementById('warningBgLayer'),
         presetSelect: document.getElementById('presetSelect'),
         currentClock: document.getElementById('currentClock'),
         totalRemainingDisplay: document.getElementById('totalRemainingDisplay'),
+        paceDiffBadge: document.getElementById('paceDiffBadge'),
+
         openEditorBtn: document.getElementById('openEditorBtn'),
-        openLogBtn: document.getElementById('openLogBtn'),
+        openLogsBtn: document.getElementById('openLogsBtn'),
+        logCountBadge: document.getElementById('logCountBadge'),
         wakeLockToggleBtn: document.getElementById('wakeLockToggleBtn'),
         wakeLockIconContainer: document.getElementById('wakeLockIconContainer'),
         wakeLockDot: document.getElementById('wakeLockDot'),
@@ -1885,8 +2145,12 @@
         notifyModeText: document.getElementById('notifyModeText'),
 
         totalMinutesBadge: document.getElementById('totalMinutesBadge'),
+        scheduleRemainingDisplay: document.getElementById('scheduleRemainingDisplay'),
         elapsedTotalDisplay: document.getElementById('elapsedTotalDisplay'),
         plannedTotalDisplay: document.getElementById('plannedTotalDisplay'),
+        actualRemainingInline: document.getElementById('actualRemainingInline'),
+        paceDiffDetail: document.getElementById('paceDiffDetail'),
+        actualProgressBar: document.getElementById('actualProgressBar'),
         timelineBar: document.getElementById('timelineBar'),
         timelineLegend: document.getElementById('timelineLegend'),
 
@@ -1904,14 +2168,14 @@
         addPhaseBtn: document.getElementById('addPhaseBtn'),
         editorPhaseList: document.getElementById('editorPhaseList'),
 
-        logModal: document.getElementById('logModal'),
-        closeLogBtn: document.getElementById('closeLogBtn'),
-        closeLogFooterBtn: document.getElementById('closeLogFooterBtn'),
+        logsModal: document.getElementById('logsModal'),
+        closeLogsBtn: document.getElementById('closeLogsBtn'),
+        closeLogsFooterBtn: document.getElementById('closeLogsFooterBtn'),
         currentSessionBanner: document.getElementById('currentSessionBanner'),
-        currentSessionElapsed: document.getElementById('currentSessionElapsed'),
+        currentSessionElapsedText: document.getElementById('currentSessionElapsedText'),
         saveCurrentSessionBtn: document.getElementById('saveCurrentSessionBtn'),
-        logListContainer: document.getElementById('logListContainer'),
-        exportLogsCsvBtn: document.getElementById('exportLogsCsvBtn'),
+        logsListContainer: document.getElementById('logsListContainer'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
         clearAllLogsBtn: document.getElementById('clearAllLogsBtn'),
 
         confirmModal: document.getElementById('confirmModal'),
@@ -1950,27 +2214,29 @@
         return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       }
 
-      // 予定との差分（±M分SS秒）を読みやすくフォーマット
       function formatDiffLabel(diffSec) {
         const rounded = Math.round(diffSec);
-        if (Math.abs(rounded) < 10) return 'ほぼ予定通り';
+        if (Math.abs(rounded) < 10) return { text: 'ほぼ予定通り', cls: 'is-exact' };
         const sign = rounded > 0 ? '+' : '-';
         const abs = Math.abs(rounded);
         const m = Math.floor(abs / 60);
         const s = abs % 60;
-        if (m > 0 && s > 0) return `${sign}${m}分${s}秒`;
-        if (m > 0) return `${sign}${m}分`;
-        return `${sign}${s}秒`;
+        const body = m > 0 ? (s > 0 ? `${m}分${s}秒` : `${m}分`) : `${s}秒`;
+        return {
+          text: `${sign}${body}`,
+          cls: rounded > 0 ? 'is-over' : 'is-under',
+        };
       }
 
-      function formatDateTime(isoString) {
-        const d = new Date(isoString);
+      function formatDateTime(isoStr) {
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return isoStr;
         const y = d.getFullYear();
         const mo = String(d.getMonth() + 1).padStart(2, '0');
         const da = String(d.getDate()).padStart(2, '0');
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mm = String(d.getMinutes()).padStart(2, '0');
-        return `${y}/${mo}/${da} ${hh}:${mm}`;
+        const h = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${y}/${mo}/${da} ${h}:${mi}`;
       }
 
       function describeRemainingSector(cx, cy, r, ratio) {
@@ -1990,7 +2256,7 @@
       }
 
       function hexToRgba(hex, alpha) {
-        const clean = hex.replace('#', '');
+        const clean = (hex || '#3b82f6').replace('#', '');
         const r = parseInt(clean.substring(0, 2), 16) || 59;
         const g = parseInt(clean.substring(2, 4), 16) || 130;
         const b = parseInt(clean.substring(4, 6), 16) || 246;
@@ -2010,10 +2276,9 @@
         toast.className = 'toast-item';
         toast.textContent = message;
         el.toastContainer.appendChild(toast);
-
-        requestAnimationFrame(() => toast.classList.add('show'));
+        requestAnimationFrame(() => toast.classList.add('is-visible'));
         setTimeout(() => {
-          toast.classList.remove('show');
+          toast.classList.remove('is-visible');
           setTimeout(() => toast.remove(), 260);
         }, 2200);
       }
@@ -2045,10 +2310,10 @@
             const AudioContextClass = window.AudioContext || window.webkitAudioContext;
             if (AudioContextClass) audioCtx = new AudioContextClass();
           }
-          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        } catch (e) {
-          // 音声初期化失敗時は無視
-        }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (e) {}
       }
 
       function playGentleChime(isFinish = false) {
@@ -2056,7 +2321,6 @@
         try {
           ensureAudioContext();
           if (!audioCtx) return;
-
           const now = audioCtx.currentTime;
           const notes = isFinish ? [523.25, 659.25, 783.99] : [587.33, 880.0];
           const gap = isFinish ? 0.22 : 0.18;
@@ -2074,9 +2338,7 @@
             osc.start(now + idx * gap);
             osc.stop(now + idx * gap + 0.95);
           });
-        } catch (e) {
-          // 再生失敗時は無視
-        }
+        } catch (e) {}
       }
 
       function triggerVisualFlash(hexColor = '#3b82f6') {
@@ -2102,13 +2364,11 @@
             wakeLockSentinel = null;
             renderToolIcons();
           }
-        } catch (e) {
-          // 省電力モード等で拒否された場合は静かに無視
-        }
+        } catch (e) {}
       }
 
       // ---------------------------------------------------------
-      // 6. 永続化 (localStorage)
+      // 6. 永続化 (localStorage) & 授業ログ管理
       // ---------------------------------------------------------
       function saveToStorage() {
         try {
@@ -2118,78 +2378,14 @@
             phases: state.phases,
             settings: state.settings,
           }));
-        } catch (e) {
-          // ストレージ制限時は無視
-        }
+        } catch (e) {}
       }
 
       function saveLogsToStorage() {
         try {
-          localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(lessonLogs.slice(0, MAX_LOGS)));
-        } catch (e) {
-          // ストレージ制限時は無視
-        }
-      }
-
-      function loadLogsFromStorage() {
-        try {
-          const raw = localStorage.getItem(LOG_STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) lessonLogs = parsed;
-          }
-        } catch (e) {
-          lessonLogs = [];
-        }
-      }
-
-      // 現在の授業セッション計測を初期化
-      function initCurrentSession() {
-        const activePreset = state.presets.find((p) => p.id === state.activePresetId);
-        currentSession = {
-          id: generateId('log'),
-          startedAt: null,
-          finishedAt: null,
-          presetName: activePreset ? activePreset.name : 'カスタム配分',
-          adjustCount: 0,
-          saved: false,
-          phases: state.phases.map((p) => ({
-            name: p.name,
-            color: p.color,
-            plannedSec: Math.max(1, p.minutes) * 60,
-            actualSec: 0,
-          })),
-        };
-      }
-
-      // 現在の授業セッションをログ配列へ保存
-      function saveCurrentSessionToLogs(isCompleted = false) {
-        if (!currentSession) return false;
-        const totalActual = currentSession.phases.reduce((sum, p) => sum + p.actualSec, 0);
-        if (totalActual < 1) return false;
-
-        const nowIso = new Date().toISOString();
-        const entry = {
-          id: currentSession.saved ? generateId('log') : currentSession.id,
-          startedAt: currentSession.startedAt || nowIso,
-          finishedAt: nowIso,
-          completed: isCompleted,
-          presetName: currentSession.presetName,
-          adjustCount: currentSession.adjustCount,
-          memo: '',
-          phases: currentSession.phases.map((p) => ({
-            name: p.name,
-            color: p.color,
-            plannedSec: p.plannedSec,
-            actualSec: Math.round(p.actualSec),
-          })),
-        };
-
-        lessonLogs.unshift(entry);
-        if (lessonLogs.length > MAX_LOGS) lessonLogs = lessonLogs.slice(0, MAX_LOGS);
-        currentSession.saved = true;
-        saveLogsToStorage();
-        return true;
+          localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(lessonLogs));
+        } catch (e) {}
+        updateLogCountBadge();
       }
 
       function loadFromStorage() {
@@ -2219,12 +2415,80 @@
             }
           } else {
             state.presets = cloneDeep(DEFAULT_PRESETS);
-            state.settings.darkMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            state.settings.darkMode =
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             applyPresetById('standard-45', false);
           }
         } catch (e) {
           state.presets = cloneDeep(DEFAULT_PRESETS);
           applyPresetById('standard-45', false);
+        }
+
+        try {
+          const rawLogs = localStorage.getItem(LOGS_STORAGE_KEY);
+          lessonLogs = rawLogs ? JSON.parse(rawLogs) : [];
+          if (!Array.isArray(lessonLogs)) lessonLogs = [];
+        } catch (e) {
+          lessonLogs = [];
+        }
+        updateLogCountBadge();
+      }
+
+      function getCurrentPresetName() {
+        const found = state.presets.find((p) => p.id === state.activePresetId);
+        return found ? found.name : 'カスタム配分';
+      }
+
+      function initCurrentSession() {
+        currentSession = {
+          id: generateId('log'),
+          startedAt: null,
+          presetName: getCurrentPresetName(),
+          saved: false,
+          phases: state.phases.map((p) => ({
+            name: p.name,
+            color: p.color,
+            plannedSec: Math.max(1, p.minutes) * 60,
+            actualSec: 0,
+          })),
+        };
+      }
+
+      function commitCurrentSessionLog(completed = false) {
+        if (!currentSession) return false;
+        const totalActual = currentSession.phases.reduce((s, p) => s + p.actualSec, 0);
+        if (totalActual < 1) return false;
+
+        const plannedTotalSec = currentSession.phases.reduce((s, p) => s + p.plannedSec, 0);
+        const record = {
+          id: generateId('log'),
+          date: new Date().toISOString(),
+          presetName: currentSession.presetName || getCurrentPresetName(),
+          completed,
+          plannedTotalSec,
+          actualTotalSec: Math.round(totalActual),
+          phases: currentSession.phases.map((p) => ({
+            name: p.name,
+            color: p.color,
+            plannedSec: p.plannedSec,
+            actualSec: Math.round(p.actualSec),
+          })),
+          memo: '',
+        };
+
+        lessonLogs.unshift(record);
+        if (lessonLogs.length > 50) lessonLogs = lessonLogs.slice(0, 50);
+        currentSession.saved = true;
+        saveLogsToStorage();
+        return true;
+      }
+
+      function updateLogCountBadge() {
+        if (lessonLogs.length > 0) {
+          el.logCountBadge.textContent = lessonLogs.length > 99 ? '99+' : String(lessonLogs.length);
+          el.logCountBadge.classList.remove('hidden');
+        } else {
+          el.logCountBadge.classList.add('hidden');
         }
       }
 
@@ -2236,6 +2500,7 @@
         state.isFinished = false;
         state.lastTickMs = null;
         state.currentPhaseIndex = 0;
+        state.actualElapsedSec = 0;
         const firstPhase = state.phases[0];
         const sec = firstPhase ? Math.max(1, firstPhase.minutes) * 60 : 60;
         state.phaseTotalSec = sec;
@@ -2258,8 +2523,9 @@
 
       function toggleStartPause() {
         ensureAudioContext();
-        if (state.isFinished) resetTimerToStart();
-
+        if (state.isFinished) {
+          resetTimerToStart();
+        }
         state.isRunning = !state.isRunning;
         if (state.isRunning) {
           if (currentSession && !currentSession.startedAt) {
@@ -2293,8 +2559,8 @@
 
       function adjustCurrentPhaseMinutes(deltaMinutes) {
         if (state.isFinished) return;
-        if (currentSession) currentSession.adjustCount += 1;
-        const nextRemaining = state.phaseRemainingSec + deltaMinutes * 60;
+        const deltaSec = deltaMinutes * 60;
+        const nextRemaining = state.phaseRemainingSec + deltaSec;
         if (nextRemaining <= 0) {
           advancePhaseAutomatically();
           showToast('現在フェーズを終了し、次へ進みました');
@@ -2326,31 +2592,58 @@
           updateWakeLock(false);
           triggerVisualFlash('#10b981');
           playGentleChime(true);
-          const didSave = saveCurrentSessionToLogs(true);
-          showToast(didSave ? '授業終了！実績を授業ログに自動記録しました' : '授業時間が終了しました。お疲れさまでした！');
+          const saved = commitCurrentSessionLog(true);
+          showToast(saved ? '授業終了！実績を授業ログに自動保存しました' : '授業時間が終了しました。お疲れさまでした！');
         }
         renderAll();
       }
 
+      // 理想のタイムラインと実際の時間カウントを並列計算
       function computeTotalStats() {
         const plannedTotalSec = state.phases.reduce((sum, p) => sum + p.minutes * 60, 0);
-        if (state.isFinished) {
-          return { plannedTotalSec, remainingTotalSec: 0, elapsedTotalSec: plannedTotalSec };
+        const actualElapsedSec = Math.max(0, state.actualElapsedSec);
+        const actualRemainingSec = plannedTotalSec - actualElapsedSec;
+
+        let scheduleRemainingSec = 0;
+        if (!state.isFinished) {
+          let futureSec = 0;
+          for (let i = state.currentPhaseIndex + 1; i < state.phases.length; i++) {
+            futureSec += state.phases[i].minutes * 60;
+          }
+          scheduleRemainingSec = Math.max(0, state.phaseRemainingSec) + futureSec;
         }
-        let futureSec = 0;
-        for (let i = state.currentPhaseIndex + 1; i < state.phases.length; i++) {
-          futureSec += state.phases[i].minutes * 60;
+
+        // プラス＝予定より巻いている（余裕あり）、マイナス＝予定より押している（遅れ）
+        const paceDiffSec = actualRemainingSec - scheduleRemainingSec;
+        return {
+          plannedTotalSec,
+          actualElapsedSec,
+          actualRemainingSec,
+          scheduleRemainingSec,
+          paceDiffSec,
+        };
+      }
+
+      function formatPaceStatus(paceDiffSec) {
+        const rounded = Math.round(paceDiffSec);
+        if (Math.abs(rounded) < 10) {
+          return { text: '予定通り', cls: 'is-ontrack' };
         }
-        const remainingTotalSec = Math.max(0, state.phaseRemainingSec) + futureSec;
-        const elapsedTotalSec = Math.max(0, plannedTotalSec - remainingTotalSec);
-        return { plannedTotalSec, remainingTotalSec, elapsedTotalSec };
+        const abs = Math.abs(rounded);
+        const m = Math.floor(abs / 60);
+        const s = abs % 60;
+        const timeStr = m > 0 ? (s > 0 ? `${m}分${s}秒` : `${m}分`) : `${s}秒`;
+        if (rounded > 0) {
+          return { text: `${timeStr} 巻き`, cls: 'is-ahead' };
+        }
+        return { text: `${timeStr} 押し`, cls: 'is-behind' };
       }
 
       function tick(nowMs) {
         if (state.isRunning && !state.isFinished) {
           if (state.lastTickMs !== null) {
             const dt = (nowMs - state.lastTickMs) / 1000;
-            // 現在フェーズの実績時間を自動加算（予定との比較ログ用）
+            state.actualElapsedSec += dt;
             if (currentSession && currentSession.phases[state.currentPhaseIndex]) {
               currentSession.phases[state.currentPhaseIndex].actualSec += dt;
             }
@@ -2368,12 +2661,14 @@
 
       function updateClock() {
         const now = new Date();
-        el.currentClock.textContent =
-          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        el.currentClock.textContent = `${hh}:${mm}:${ss}`;
       }
 
       // ---------------------------------------------------------
-      // 8. レンダリング
+      // 8. UI レンダリング
       // ---------------------------------------------------------
       function initTimerTicks() {
         el.timerProgressRing.setAttribute('stroke-dasharray', String(RING_CIRCUMFERENCE));
@@ -2381,9 +2676,11 @@
         for (let i = 0; i < 12; i++) {
           const angle = (i * 30 - 90) * (Math.PI / 180);
           const r = 132;
+          const cx = 180 + r * Math.cos(angle);
+          const cy = 180 + r * Math.sin(angle);
           const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          dot.setAttribute('cx', (180 + r * Math.cos(angle)).toFixed(1));
-          dot.setAttribute('cy', (180 + r * Math.sin(angle)).toFixed(1));
+          dot.setAttribute('cx', cx.toFixed(1));
+          dot.setAttribute('cy', cy.toFixed(1));
           dot.setAttribute('r', i % 3 === 0 ? '3.2' : '2');
           frag.appendChild(dot);
         }
@@ -2403,7 +2700,8 @@
         else if (isWarningRed) activeColor = '#ef4444';
         else if (isWarningOrange) activeColor = '#f97316';
 
-        el.timerProgressRing.setAttribute('stroke-dashoffset', String(RING_CIRCUMFERENCE * (1 - ratio)));
+        const offset = RING_CIRCUMFERENCE * (1 - ratio);
+        el.timerProgressRing.setAttribute('stroke-dashoffset', String(offset));
         el.timerProgressRing.setAttribute('stroke', activeColor);
 
         el.timerSector.setAttribute('d', describeRemainingSector(180, 180, 144, ratio));
@@ -2415,9 +2713,7 @@
         if (isWarning) {
           el.warningBadge.classList.remove('hidden');
           el.warningBadge.textContent = isWarningRed ? 'まもなく終了' : '残り1分未満';
-          el.warningBadge.className = isWarningRed
-            ? 'badge badge-warn-red animate-pulse'
-            : 'badge badge-warn-orange animate-pulse';
+          el.warningBadge.className = isWarningRed ? 'pill-badge warn-red' : 'pill-badge warn-orange';
 
           el.warningBgLayer.style.background = isWarningRed
             ? 'radial-gradient(circle at 50% 45%, rgba(239,68,68,0.16), transparent 70%)'
@@ -2439,10 +2735,44 @@
           el.phaseTimeDisplay.style.color = '';
         }
 
-        const { plannedTotalSec, remainingTotalSec, elapsedTotalSec } = computeTotalStats();
-        el.totalRemainingDisplay.textContent = formatMMSS(remainingTotalSec);
-        el.elapsedTotalDisplay.textContent = formatElapsedMMSS(elapsedTotalSec);
+        const {
+          plannedTotalSec,
+          actualElapsedSec,
+          actualRemainingSec,
+          scheduleRemainingSec,
+          paceDiffSec,
+        } = computeTotalStats();
+
+        const isOvertime = actualRemainingSec < 0;
+        const actualRemText = isOvertime
+          ? `+${formatElapsedMMSS(Math.abs(actualRemainingSec))} 超過`
+          : formatMMSS(actualRemainingSec);
+
+        el.totalRemainingDisplay.textContent = actualRemText;
+        el.totalRemainingDisplay.classList.toggle('is-overtime', isOvertime);
+        el.actualRemainingInline.textContent = actualRemText;
+        el.actualRemainingInline.classList.toggle('is-overtime', isOvertime);
+
+        el.elapsedTotalDisplay.textContent = formatElapsedMMSS(actualElapsedSec);
         el.plannedTotalDisplay.textContent = formatElapsedMMSS(plannedTotalSec);
+        el.scheduleRemainingDisplay.textContent = formatMMSS(scheduleRemainingSec);
+
+        const pace = formatPaceStatus(paceDiffSec);
+        el.paceDiffBadge.textContent = pace.text;
+        el.paceDiffBadge.className = `pace-pill tabular-nums ${pace.cls}`;
+        el.paceDiffDetail.textContent = pace.text;
+        el.paceDiffDetail.className = `pace-pill tabular-nums ${pace.cls}`;
+
+        const actualRatioPct = plannedTotalSec > 0
+          ? Math.max(0, Math.min(100, (actualElapsedSec / plannedTotalSec) * 100))
+          : 0;
+        el.actualProgressBar.style.width = `${actualRatioPct}%`;
+        el.actualProgressBar.classList.toggle('is-overtime', isOvertime);
+
+        const idealPlayhead = document.getElementById('idealPlayhead');
+        if (idealPlayhead) {
+          idealPlayhead.style.left = `${actualRatioPct}%`;
+        }
 
         const activeProgressFill = document.getElementById(`timeline-fill-${state.currentPhaseIndex}`);
         if (activeProgressFill) {
@@ -2467,28 +2797,25 @@
 
         if (state.isFinished) {
           el.statusText.textContent = '完了';
-          el.statusDot.style.background = '#10b981';
-          el.statusDot.classList.remove('animate-pulse');
+          el.statusDot.className = 'status-dot-sm is-on';
         } else if (state.isRunning) {
           el.statusText.textContent = '進行中';
-          el.statusDot.style.background = '#10b981';
-          el.statusDot.classList.add('animate-pulse');
+          el.statusDot.className = 'status-dot-sm is-on dot-pulse';
         } else {
           el.statusText.textContent = '一時停止 / 待機';
-          el.statusDot.style.background = '#94a3b8';
-          el.statusDot.classList.remove('animate-pulse');
+          el.statusDot.className = 'status-dot-sm';
         }
 
         if (state.isRunning) {
           el.startPauseLabel.textContent = '一時停止';
           el.startPauseBtn.classList.add('is-running');
-          el.startPauseIcon.innerHTML = `<svg fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.5"></rect><rect x="14" y="4" width="4" height="16" rx="1.5"></rect></svg>`;
+          el.startPauseIcon.innerHTML = `<svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.5"></rect><rect x="14" y="4" width="4" height="16" rx="1.5"></rect></svg>`;
         } else {
           el.startPauseLabel.textContent = state.isFinished
             ? 'もう一度開始'
-            : (state.phaseRemainingSec < state.phaseTotalSec || state.currentPhaseIndex > 0 ? '再開する' : '授業を開始');
+            : (state.actualElapsedSec > 0 ? '再開する' : '授業を開始');
           el.startPauseBtn.classList.remove('is-running');
-          el.startPauseIcon.innerHTML = `<svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.14v14l11-7-11-7z"></path></svg>`;
+          el.startPauseIcon.innerHTML = `<svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.14v14l11-7-11-7z"></path></svg>`;
         }
 
         el.prevPhaseBtn.disabled = state.currentPhaseIndex <= 0 && !state.isFinished;
@@ -2530,8 +2857,8 @@
           seg.type = 'button';
           seg.title = `${phase.name}（${phase.minutes}分）へ移動`;
           seg.style.width = `${widthPct}%`;
-          seg.className = `timeline-seg${isCurrent ? ' is-current' : ''}`;
-          seg.style.backgroundColor = hexToRgba(phase.color, state.settings.darkMode ? 0.28 : 0.2);
+          seg.className = `timeline-seg ${isCurrent ? 'is-current' : ''}`;
+          seg.style.backgroundColor = hexToRgba(phase.color, state.settings.darkMode ? 0.25 : 0.2);
 
           const fill = document.createElement('div');
           fill.id = `timeline-fill-${idx}`;
@@ -2551,7 +2878,7 @@
           const labelWrap = document.createElement('div');
           labelWrap.className = 'timeline-seg-label';
           labelWrap.style.color = isPast ? '#ffffff' : (state.settings.darkMode ? '#f8fafc' : '#0f172a');
-          labelWrap.innerHTML = `<span class="seg-name">${escapeHtml(phase.name)}</span><span class="seg-min tabular-nums">${phase.minutes}分</span>`;
+          labelWrap.innerHTML = `<span class="timeline-seg-name">${escapeHtml(phase.name)}</span><span class="timeline-seg-min tabular-nums">${phase.minutes}分</span>`;
           seg.appendChild(labelWrap);
 
           seg.addEventListener('click', () => {
@@ -2559,15 +2886,16 @@
             goToPhase(idx, true);
             showToast(`「${phase.name}」に移動しました`);
           });
+
           el.timelineBar.appendChild(seg);
 
           const pill = document.createElement('button');
           pill.type = 'button';
-          pill.className = `legend-pill${isCurrent ? ' is-current' : ''}`;
+          pill.className = `legend-pill ${isCurrent ? 'is-current' : ''}`;
           pill.innerHTML = `
-            <span class="legend-dot" style="background-color:${phase.color}"></span>
+            <span class="legend-dot" style="background:${phase.color}"></span>
             <span>${escapeHtml(phase.name)}</span>
-            <span class="tabular-nums" style="opacity:0.75">${phase.minutes}分</span>
+            <span class="tabular-nums" style="opacity:0.78;">${phase.minutes}分</span>
           `;
           pill.addEventListener('click', () => {
             goToPhase(idx, true);
@@ -2575,6 +2903,16 @@
           });
           el.timelineLegend.appendChild(pill);
         });
+
+        // 理想タイムライン上に「実際の経過位置」マーカーを重ねる
+        const playhead = document.createElement('div');
+        playhead.id = 'idealPlayhead';
+        playhead.className = 'ideal-playhead';
+        playhead.title = '授業開始からの実際の現在位置';
+        const plannedTotalSec = state.phases.reduce((sum, p) => sum + p.minutes * 60, 0) || 1;
+        const pct = Math.max(0, Math.min(100, (state.actualElapsedSec / plannedTotalSec) * 100));
+        playhead.style.left = `${pct}%`;
+        el.timelineBar.appendChild(playhead);
       }
 
       function renderPresetSelect() {
@@ -2597,65 +2935,59 @@
 
       function renderToolIcons() {
         document.documentElement.classList.toggle('dark', state.settings.darkMode);
-        if (el.metaThemeColor) {
-          el.metaThemeColor.setAttribute('content', state.settings.darkMode ? '#0f172a' : '#4f46e5');
-        }
 
-        // スリープ防止（Wake Lock）
+        // Wake Lock
         if (!wakeLockSupported) {
+          el.wakeLockToggleBtn.className = 'tool-btn is-unsupported';
           el.wakeLockToggleBtn.setAttribute('aria-pressed', 'false');
           el.wakeLockToggleBtn.title = '画面スリープ防止（このブラウザは非対応）';
-          el.wakeLockToggleBtn.className = 'tool-btn unsupported';
-          el.wakeLockIconContainer.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`;
-          el.wakeLockDot.style.background = '#94a3b8';
-          el.wakeLockDot.classList.remove('animate-pulse');
+          el.wakeLockIconContainer.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`;
+          el.wakeLockDot.className = 'status-dot-sm';
         } else if (state.settings.wakeLockEnabled) {
           const isLockedNow = Boolean(wakeLockSentinel);
+          el.wakeLockToggleBtn.className = 'tool-btn is-active';
           el.wakeLockToggleBtn.setAttribute('aria-pressed', 'true');
           el.wakeLockToggleBtn.title = isLockedNow
             ? '画面スリープ防止 ON（現在アクティブ）'
             : '画面スリープ防止 ON（タイマー稼働中に有効）';
-          el.wakeLockToggleBtn.className = 'tool-btn active-emerald';
-          el.wakeLockIconContainer.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`;
-          el.wakeLockDot.style.background = '#10b981';
-          el.wakeLockDot.classList.toggle('animate-pulse', isLockedNow);
+          el.wakeLockIconContainer.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`;
+          el.wakeLockDot.className = isLockedNow ? 'status-dot-sm is-on dot-pulse' : 'status-dot-sm is-on';
         } else {
+          el.wakeLockToggleBtn.className = 'tool-btn';
           el.wakeLockToggleBtn.setAttribute('aria-pressed', 'false');
           el.wakeLockToggleBtn.title = '画面スリープ防止 OFF';
-          el.wakeLockToggleBtn.className = 'tool-btn';
-          el.wakeLockIconContainer.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`;
-          el.wakeLockDot.style.background = '#94a3b8';
-          el.wakeLockDot.classList.remove('animate-pulse');
+          el.wakeLockIconContainer.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`;
+          el.wakeLockDot.className = 'status-dot-sm';
         }
 
         // チャイム音
         el.soundToggleBtn.setAttribute('aria-pressed', String(state.settings.soundEnabled));
         if (state.settings.soundEnabled) {
-          el.soundToggleBtn.className = 'tool-btn active-emerald';
-          el.soundIconContainer.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>`;
+          el.soundToggleBtn.className = 'tool-btn is-active';
+          el.soundIconContainer.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>`;
           el.notifyModeIndicator.style.background = '#10b981';
           el.notifyModeText.textContent = '視覚通知 ＋ 控えめチャイム ON';
         } else {
           el.soundToggleBtn.className = 'tool-btn';
-          el.soundIconContainer.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path></svg>`;
+          el.soundIconContainer.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path></svg>`;
           el.notifyModeIndicator.style.background = '#0ea5e9';
           el.notifyModeText.textContent = '視覚通知のみ（無音）';
         }
 
-        // ダークモード
+        // テーマ
         el.themeIconContainer.innerHTML = state.settings.darkMode
-          ? `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>`
-          : `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>`;
+          ? `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>`
+          : `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>`;
 
         // フルスクリーン
         const isFs = Boolean(document.fullscreenElement);
         el.fullscreenIconContainer.innerHTML = isFs
-          ? `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m11 5V4h5M9 15v5H4m11-5v5h5"></path></svg>`
-          : `<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4"></path></svg>`;
+          ? `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m11 5V4h5M9 15v5H4m11-5v5h5"></path></svg>`
+          : `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4"></path></svg>`;
       }
 
       // ---------------------------------------------------------
-      // 9. 時間配分エディタモーダル
+      // 9. 配分編集モーダル
       // ---------------------------------------------------------
       function openEditor() {
         editorDraftPhases = cloneDeep(state.phases);
@@ -2670,208 +3002,11 @@
         el.editorModal.classList.add('hidden');
       }
 
-      // ---------------------------------------------------------
-      // 9.5 授業ログ・振り返りモーダルロジック
-      // ---------------------------------------------------------
-      function openLogModal() {
-        renderLogModal();
-        el.logModal.classList.remove('hidden');
-      }
-
-      function closeLogModal() {
-        el.logModal.classList.add('hidden');
-      }
-
-      function buildLogPlainText(log) {
-        const totalPlanned = log.phases.reduce((s, p) => s + p.plannedSec, 0);
-        const totalActual = log.phases.reduce((s, p) => s + p.actualSec, 0);
-        const lines = [
-          `【授業タイムキーパー 振り返りログ】`,
-          `日時: ${formatDateTime(log.startedAt)}`,
-          `配分: ${log.presetName}`,
-          `合計: 予定 ${formatElapsedMMSS(totalPlanned)} → 実績 ${formatElapsedMMSS(totalActual)}（${formatDiffLabel(totalActual - totalPlanned)}）`,
-          `--- フェーズ別実績 ---`,
-        ];
-        log.phases.forEach((p, idx) => {
-          const diff = formatDiffLabel(p.actualSec - p.plannedSec);
-          lines.push(`${idx + 1}. ${p.name}: 予定 ${formatElapsedMMSS(p.plannedSec)} / 実績 ${formatElapsedMMSS(p.actualSec)}（${diff}）`);
-        });
-        if (log.memo && log.memo.trim()) {
-          lines.push(`--- 振り返りメモ ---`);
-          lines.push(log.memo.trim());
-        }
-        return lines.join('\n');
-      }
-
-      function exportLogsToCsv() {
-        if (lessonLogs.length === 0) {
-          showToast('出力する授業ログがありません');
-          return;
-        }
-        const headers = ['日時', 'プリセット名', 'ステータス', '予定合計(分)', '実績合計(分)', '差分(秒)', 'フェーズ詳細', '振り返りメモ'];
-        const rows = lessonLogs.map((log) => {
-          const totalPlanned = log.phases.reduce((s, p) => s + p.plannedSec, 0);
-          const totalActual = log.phases.reduce((s, p) => s + p.actualSec, 0);
-          const detail = log.phases.map((p) => `${p.name}(予定${Math.round(p.plannedSec / 60)}分/実績${formatElapsedMMSS(p.actualSec)})`).join(' | ');
-          return [
-            formatDateTime(log.startedAt),
-            log.presetName,
-            log.completed ? '完了' : '途中記録',
-            (totalPlanned / 60).toFixed(1),
-            (totalActual / 60).toFixed(1),
-            Math.round(totalActual - totalPlanned),
-            detail,
-            (log.memo || '').replace(/\r?\n/g, ' '),
-          ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
-        });
-        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `class-timekeeper-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('CSVファイルをダウンロードしました');
-      }
-
-      function renderLogModal() {
-        // 現在のセッションに実績があり未保存なら途中保存バナーを表示
-        const currentActual = currentSession
-          ? currentSession.phases.reduce((s, p) => s + p.actualSec, 0)
-          : 0;
-        if (currentSession && currentActual >= 1 && !currentSession.saved) {
-          el.currentSessionBanner.classList.remove('hidden');
-          el.currentSessionElapsed.textContent = formatElapsedMMSS(currentActual);
-        } else {
-          el.currentSessionBanner.classList.add('hidden');
-        }
-
-        el.logListContainer.innerHTML = '';
-        if (lessonLogs.length === 0) {
-          el.logListContainer.innerHTML = `
-            <div class="log-empty">
-              <div style="font-weight:800; color:var(--text-primary); margin-bottom:4px;">まだ授業ログがありません</div>
-              <div>タイマーを開始して授業を終えると、<br>各フェーズの「予定時間 vs 実際にかかった時間」が自動でここに記録されます。</div>
-            </div>
-          `;
-          return;
-        }
-
-        lessonLogs.forEach((log) => {
-          const totalPlanned = log.phases.reduce((s, p) => s + p.plannedSec, 0);
-          const totalActual = log.phases.reduce((s, p) => s + p.actualSec, 0);
-          const totalDiff = totalActual - totalPlanned;
-          const diffClass = Math.abs(totalDiff) < 10 ? 'diff-ok' : (totalDiff > 0 ? 'diff-over' : 'diff-under');
-
-          const card = document.createElement('article');
-          card.className = 'log-card';
-
-          // カードヘッダー
-          const header = document.createElement('div');
-          header.className = 'log-card-header';
-          header.innerHTML = `
-            <div>
-              <div class="log-date tabular-nums">${escapeHtml(formatDateTime(log.startedAt))}${log.completed ? '' : '（途中記録）'}</div>
-              <div class="log-preset-title">${escapeHtml(log.presetName)}</div>
-            </div>
-            <div class="log-summary-badges tabular-nums">
-              <span class="badge">実績 ${formatElapsedMMSS(totalActual)} / 予定 ${formatElapsedMMSS(totalPlanned)}</span>
-              <span class="diff-badge ${diffClass}">${escapeHtml(formatDiffLabel(totalDiff))}</span>
-            </div>
-          `;
-          card.appendChild(header);
-
-          // フェーズ別 予定 vs 実績テーブル
-          const table = document.createElement('div');
-          table.className = 'log-phases-table';
-
-          log.phases.forEach((p) => {
-            const pDiff = p.actualSec - p.plannedSec;
-            const pDiffClass = Math.abs(pDiff) < 10 ? 'diff-ok' : (pDiff > 0 ? 'diff-over' : 'diff-under');
-            const maxSec = Math.max(p.plannedSec, p.actualSec, 1);
-            const plannedPct = (p.plannedSec / maxSec) * 100;
-            const actualPct = (p.actualSec / maxSec) * 100;
-
-            const row = document.createElement('div');
-            row.className = 'log-phase-row';
-            row.innerHTML = `
-              <div class="log-phase-top">
-                <span class="log-phase-name">
-                  <span class="legend-dot" style="background:${p.color}"></span>
-                  <span>${escapeHtml(p.name)}</span>
-                </span>
-                <span class="log-phase-times tabular-nums">
-                  <span>予定 ${formatElapsedMMSS(p.plannedSec)}</span>
-                  <span style="opacity:0.45;">→</span>
-                  <strong>実績 ${formatElapsedMMSS(p.actualSec)}</strong>
-                  <span class="diff-badge ${pDiffClass}" style="padding:1px 6px;">${escapeHtml(formatDiffLabel(pDiff))}</span>
-                </span>
-              </div>
-              <div class="log-bar-track" title="薄いバー: 予定 / 濃いバー: 実績">
-                <div class="log-bar-planned" style="width:${plannedPct.toFixed(1)}%; background:${p.color};"></div>
-                <div class="log-bar-actual" style="width:${actualPct.toFixed(1)}%; background:${pDiff > 30 ? '#ef4444' : p.color};"></div>
-              </div>
-            `;
-            table.appendChild(row);
-          });
-          card.appendChild(table);
-
-          // 振り返りメモ入力欄（自動保存）
-          const memoInput = document.createElement('textarea');
-          memoInput.className = 'log-memo-input';
-          memoInput.placeholder = '振り返りメモ（例：導入が2分延びたが、活動で巻き返せた）';
-          memoInput.value = log.memo || '';
-          memoInput.addEventListener('change', (e) => {
-            log.memo = e.target.value;
-            saveLogsToStorage();
-            showToast('メモを保存しました');
-          });
-          card.appendChild(memoInput);
-
-          // アクションボタン（テキストコピー・削除）
-          const actions = document.createElement('div');
-          actions.className = 'log-card-actions';
-
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'log-action-btn';
-          copyBtn.textContent = 'テキストコピー';
-          copyBtn.addEventListener('click', async () => {
-            try {
-              await navigator.clipboard.writeText(buildLogPlainText(log));
-              showToast('振り返りテキストをコピーしました');
-            } catch (e) {
-              showToast('コピーに失敗しました');
-            }
-          });
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'log-action-btn danger';
-          delBtn.textContent = '削除';
-          delBtn.addEventListener('click', () => {
-            lessonLogs = lessonLogs.filter((item) => item.id !== log.id);
-            saveLogsToStorage();
-            renderLogModal();
-            showToast('ログを削除しました');
-          });
-
-          actions.appendChild(copyBtn);
-          actions.appendChild(delBtn);
-          card.appendChild(actions);
-
-          el.logListContainer.appendChild(card);
-        });
-      }
-
       function renderEditorPresets() {
         el.editorPresetChips.innerHTML = '';
         state.presets.forEach((preset) => {
           const wrap = document.createElement('div');
-          wrap.className = 'preset-chip';
+          wrap.className = 'preset-chip-wrap';
 
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -2887,9 +3022,9 @@
           if (!preset.builtin) {
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
-            delBtn.title = 'このカスタムプリセットを削除';
             delBtn.className = 'preset-chip-del';
-            delBtn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+            delBtn.title = 'このカスタムプリセットを削除';
+            delBtn.innerHTML = `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>`;
             delBtn.addEventListener('click', () => {
               state.presets = state.presets.filter((p) => p.id !== preset.id);
               if (state.activePresetId === preset.id) state.activePresetId = 'custom-current';
@@ -2912,19 +3047,18 @@
 
         editorDraftPhases.forEach((phase, idx) => {
           const row = document.createElement('div');
-          row.className = 'editor-phase-row';
+          row.className = 'editor-row';
 
-          const leftGroup = document.createElement('div');
-          leftGroup.className = 'editor-row-left';
+          const left = document.createElement('div');
+          left.className = 'editor-row-left';
 
           const orderBtns = document.createElement('div');
           orderBtns.className = 'order-btns';
 
           const upBtn = document.createElement('button');
           upBtn.type = 'button';
-          upBtn.disabled = idx === 0;
-          upBtn.title = '上へ移動';
           upBtn.className = 'order-btn';
+          upBtn.disabled = idx === 0;
           upBtn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"></path></svg>`;
           upBtn.addEventListener('click', () => {
             [editorDraftPhases[idx - 1], editorDraftPhases[idx]] = [editorDraftPhases[idx], editorDraftPhases[idx - 1]];
@@ -2933,9 +3067,8 @@
 
           const downBtn = document.createElement('button');
           downBtn.type = 'button';
-          downBtn.disabled = idx === editorDraftPhases.length - 1;
-          downBtn.title = '下へ移動';
           downBtn.className = 'order-btn';
+          downBtn.disabled = idx === editorDraftPhases.length - 1;
           downBtn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>`;
           downBtn.addEventListener('click', () => {
             [editorDraftPhases[idx], editorDraftPhases[idx + 1]] = [editorDraftPhases[idx + 1], editorDraftPhases[idx]];
@@ -2944,32 +3077,31 @@
 
           orderBtns.appendChild(upBtn);
           orderBtns.appendChild(downBtn);
-          leftGroup.appendChild(orderBtns);
+          left.appendChild(orderBtns);
 
           const nameInput = document.createElement('input');
           nameInput.type = 'text';
+          nameInput.className = 'text-input';
           nameInput.value = phase.name;
           nameInput.maxLength = 20;
           nameInput.placeholder = 'フェーズ名';
-          nameInput.className = 'text-input';
           nameInput.addEventListener('input', (e) => {
             editorDraftPhases[idx].name = e.target.value;
           });
-          leftGroup.appendChild(nameInput);
-          row.appendChild(leftGroup);
+          left.appendChild(nameInput);
+          row.appendChild(left);
 
-          const rightGroup = document.createElement('div');
-          rightGroup.className = 'editor-row-right';
+          const right = document.createElement('div');
+          right.className = 'editor-row-right';
 
           const minWrap = document.createElement('div');
           minWrap.className = 'min-input-wrap';
-
           const minInput = document.createElement('input');
           minInput.type = 'number';
+          minInput.className = 'min-input tabular-nums';
           minInput.min = '1';
           minInput.max = '120';
           minInput.value = phase.minutes;
-          minInput.className = 'min-input tabular-nums';
           minInput.addEventListener('input', (e) => {
             const val = parseInt(e.target.value, 10);
             editorDraftPhases[idx].minutes = isNaN(val) ? 1 : Math.max(1, Math.min(120, val));
@@ -2977,12 +3109,13 @@
             el.editorTotalTimeBadge.textContent = `合計 ${sum}分`;
           });
           minWrap.appendChild(minInput);
-
           const minUnit = document.createElement('span');
-          minUnit.style.cssText = 'font-size:12px; font-weight:700; color:var(--text-muted); padding-right:2px;';
+          minUnit.style.fontSize = '12px';
+          minUnit.style.fontWeight = '700';
+          minUnit.style.color = 'var(--text-muted)';
           minUnit.textContent = '分';
           minWrap.appendChild(minUnit);
-          rightGroup.appendChild(minWrap);
+          right.appendChild(minWrap);
 
           const colorDots = document.createElement('div');
           colorDots.className = 'color-dots';
@@ -2991,42 +3124,236 @@
             cBtn.type = 'button';
             cBtn.title = c.name;
             cBtn.style.backgroundColor = c.hex;
-            cBtn.className = `color-dot-btn${phase.color.toLowerCase() === c.hex.toLowerCase() ? ' selected' : ''}`;
+            cBtn.className = `color-dot-btn ${phase.color.toLowerCase() === c.hex.toLowerCase() ? 'is-selected' : ''}`;
             cBtn.addEventListener('click', () => {
               editorDraftPhases[idx].color = c.hex;
               renderEditorPhases();
             });
             colorDots.appendChild(cBtn);
           });
-          rightGroup.appendChild(colorDots);
+          right.appendChild(colorDots);
 
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
+          delBtn.className = 'del-phase-btn';
           delBtn.disabled = editorDraftPhases.length <= 1;
           delBtn.title = 'フェーズを削除';
-          delBtn.className = 'tool-btn';
-          delBtn.style.padding = '7px';
           delBtn.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>`;
           delBtn.addEventListener('click', () => {
             if (editorDraftPhases.length <= 1) return;
             editorDraftPhases.splice(idx, 1);
             renderEditorPhases();
           });
-          rightGroup.appendChild(delBtn);
+          right.appendChild(delBtn);
 
-          row.appendChild(rightGroup);
+          row.appendChild(right);
           el.editorPhaseList.appendChild(row);
         });
       }
 
       // ---------------------------------------------------------
-      // 10. イベント登録
+      // 10. 授業ログモーダル
+      // ---------------------------------------------------------
+      function openLogsModal() {
+        renderLogsModal();
+        el.logsModal.classList.remove('hidden');
+      }
+
+      function closeLogsModal() {
+        el.logsModal.classList.add('hidden');
+      }
+
+      function renderLogsModal() {
+        const totalCurrentActual = currentSession
+          ? currentSession.phases.reduce((s, p) => s + p.actualSec, 0)
+          : 0;
+
+        if (currentSession && !currentSession.saved && totalCurrentActual >= 1) {
+          el.currentSessionBanner.classList.remove('hidden');
+          el.currentSessionElapsedText.textContent = formatElapsedMMSS(totalCurrentActual);
+        } else {
+          el.currentSessionBanner.classList.add('hidden');
+        }
+
+        el.logsListContainer.innerHTML = '';
+        if (lessonLogs.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'log-empty';
+          empty.innerHTML = 'まだ授業ログがありません。<br />タイマーを最後まで完了するか、授業途中で「今の実績を記録する」を押すとここに記録されます。';
+          el.logsListContainer.appendChild(empty);
+          return;
+        }
+
+        lessonLogs.forEach((log) => {
+          const card = document.createElement('div');
+          card.className = 'log-card';
+
+          const totalDiff = formatDiffLabel(log.actualTotalSec - log.plannedTotalSec);
+
+          const head = document.createElement('div');
+          head.className = 'log-card-head';
+          head.innerHTML = `
+            <div>
+              <div class="log-date tabular-nums">${escapeHtml(formatDateTime(log.date))}${log.completed ? '・完了' : '・途中記録'}</div>
+              <div class="log-preset-name">${escapeHtml(log.presetName)}</div>
+              <div class="log-summary-pills tabular-nums">
+                <span class="log-pill">予定 ${formatElapsedMMSS(log.plannedTotalSec)}</span>
+                <span class="log-pill">実績 ${formatElapsedMMSS(log.actualTotalSec)}</span>
+                <span class="log-pill ${totalDiff.cls}">${totalDiff.text}</span>
+              </div>
+            </div>
+          `;
+          card.appendChild(head);
+
+          // フェーズごとの比較バー
+          const maxSec = Math.max(
+            60,
+            ...log.phases.map((p) => Math.max(p.plannedSec, p.actualSec))
+          );
+
+          const phaseList = document.createElement('div');
+          phaseList.className = 'log-phase-rows';
+
+          log.phases.forEach((p) => {
+            const pDiff = formatDiffLabel(p.actualSec - p.plannedSec);
+            const plannedPct = Math.min(100, (p.plannedSec / maxSec) * 100);
+            const actualPct = Math.min(100, (p.actualSec / maxSec) * 100);
+
+            const item = document.createElement('div');
+            item.className = 'log-phase-item';
+            item.innerHTML = `
+              <div class="log-phase-top">
+                <div class="log-phase-name-wrap">
+                  <span class="legend-dot" style="background:${p.color}"></span>
+                  <span>${escapeHtml(p.name)}</span>
+                </div>
+                <div class="log-phase-times tabular-nums">
+                  予定 ${formatElapsedMMSS(p.plannedSec)} → <strong>実績 ${formatElapsedMMSS(p.actualSec)}</strong> (${pDiff.text})
+                </div>
+              </div>
+              <div class="log-bars">
+                <div class="log-bar-track" title="予定時間">
+                  <div class="log-bar-planned" style="width:${plannedPct}%;background:${p.color};"></div>
+                </div>
+                <div class="log-bar-track" title="実際の時間">
+                  <div class="log-bar-actual" style="width:${actualPct}%;background:${p.color};"></div>
+                </div>
+              </div>
+            `;
+            phaseList.appendChild(item);
+          });
+          card.appendChild(phaseList);
+
+          // 振り返りメモ（自動保存）
+          const memoInput = document.createElement('textarea');
+          memoInput.className = 'log-memo-input';
+          memoInput.placeholder = '振り返りメモ（例：発問に時間がかかった、次は導入を7分にしよう…）';
+          memoInput.value = log.memo || '';
+          memoInput.addEventListener('input', (e) => {
+            log.memo = e.target.value;
+            saveLogsToStorage();
+          });
+          card.appendChild(memoInput);
+
+          // アクションボタン（コピー・削除）
+          const actions = document.createElement('div');
+          actions.className = 'log-card-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'btn-log-mini';
+          copyBtn.textContent = 'テキストコピー';
+          copyBtn.addEventListener('click', () => copyLogAsText(log));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-log-mini is-danger';
+          delBtn.textContent = '削除';
+          delBtn.addEventListener('click', () => {
+            showConfirm('ログを削除', 'この授業ログを削除しますか？', () => {
+              lessonLogs = lessonLogs.filter((item) => item.id !== log.id);
+              saveLogsToStorage();
+              renderLogsModal();
+              showToast('授業ログを削除しました');
+            });
+          });
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(delBtn);
+          card.appendChild(actions);
+
+          el.logsListContainer.appendChild(card);
+        });
+      }
+
+      async function copyLogAsText(log) {
+        const totalDiff = formatDiffLabel(log.actualTotalSec - log.plannedTotalSec);
+        const lines = [
+          `【授業ログ】${formatDateTime(log.date)}`,
+          `プリセット：${log.presetName}`,
+          `合計：予定 ${formatElapsedMMSS(log.plannedTotalSec)} → 実績 ${formatElapsedMMSS(log.actualTotalSec)}（${totalDiff.text}）`,
+          '',
+          ...log.phases.map((p) => {
+            const d = formatDiffLabel(p.actualSec - p.plannedSec);
+            return `・${p.name}：予定 ${formatElapsedMMSS(p.plannedSec)} → 実績 ${formatElapsedMMSS(p.actualSec)}（${d.text}）`;
+          }),
+        ];
+        if (log.memo && log.memo.trim()) {
+          lines.push('', `メモ：${log.memo.trim()}`);
+        }
+        const text = lines.join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('ログをクリップボードにコピーしました');
+        } catch (e) {
+          showToast('コピーに失敗しました');
+        }
+      }
+
+      function exportLogsAsCsv() {
+        if (lessonLogs.length === 0) {
+          showToast('出力する授業ログがありません');
+          return;
+        }
+        const header = ['日時', 'プリセット', 'フェーズ名', '予定(秒)', '実績(秒)', '差分(秒)', 'メモ'];
+        const rows = [header];
+        lessonLogs.forEach((log) => {
+          log.phases.forEach((p, i) => {
+            rows.push([
+              formatDateTime(log.date),
+              log.presetName,
+              p.name,
+              String(p.plannedSec),
+              String(p.actualSec),
+              String(p.actualSec - p.plannedSec),
+              i === 0 ? (log.memo || '').replace(/\r?\n/g, ' ') : '',
+            ]);
+          });
+        });
+        const csvContent = '\uFEFF' + rows
+          .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+          .join('\r\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `class_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('CSVファイルを出力しました');
+      }
+
+      // ---------------------------------------------------------
+      // 11. イベントリスナー登録
       // ---------------------------------------------------------
       function bindEvents() {
         el.startPauseBtn.addEventListener('click', toggleStartPause);
 
         el.resetBtn.addEventListener('click', () => {
-          if (state.isRunning || state.currentPhaseIndex > 0 || state.phaseRemainingSec < state.phaseTotalSec) {
+          if (state.isRunning || state.actualElapsedSec > 0 || state.currentPhaseIndex > 0) {
             showConfirm('タイマーをリセット', '現在の進行状況をリセットし、最初のフェーズからやり直しますか？', () => {
               resetTimerToStart();
               showToast('タイマーをリセットしました');
@@ -3040,8 +3367,11 @@
         el.plusMinBtn.addEventListener('click', () => adjustCurrentPhaseMinutes(1));
 
         el.prevPhaseBtn.addEventListener('click', () => {
-          if (state.isFinished) goToPhase(state.phases.length - 1, false);
-          else if (state.currentPhaseIndex > 0) goToPhase(state.currentPhaseIndex - 1, true);
+          if (state.isFinished) {
+            goToPhase(state.phases.length - 1, false);
+          } else if (state.currentPhaseIndex > 0) {
+            goToPhase(state.currentPhaseIndex - 1, true);
+          }
         });
 
         el.nextPhaseBtn.addEventListener('click', () => {
@@ -3053,7 +3383,7 @@
         el.presetSelect.addEventListener('change', (e) => {
           const selectedId = e.target.value;
           if (selectedId === 'custom-current') return;
-          if (state.isRunning || state.currentPhaseIndex > 0 || state.phaseRemainingSec < state.phaseTotalSec) {
+          if (state.isRunning || state.actualElapsedSec > 0 || state.currentPhaseIndex > 0) {
             showConfirm('プリセットを切り替え', '現在の進行状況はリセットされます。選択したプリセットに切り替えますか？', () => {
               applyPresetById(selectedId, true);
             });
@@ -3100,42 +3430,21 @@
 
         el.fullscreenBtn.addEventListener('click', async () => {
           try {
-            if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-            else await document.exitFullscreen();
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+            } else {
+              await document.exitFullscreen();
+            }
           } catch (e) {
             showToast('この環境ではフルスクリーン切替が制限されています');
           }
         });
-
         document.addEventListener('fullscreenchange', renderToolIcons);
 
+        // 配分編集モーダル
         el.openEditorBtn.addEventListener('click', openEditor);
         el.closeEditorBtn.addEventListener('click', closeEditor);
         el.cancelEditorBtn.addEventListener('click', closeEditor);
-
-        // 授業ログモーダル操作
-        el.openLogBtn.addEventListener('click', openLogModal);
-        el.closeLogBtn.addEventListener('click', closeLogModal);
-        el.closeLogFooterBtn.addEventListener('click', closeLogModal);
-
-        el.saveCurrentSessionBtn.addEventListener('click', () => {
-          if (saveCurrentSessionToLogs(false)) {
-            renderLogModal();
-            showToast('現在の実績を授業ログに保存しました');
-          }
-        });
-
-        el.exportLogsCsvBtn.addEventListener('click', exportLogsToCsv);
-
-        el.clearAllLogsBtn.addEventListener('click', () => {
-          if (lessonLogs.length === 0) return;
-          showConfirm('授業ログをすべて削除', '保存されているすべての授業ログを削除しますか？この操作は取り消せません。', () => {
-            lessonLogs = [];
-            saveLogsToStorage();
-            renderLogModal();
-            showToast('すべての授業ログを削除しました');
-          });
-        });
 
         el.addPhaseBtn.addEventListener('click', () => {
           const nextColor = COLOR_PALETTE[editorDraftPhases.length % COLOR_PALETTE.length].hex;
@@ -3168,7 +3477,9 @@
 
         el.saveAsPresetBtn.addEventListener('click', () => {
           el.newPresetForm.classList.toggle('hidden');
-          if (!el.newPresetForm.classList.contains('hidden')) el.newPresetNameInput.focus();
+          if (!el.newPresetForm.classList.contains('hidden')) {
+            el.newPresetNameInput.focus();
+          }
         });
 
         el.cancelSavePresetBtn.addEventListener('click', () => {
@@ -3205,24 +3516,55 @@
           showToast(`プリセット「${newPreset.name}」を保存しました`);
         });
 
+        // 授業ログモーダル
+        el.openLogsBtn.addEventListener('click', openLogsModal);
+        el.closeLogsBtn.addEventListener('click', closeLogsModal);
+        el.closeLogsFooterBtn.addEventListener('click', closeLogsModal);
+
+        el.saveCurrentSessionBtn.addEventListener('click', () => {
+          const saved = commitCurrentSessionLog(false);
+          if (saved) {
+            renderLogsModal();
+            showToast('現在の授業実績をログに記録しました');
+          }
+        });
+
+        el.exportCsvBtn.addEventListener('click', exportLogsAsCsv);
+
+        el.clearAllLogsBtn.addEventListener('click', () => {
+          if (lessonLogs.length === 0) return;
+          showConfirm('すべてのログを削除', '保存されているすべての授業ログを削除します。よろしいですか？', () => {
+            lessonLogs = [];
+            saveLogsToStorage();
+            renderLogsModal();
+            showToast('すべての授業ログを削除しました');
+          });
+        });
+
+        // キーボードショートカット
         document.addEventListener('keydown', (e) => {
           const isModalOpen =
             !el.editorModal.classList.contains('hidden') ||
-            !el.logModal.classList.contains('hidden') ||
+            !el.logsModal.classList.contains('hidden') ||
             !el.confirmModal.classList.contains('hidden');
           if (isModalOpen) {
             if (e.key === 'Escape') {
               closeEditor();
-              closeLogModal();
+              closeLogsModal();
             }
             return;
           }
-          if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'SELECT') {
+          if (
+            e.code === 'Space' &&
+            document.activeElement.tagName !== 'BUTTON' &&
+            document.activeElement.tagName !== 'SELECT'
+          ) {
             e.preventDefault();
             toggleStartPause();
           }
         });
 
+        // 画面復帰時のWake Lock再取得
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible' && state.isRunning) {
             updateWakeLock(true);
@@ -3231,32 +3573,17 @@
       }
 
       // ---------------------------------------------------------
-      // 11. PWA Service Worker 登録（オフライン動作の有効化）
-      // ---------------------------------------------------------
-      function registerServiceWorker() {
-        if ('serviceWorker' in navigator) {
-          window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(() => {
-              // ローカルプレビューやHTTPS以外の環境では静かにスキップ
-            });
-          });
-        }
-      }
-
-      // ---------------------------------------------------------
       // 12. 初期化
       // ---------------------------------------------------------
       function init() {
         initTimerTicks();
         loadFromStorage();
-        loadLogsFromStorage();
         renderPresetSelect();
         resetTimerToStart();
         bindEvents();
         updateClock();
         setInterval(updateClock, 1000);
         requestAnimationFrame(tick);
-        registerServiceWorker();
       }
 
       window.addEventListener('DOMContentLoaded', init);
