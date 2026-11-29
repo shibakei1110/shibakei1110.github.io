@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <!-- iPhoneのノッチ・ホームバー対応のため viewport-fit=cover を指定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>生徒ランダム指名ルーレット</title>
+  <style>
+    /* ==========================================================================
+       1. デザインシステム（カラー変数・ライト／ダークモード定義）
+       教室のプロジェクターやタブレットで見やすい高コントラスト配色
+       ========================================================================== */
+    :root {
+      --bg-app: #eef2f7;
+      --bg-surface: #ffffff;
+      --bg-surface-sub: #f8fafc;
+      --bg-roulette: #f0f7ff;
+      --border-color: #cbd5e1;
+      --border-strong: #94a3b8;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent-primary: #2563eb;
+      --accent-primary-hover: #1d4ed8;
+      --accent-primary-shadow: rgba(37, 99, 235, 0.35);
+
+      --color-success: #059669;
+      --color-success-hover: #047857;
+      --color-success-bg: #d1fae5;
+      --color-success-text: #065f46;
+
+      --color-danger: #dc2626;
+      --color-danger-hover: #b91c1c;
+      --color-danger-bg: #fee2e2;
+      --color-danger-text: #991b1b;
+
+      --color-warning: #d97706;
+      --color-warning-hover: #b45309;
+      --color-warning-bg: #fef3c7;
+      --color-warning-text: #92400e;
+
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.15);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+
+      /* オフラインで美しい日本語フォントスタック */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0b1120;
+      --bg-surface: #1e293b;
+      --bg-surface-sub: #0f172a;
+      --bg-roulette: #172554;
+      --border-color: #334155;
+      --border-strong: #475569;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent-primary: #3b82f6;
+      --accent-primary-hover: #60a5fa;
+      --accent-primary-shadow: rgba(59, 130, 246, 0.4);
+
+      --color-success: #10b981;
+      --color-success-hover: #059669;
+      --color-success-bg: rgba(16, 185, 129, 0.2);
+      --color-success-text: #6ee7b7;
+
+      --color-danger: #ef4444;
+      --color-danger-hover: #dc2626;
+      --color-danger-bg: rgba(239, 68, 68, 0.2);
+      --color-danger-text: #fca5a5;
+
+      --color-warning: #f59e0b;
+      --color-warning-hover: #d97706;
+      --color-warning-bg: rgba(245, 158, 11, 0.2);
+      --color-warning-text: #fcd34d;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ==========================================================================
+       2. リセット・ベーススタイル
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* iOS自動ズーム防止: select / textarea / input は 16px 以上 */
+    select, textarea, input, button {
+      font-family: inherit;
+      font-size: 16px;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       3. レイアウト構造（PC/iPad横画面 769px以上 & スマホ縦画面 768px以下）
+       ========================================================================== */
+    .app-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      padding-top: env(safe-area-inset-top);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    /* ヘッダー */
+    .app-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 20px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      z-index: 20;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .select-control {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: var(--bg-surface-sub);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 8px 34px 8px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: border-color 0.15s ease;
+    }
+
+    .select-control:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    .btn-header {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 700;
+      background-color: var(--bg-surface-sub);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-header:hover:not(:disabled) {
+      border-color: var(--accent-primary);
+      background-color: var(--bg-roulette);
+    }
+
+    .btn-header:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-header.btn-reset-header {
+      color: var(--color-danger);
+    }
+
+    .btn-header.btn-reset-header:hover:not(:disabled) {
+      border-color: var(--color-danger);
+      background-color: var(--color-danger-bg);
+    }
+
+    .btn-theme {
+      padding: 8px 12px;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* メインコンテンツ領域（PC・iPad横画面：左右2分割 60% / 40%） */
+    .main-layout {
+      flex: 1 1 auto;
+      display: flex;
+      min-height: 0; /* 子要素のスクロール制御に必須 */
+      overflow: hidden;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* 左ペイン：ルーレット＆操作系 (約60%) */
+    .stage-pane {
+      flex: 0 0 60%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 24px;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    /* ステータスバー（残り人数・タイマー設定） */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .remaining-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background-color: var(--bg-surface);
+      border: 1.5px solid var(--border-color);
+      border-radius: 999px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .remaining-count {
+      color: var(--accent-primary);
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+
+    .timer-setting-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    /* ルーレット表示カード */
+    .roulette-card {
+      flex: 1 1 auto;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-surface);
+      border: 3px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      text-align: center;
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .roulette-card.is-spinning {
+      border-color: var(--accent-primary);
+      background-color: var(--bg-roulette);
+    }
+
+    .roulette-card.is-decided {
+      border-color: var(--color-success);
+      box-shadow: 0 0 0 4px var(--color-success-bg), var(--shadow-lg);
+    }
+
+    .roulette-card.is-timeup {
+      border-color: var(--color-danger);
+      box-shadow: 0 0 0 4px var(--color-danger-bg), var(--shadow-lg);
+    }
+
+    .roulette-label {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .roulette-name {
+      font-size: clamp(2.4rem, 6vw, 4.6rem);
+      font-weight: 900;
+      line-height: 1.2;
+      color: var(--text-primary);
+      word-break: break-word;
+      max-width: 100%;
+    }
+
+    .roulette-name.placeholder {
+      font-size: clamp(1.4rem, 3vw, 2.2rem);
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    /* 決定時のポップインアニメーション */
+    @keyframes popIn {
+      0% {
+        transform: scale(0.45);
+        opacity: 0.2;
+      }
+      60% {
+        transform: scale(1.14);
+        opacity: 1;
+      }
+      82% {
+        transform: scale(0.96);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .animate-pop {
+      animation: popIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* タイマー表示エリア */
+    .timer-display-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background-color: var(--bg-surface);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .timer-icon {
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .timer-value {
+      font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      line-height: 1;
+      transition: color 0.2s ease;
+    }
+
+    /* 残り10秒以下の点滅警告演出 */
+    @keyframes blinkDanger {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.35;
+        transform: scale(1.04);
+      }
+    }
+
+    .timer-value.is-warning {
+      color: var(--color-danger);
+      animation: blinkDanger 0.8s ease-in-out infinite;
+    }
+
+    .timer-value.is-timeup {
+      color: var(--color-danger);
+      letter-spacing: 0.06em;
+    }
+
+    /* 操作ボタン群 */
+    .action-area {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-draw {
+      width: 100%;
+      padding: 18px 24px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent-primary), #1d4ed8);
+      color: #ffffff;
+      font-size: clamp(1.3rem, 2.5vw, 1.65rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      box-shadow: 0 6px 18px var(--accent-primary-shadow);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-draw:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-draw:active:not(:disabled) {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    /* 判定ボタン（非表示時も高さを保持しレイアウト崩れを防止） */
+    .judge-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-height: 62px;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .judge-buttons.is-hidden {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .btn-judge {
+      padding: 14px 12px;
+      border-radius: var(--radius-md);
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-judge:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn-judge:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-pass {
+      background-color: var(--color-success);
+    }
+
+    .btn-fail {
+      background-color: var(--color-danger);
+    }
+
+    /* 右ペイン：指名済みリスト (約40%) */
+    .history-pane {
+      flex: 0 0 40%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-color);
+      min-height: 0;
+    }
+
+    .history-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--bg-surface-sub);
+    }
+
+    .history-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-count-badge {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background-color: var(--bg-app);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .history-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .history-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      font-weight: 600;
+      padding: 32px 16px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background-color: var(--bg-surface-sub);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .history-item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .history-item-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .history-name {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .history-time {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status-badge.completed {
+      background-color: var(--color-success-bg);
+      color: var(--color-success-text);
+    }
+
+    .status-badge.failed {
+      background-color: var(--color-danger-bg);
+      color: var(--color-danger-text);
+    }
+
+    .btn-reanswer {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background-color: var(--color-warning);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-reanswer:hover {
+      background-color: var(--color-warning-hover);
+    }
+
+    .btn-reanswer:active {
+      transform: scale(0.96);
+    }
+
+    /* ==========================================================================
+       4. スマホ・iPhone縦画面レイアウト（768px以下）
+       最初の1画面(100dvh)にヘッダー＋ルーレット＋タイマー＋ボタン系を収め、
+       下にスクロールすると指名済みリストが見える構成
+       ========================================================================== */
+    @media (max-width: 768px) {
+      html, body {
+        height: auto;
+        min-height: 100%;
+      }
+
+      .app-wrapper {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+      }
+
+      .main-layout {
+        flex-direction: column;
+        overflow: visible;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      }
+
+      /* ヘッダー＋ステージが最初の1画面(100dvh)にぴったり収まる設計 */
+      .app-header {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .app-title {
+        font-size: 1.02rem;
+      }
+
+      .app-title .title-text-full {
+        display: none;
+      }
+
+      .header-controls {
+        gap: 6px;
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .select-control {
+        padding: 6px 28px 6px 10px;
+        font-size: 16px; /* iOSズーム防止 */
+      }
+
+      .btn-header {
+        padding: 7px 10px;
+        font-size: 13px;
+      }
+
+      .stage-pane {
+        flex: none;
+        /* ヘッダー分を差し引いた残り高さを確保し、1画面にすべて収める */
+        min-height: calc(100dvh - 102px - env(safe-area-inset-top));
+        padding: 12px 14px 16px;
+        gap: 10px;
+        overflow: visible;
+      }
+
+      .remaining-badge {
+        padding: 6px 12px;
+        font-size: 0.92rem;
+      }
+
+      .remaining-count {
+        font-size: 1.15rem;
+      }
+
+      .timer-setting-group {
+        font-size: 0.85rem;
+      }
+
+      .roulette-card {
+        min-height: 140px;
+        padding: 16px 14px;
+      }
+
+      .roulette-name {
+        font-size: clamp(2rem, 9vw, 3.2rem);
+      }
+
+      .timer-display-box {
+        padding: 10px 14px;
+      }
+
+      .timer-value {
+        font-size: 2.3rem;
+      }
+
+      .btn-draw {
+        padding: 15px 16px;
+        font-size: 1.25rem;
+      }
+
+      .judge-buttons {
+        gap: 8px;
+        min-height: 54px;
+      }
+
+      .btn-judge {
+        padding: 12px 8px;
+        font-size: 0.92rem;
+      }
+
+      /* 下にスクロールすると見える指名済みリスト */
+      .history-pane {
+        flex: none;
+        border-left: none;
+        border-top: 2px solid var(--border-color);
+        min-height: 260px;
+      }
+
+      .history-list {
+        overflow-y: visible;
+        padding: 12px 14px 24px;
+      }
+    }
+
+    /* ==========================================================================
+       5. モーダル（名簿登録・確認ダイアログ・通知ダイアログ）
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      padding-top: calc(16px + env(safe-area-inset-top));
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      background-color: var(--bg-surface);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-backdrop.is-open .modal-dialog {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-dialog.modal-sm {
+      max-width: 420px;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      font-size: 1.4rem;
+      line-height: 1;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .modal-close:hover {
+      background-color: var(--bg-surface-sub);
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-desc {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    .roster-textarea {
+      width: 100%;
+      min-height: 240px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-color);
+      background-color: var(--bg-surface-sub);
+      color: var(--text-primary);
+      font-size: 16px; /* iOSズーム防止 */
+      line-height: 1.6;
+      resize: vertical;
+    }
+
+    .roster-textarea:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background-color: var(--bg-surface-sub);
+    }
+
+    .btn-modal {
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 700;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-modal:active {
+      transform: scale(0.97);
+    }
+
+    .btn-modal-secondary {
+      background-color: var(--bg-surface);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .btn-modal-primary {
+      background-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .btn-modal-danger {
+      background-color: var(--color-danger);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       6. 紙吹雪（Confetti）用フルスクリーンCanvas
+       ========================================================================== */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 900;
+    }
+  </style>
+</head>
+<body>
+  <!-- 紙吹雪描画用Canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-wrapper">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="app-title" aria-label="生徒ランダム指名ルーレット">
+          <span>🎯</span>
+          <span class="title-text-full">生徒ランダム指名ルーレット</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- クラス切り替えプルダウン -->
+        <select id="class-select" class="select-control" aria-label="クラスを選択"></select>
+
+        <!-- 名簿登録・編集ボタン -->
+        <button type="button" id="btn-edit-roster" class="btn-header">
+          <span>📝</span><span>名簿登録・編集</span>
+        </button>
+
+        <!-- リセットボタン -->
+        <button type="button" id="btn-reset" class="btn-header btn-reset-header">
+          <span>🔄</span><span>リセット</span>
+        </button>
+
+        <!-- ダークモード切り替えボタン -->
+        <button type="button" id="btn-theme-toggle" class="btn-header btn-theme" aria-label="テーマ切り替え" title="ライト／ダークモード切り替え">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ（PC/iPad横画面：左右2分割、スマホ縦画面：縦並び） -->
+    <main class="main-layout">
+      <!-- 左側（スマホ上部1画面）：ルーレット・タイマー・操作系 -->
+      <section class="stage-pane" aria-label="ルーレット操作エリア">
+        <!-- ステータスバー：残り人数＆制限時間選択 -->
+        <div class="status-bar">
+          <div class="remaining-badge" aria-live="polite">
+            <span>残り</span>
+            <span id="remaining-count" class="remaining-count">0</span>
+            <span>/</span>
+            <span id="total-count">0</span>
+            <span>人</span>
+          </div>
+
+          <div class="timer-setting-group">
+            <label for="timer-select">制限時間:</label>
+            <select id="timer-select" class="select-control" aria-label="制限時間を選択">
+              <option value="10">10秒</option>
+              <option value="30">30秒</option>
+              <option value="45">45秒</option>
+              <option value="60" selected>1分</option>
+              <option value="90">1分30秒</option>
+              <option value="120">2分</option>
+              <option value="180">3分</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ルーレット表示カード -->
+        <div id="roulette-card" class="roulette-card">
+          <div id="roulette-label" class="roulette-label">NEXT STUDENT</div>
+          <div id="roulette-name" class="roulette-name placeholder">「指名する」を押してください</div>
+        </div>
+
+        <!-- カウントダウンタイマー表示 -->
+        <div class="timer-display-box" aria-live="off">
+          <span class="timer-icon" aria-hidden="true">⏱️</span>
+          <div id="timer-display" class="timer-value">01:00</div>
+        </div>
+
+        <!-- 操作ボタンエリア -->
+        <div class="action-area">
+          <!-- 指名ボタン -->
+          <button type="button" id="btn-draw" class="btn-draw">
+            <span>🎲</span>
+            <span>指名する</span>
+          </button>
+
+          <!-- 判定ボタン（生徒決定後に表示） -->
+          <div id="judge-buttons" class="judge-buttons is-hidden" aria-label="回答結果の判定">
+            <button type="button" id="btn-pass" class="btn-judge btn-pass">
+              <span>⭕</span>
+              <span>時間内達成</span>
+            </button>
+            <button type="button" id="btn-fail" class="btn-judge btn-fail">
+              <span>❌</span>
+              <span>パス / 未達成 (戻す)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側（スマホ下部）：指名済みリスト（履歴） -->
+      <aside class="history-pane" aria-label="指名済みリスト">
+        <div class="history-header">
+          <div class="history-title">
+            <span>📋</span>
+            <span>指名済みリスト</span>
+          </div>
+          <span id="history-count" class="history-count-badge">0 件</span>
+        </div>
+
+        <div id="history-list" class="history-list">
+          <div class="history-empty">まだ指名された生徒はいません</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 名簿登録・編集モーダル -->
+  <div id="roster-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="roster-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="roster-modal-title" class="modal-title">名簿登録・編集</h2>
+        <button type="button" id="btn-close-roster" class="modal-close" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          1行に1人ずつ生徒名を入力してください（空行や重複は自動的に整理されます）。<br>
+          保存すると、現在のクラスの残りリストが新しい名簿で更新されます。
+        </p>
+        <textarea id="roster-textarea" class="roster-textarea" placeholder="例：&#10;佐藤 陽翔&#10;鈴木 結衣&#10;高橋 蓮"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-roster" class="btn-modal btn-modal-secondary">キャンセル</button>
+        <button type="button" id="btn-save-roster" class="btn-modal btn-modal-primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 汎用通知／確認ダイアログモーダル（alert/confirm代替） -->
+  <div id="dialog-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="dialog-title" class="modal-title">お知らせ</h2>
+      </div>
+      <div class="modal-body">
+        <p id="dialog-message" class="modal-desc"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="dialog-cancel" class="btn-modal btn-modal-secondary">キャンセル</button>
+        <button type="button" id="dialog-ok" class="btn-modal btn-modal-primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. 定数・初期データ定義
+         ======================================================================== */
+      const STORAGE_KEY = 'student_roulette_app_v1';
+
+      // 初回起動時に自動登録されるサンプルクラス・生徒名（各クラス10名）
+      const DEFAULT_CLASSES = {
+        '2年1組': [
+          '佐藤 陽翔', '鈴木 結衣', '高橋 蓮', '田中 陽葵', '伊藤 湊',
+          '渡辺 芽依', '山本 朝陽', '中村 莉子', '小林 樹', '加藤 凛'
+        ],
+        '2年2組': [
+          '吉田 大翔', '山田 紬', '佐々木 悠真', '山口 結菜', '松本 律',
+          '井上 陽菜', '木村 蒼', '林 詩', '斎藤 颯太', '清水 美月'
+        ],
+        '2年3組': [
+          '山崎 暖', '森 葵', '池田 健人', '橋本 杏', '阿部 陸',
+          '石川 さくら', '山下 奏太', '中島 結愛', '石井 翼', '小川 琴音'
+        ]
+      };
+
+      const DEFAULT_TIMER_SECONDS = 60; // 初期値：1分
+
+      /* ========================================================================
+         2. アプリケーション状態
+         ======================================================================== */
+      let state = {
+        theme: 'light',
+        currentClass: '2年1組',
+        classes: {}
+      };
+
+      // ランタイム状態（画面操作中の一時状態）
+      let isSpinning = false;          // ルーレット回転中フラグ
+      let spinTimeoutId = null;        // シャッフル用タイマーID
+      let currentStudent = null;       // 決定済み・判定待ち中の生徒名
+      let timerIntervalId = null;      // カウントダウン用インターバルID
+      let timerRemaining = 60;         // タイマー残り秒数
+
+      /* ========================================================================
+         3. DOM要素の取得
+         ======================================================================== */
+      const elHtml = document.documentElement;
+      const elClassSelect = document.getElementById('class-select');
+      const elBtnEditRoster = document.getElementById('btn-edit-roster');
+      const elBtnReset = document.getElementById('btn-reset');
+      const elBtnThemeToggle = document.getElementById('btn-theme-toggle');
+
+      const elRemainingCount = document.getElementById('remaining-count');
+      const elTotalCount = document.getElementById('total-count');
+      const elTimerSelect = document.getElementById('timer-select');
+
+      const elRouletteCard = document.getElementById('roulette-card');
+      const elRouletteLabel = document.getElementById('roulette-label');
+      const elRouletteName = document.getElementById('roulette-name');
+      const elTimerDisplay = document.getElementById('timer-display');
+
+      const elBtnDraw = document.getElementById('btn-draw');
+      const elJudgeButtons = document.getElementById('judge-buttons');
+      const elBtnPass = document.getElementById('btn-pass');
+      const elBtnFail = document.getElementById('btn-fail');
+
+      const elHistoryCount = document.getElementById('history-count');
+      const elHistoryList = document.getElementById('history-list');
+
+      // 名簿モーダル
+      const elRosterModal = document.getElementById('roster-modal');
+      const elRosterModalTitle = document.getElementById('roster-modal-title');
+      const elRosterTextarea = document.getElementById('roster-textarea');
+      const elBtnCloseRoster = document.getElementById('btn-close-roster');
+      const elBtnCancelRoster = document.getElementById('btn-cancel-roster');
+      const elBtnSaveRoster = document.getElementById('btn-save-roster');
+
+      // 汎用ダイアログモーダル
+      const elDialogModal = document.getElementById('dialog-modal');
+      const elDialogTitle = document.getElementById('dialog-title');
+      const elDialogMessage = document.getElementById('dialog-message');
+      const elDialogCancel = document.getElementById('dialog-cancel');
+      const elDialogOk = document.getElementById('dialog-ok');
+
+      /* ========================================================================
+         4. localStorage 永続化ユーティリティ
+         ======================================================================== */
+      function createInitialState() {
+        const classes = {};
+        Object.keys(DEFAULT_CLASSES).forEach((className) => {
+          const roster = [...DEFAULT_CLASSES[className]];
+          classes[className] = {
+            roster: roster,
+            remaining: [...roster],
+            history: [],
+            timerDuration: DEFAULT_TIMER_SECONDS
+          };
+        });
+        return {
+          theme: 'light',
+          currentClass: '2年1組',
+          classes
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state = createInitialState();
+            saveState();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || !parsed.classes || Object.keys(parsed.classes).length === 0) {
+            state = createInitialState();
+            saveState();
+            return;
+          }
+          state = parsed;
+          if (!state.classes[state.currentClass]) {
+            state.currentClass = Object.keys(state.classes)[0];
+          }
+          // 各クラスデータの整合性チェック
+          Object.keys(state.classes).forEach((cls) => {
+            const c = state.classes[cls];
+            if (!Array.isArray(c.roster)) c.roster = [];
+            if (!Array.isArray(c.remaining)) c.remaining = [...c.roster];
+            if (!Array.isArray(c.history)) c.history = [];
+            if (typeof c.timerDuration !== 'number' || c.timerDuration <= 0) {
+              c.timerDuration = DEFAULT_TIMER_SECONDS;
+            }
+          });
+        } catch (err) {
+          console.error('保存データの読み込みに失敗しました:', err);
+          state = createInitialState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('データの保存に失敗しました:', err);
+        }
+      }
+
+      function getCurrentClassData() {
+        return state.classes[state.currentClass];
+      }
+
+      /* ========================================================================
+         5. カスタムモーダルダイアログ（alert / confirm の安全な代替）
+         ======================================================================== */
+      function showAlert(message, title = 'お知らせ') {
+        return new Promise((resolve) => {
+          elDialogTitle.textContent = title;
+          elDialogMessage.textContent = message;
+          elDialogCancel.style.display = 'none';
+          elDialogOk.className = 'btn-modal btn-modal-primary';
+          elDialogOk.textContent = 'OK';
+          elDialogModal.classList.add('is-open');
+
+          const cleanup = () => {
+            elDialogModal.classList.remove('is-open');
+            elDialogOk.removeEventListener('click', onOk);
+            document.removeEventListener('keydown', onKeyDown);
+          };
+
+          const onOk = () => {
+            cleanup();
+            resolve();
+          };
+
+          const onKeyDown = (e) => {
+            if (e.key === 'Enter' || e.key === 'Escape') {
+              e.preventDefault();
+              onOk();
+            }
+          };
+
+          elDialogOk.addEventListener('click', onOk);
+          document.addEventListener('keydown', onKeyDown);
+          elDialogOk.focus();
+        });
+      }
+
+      function showConfirm(message, title = '確認', isDanger = false) {
+        return new Promise((resolve) => {
+          elDialogTitle.textContent = title;
+          elDialogMessage.textContent = message;
+          elDialogCancel.style.display = '';
+          elDialogOk.className = isDanger ? 'btn-modal btn-modal-danger' : 'btn-modal btn-modal-primary';
+          elDialogOk.textContent = isDanger ? 'リセットする' : 'OK';
+          elDialogModal.classList.add('is-open');
+
+          const cleanup = () => {
+            elDialogModal.classList.remove('is-open');
+            elDialogOk.removeEventListener('click', onOk);
+            elDialogCancel.removeEventListener('click', onCancel);
+            document.removeEventListener('keydown', onKeyDown);
+          };
+
+          const onOk = () => {
+            cleanup();
+            resolve(true);
+          };
+
+          const onCancel = () => {
+            cleanup();
+            resolve(false);
+          };
+
+          const onKeyDown = (e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            }
+          };
+
+          elDialogOk.addEventListener('click', onOk);
+          elDialogCancel.addEventListener('click', onCancel);
+          document.addEventListener('keydown', onKeyDown);
+          elDialogCancel.focus();
+        });
+      }
+
+      /* ========================================================================
+         6. HTML5 Canvas 自作紙吹雪（Confetti）エフェクト
+         ======================================================================== */
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+      let confettiParticles = [];
+      let confettiAnimId = null;
+
+      function resizeConfettiCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+        confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+        confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeConfettiCanvas);
+      resizeConfettiCanvas();
+
+      function launchConfetti() {
+        const colors = [
+          '#ef4444', '#f59e0b', '#10b981', '#3b82f6',
+          '#8b5cf6', '#ec4899', '#06b6d4', '#facc15'
+        ];
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const count = w < 768 ? 75 : 130;
+
+        for (let i = 0; i < count; i++) {
+          const fromLeft = i % 2 === 0;
+          const startX = fromLeft ? w * (0.1 + Math.random() * 0.3) : w * (0.6 + Math.random() * 0.3);
+          const startY = h * (0.15 + Math.random() * 0.25);
+          const angle = (Math.random() * Math.PI * 1.4) - Math.PI * 1.2;
+          const speed = 5 + Math.random() * 10;
+
+          confettiParticles.push({
+            x: startX,
+            y: startY,
+            vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 4,
+            vy: Math.sin(angle) * speed - 3,
+            size: 6 + Math.random() * 7,
+            aspect: 0.45 + Math.random() * 0.55,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * Math.PI * 2,
+            rotationSpeed: (Math.random() - 0.5) * 0.25,
+            gravity: 0.22 + Math.random() * 0.1,
+            drag: 0.985,
+            opacity: 1
+          });
+        }
+
+        if (!confettiAnimId) {
+          animateConfetti();
+        }
+      }
+
+      function animateConfetti() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        confettiCtx.clearRect(0, 0, w, h);
+
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.rotationSpeed;
+
+          if (p.y > h * 0.78) {
+            p.opacity -= 0.025;
+          }
+
+          if (p.opacity <= 0 || p.y > h + 30) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.max(0, p.opacity);
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rotation);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -(p.size * p.aspect) / 2, p.size, p.size * p.aspect);
+          confettiCtx.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiAnimId = requestAnimationFrame(animateConfetti);
+        } else {
+          confettiCtx.clearRect(0, 0, w, h);
+          confettiAnimId = null;
+        }
+      }
+
+      /* ========================================================================
+         7. テーマ（ライト／ダークモード）制御
+         ======================================================================== */
+      function applyTheme(theme) {
+        state.theme = theme === 'dark' ? 'dark' : 'light';
+        elHtml.setAttribute('data-theme', state.theme);
+        elBtnThemeToggle.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+        elBtnThemeToggle.setAttribute(
+          'aria-label',
+          state.theme === 'dark' ? 'ライトモードに切り替え' : 'ダークモードに切り替え'
+        );
+      }
+
+      function toggleTheme() {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        saveState();
+      }
+
+      /* ========================================================================
+         8. 時刻・タイマー表示ユーティリティ
+         ======================================================================== */
+      function formatSeconds(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const minutes = Math.floor(s / 60);
+        const seconds = s % 60;
+        return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      }
+
+      function getCurrentTimeString() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      function stopTimer() {
+        if (timerIntervalId !== null) {
+          clearInterval(timerIntervalId);
+          timerIntervalId = null;
+        }
+      }
+
+      function renderTimerDisplay(seconds, isTimeUp = false) {
+        elTimerDisplay.classList.remove('is-warning', 'is-timeup');
+
+        if (isTimeUp) {
+          elTimerDisplay.textContent = 'TIME UP!';
+          elTimerDisplay.classList.add('is-timeup');
+          return;
+        }
+
+        elTimerDisplay.textContent = formatSeconds(seconds);
+        if (timerIntervalId !== null && seconds <= 10 && seconds > 0) {
+          elTimerDisplay.classList.add('is-warning');
+        }
+      }
+
+      function startCountdown() {
+        stopTimer();
+        const cls = getCurrentClassData();
+        timerRemaining = cls.timerDuration;
+        renderTimerDisplay(timerRemaining, false);
+
+        timerIntervalId = setInterval(() => {
+          timerRemaining -= 1;
+          if (timerRemaining <= 0) {
+            handleTimeUp();
+          } else {
+            renderTimerDisplay(timerRemaining, false);
+          }
+        }, 1000);
+      }
+
+      function handleTimeUp() {
+        stopTimer();
+        timerRemaining = 0;
+        renderTimerDisplay(0, true);
+
+        if (currentStudent !== null) {
+          const student = currentStudent;
+          currentStudent = null;
+
+          // 未達成として残りリストに戻し（重複防止）、履歴に記録
+          const cls = getCurrentClassData();
+          if (!cls.remaining.includes(student)) {
+            cls.remaining.push(student);
+          }
+          addHistoryEntry(student, 'failed');
+
+          // UI更新（判定ボタンを非表示にし、時間切れスタイルを適用）
+          elRouletteCard.classList.remove('is-decided', 'is-spinning');
+          elRouletteCard.classList.add('is-timeup');
+          elRouletteLabel.textContent = 'TIME UP!（抽選対象に戻しました）';
+          hideJudgeButtons();
+
+          saveState();
+          renderCounts();
+          renderHistory();
+        }
+      }
+
+      /* ========================================================================
+         9. 履歴操作＆UI描画関数
+         ======================================================================== */
+      function addHistoryEntry(name, status) {
+        const cls = getCurrentClassData();
+        cls.history.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          name,
+          status, // 'completed' | 'failed'
+          time: getCurrentTimeString()
+        });
+      }
+
+      function showJudgeButtons() {
+        elJudgeButtons.classList.remove('is-hidden');
+      }
+
+      function hideJudgeButtons() {
+        elJudgeButtons.classList.add('is-hidden');
+      }
+
+      function renderClassSelect() {
+        elClassSelect.innerHTML = '';
+        Object.keys(state.classes).forEach((className) => {
+          const opt = document.createElement('option');
+          opt.value = className;
+          opt.textContent = className;
+          if (className === state.currentClass) {
+            opt.selected = true;
+          }
+          elClassSelect.appendChild(opt);
+        });
+      }
+
+      function renderCounts() {
+        const cls = getCurrentClassData();
+        elRemainingCount.textContent = cls.remaining.length;
+        elTotalCount.textContent = cls.roster.length;
+      }
+
+      function renderTimerSelect() {
+        const cls = getCurrentClassData();
+        elTimerSelect.value = String(cls.timerDuration);
+      }
+
+      function resetRouletteDisplayToIdle() {
+        stopTimer();
+        currentStudent = null;
+        hideJudgeButtons();
+
+        const cls = getCurrentClassData();
+        timerRemaining = cls.timerDuration;
+        renderTimerDisplay(timerRemaining, false);
+
+        elRouletteCard.classList.remove('is-spinning', 'is-decided', 'is-timeup');
+        elRouletteLabel.textContent = 'NEXT STUDENT';
+        elRouletteName.classList.remove('animate-pop');
+        elRouletteName.classList.add('placeholder');
+        elRouletteName.textContent =
+          cls.roster.length > 0
+            ? '「指名する」を押してください'
+            : '名簿が登録されていません';
+      }
+
+      function renderHistory() {
+        const cls = getCurrentClassData();
+        elHistoryCount.textContent = `${cls.history.length} 件`;
+
+        if (cls.history.length === 0) {
+          elHistoryList.innerHTML = '<div class="history-empty">まだ指名された生徒はいません</div>';
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        cls.history.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'history-item';
+
+          const main = document.createElement('div');
+          main.className = 'history-item-main';
+
+          const top = document.createElement('div');
+          top.className = 'history-item-top';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'history-name';
+          nameSpan.textContent = item.name;
+
+          const badge = document.createElement('span');
+          badge.className = `status-badge ${item.status === 'completed' ? 'completed' : 'failed'}`;
+          badge.textContent = item.status === 'completed' ? '完了' : '未達成';
+
+          top.appendChild(nameSpan);
+          top.appendChild(badge);
+
+          const timeSpan = document.createElement('div');
+          timeSpan.className = 'history-time';
+          timeSpan.textContent = item.time;
+
+          main.appendChild(top);
+          main.appendChild(timeSpan);
+          card.appendChild(main);
+
+          // 未達成の生徒には「✨ 再回答達成」ボタンを配置
+          if (item.status === 'failed') {
+            const btnRe = document.createElement('button');
+            btnRe.type = 'button';
+            btnRe.className = 'btn-reanswer';
+            btnRe.textContent = '✨ 再回答達成';
+            btnRe.addEventListener('click', () => handleReanswer(item.id));
+            card.appendChild(btnRe);
+          }
+
+          fragment.appendChild(card);
+        });
+
+        elHistoryList.innerHTML = '';
+        elHistoryList.appendChild(fragment);
+      }
+
+      function renderAll() {
+        renderClassSelect();
+        renderCounts();
+        renderTimerSelect();
+        renderHistory();
+      }
+
+      /* ========================================================================
+         10. 抽選・判定・再回答ロジック
+         ======================================================================== */
+      /**
+       * 判定待ち中の生徒を「完了（時間内達成）」として確定する
+       */
+      function finalizePendingAsCompleted() {
+        if (currentStudent === null) return;
+        const student = currentStudent;
+        currentStudent = null;
+        stopTimer();
+        hideJudgeButtons();
+
+        addHistoryEntry(student, 'completed');
+        saveState();
+        renderHistory();
+      }
+
+      /**
+       * 「指名する」ボタン押下時のメイン処理
+       */
+      async function handleDrawClick() {
+        if (isSpinning) return;
+
+        const cls = getCurrentClassData();
+
+        // 名簿が空の場合は登録を促す
+        if (cls.roster.length === 0) {
+          await showAlert(
+            `「${state.currentClass}」の名簿が登録されていません。\n右上の「名簿登録・編集」ボタンから生徒名を登録してください。`,
+            '名簿が未登録です'
+          );
+          return;
+        }
+
+        // 判定待ちの生徒がいれば自動的に「完了」として記録して次へ進む
+        if (currentStudent !== null) {
+          finalizePendingAsCompleted();
+        }
+
+        // 全員一巡（残り0人）の場合は通知して自動リセットし、そのまま次の抽選へ
+        if (cls.remaining.length === 0) {
+          await showAlert(
+            `「${state.currentClass}」の全員（${cls.roster.length}人）が一巡しました！\n残りリストをリセットして次の抽選を行います。`,
+            '全員一巡しました'
+          );
+          cls.remaining = [...cls.roster];
+          saveState();
+          renderCounts();
+        }
+
+        startRouletteAnimation();
+      }
+
+      /**
+       * 約1.2秒間、次第に減速しながら名前をシャッフル表示して1名決定する
+       */
+      function startRouletteAnimation() {
+        const cls = getCurrentClassData();
+        if (cls.remaining.length === 0) return;
+
+        isSpinning = true;
+        elBtnDraw.disabled = true;
+        elClassSelect.disabled = true;
+        hideJudgeButtons();
+        stopTimer();
+
+        // 抽選前にタイマー表示を設定時間にリセット
+        timerRemaining = cls.timerDuration;
+        renderTimerDisplay(timerRemaining, false);
+
+        elRouletteCard.classList.remove('is-decided', 'is-timeup');
+        elRouletteCard.classList.add('is-spinning');
+        elRouletteLabel.textContent = '抽選中...';
+        elRouletteName.classList.remove('placeholder', 'animate-pop');
+
+        // ランダムに当選者を決定
+        const winnerIndex = Math.floor(Math.random() * cls.remaining.length);
+        const winner = cls.remaining[winnerIndex];
+
+        // 演出用プール（残りが1人だけのときもシャッフル感が出るよう全名簿を使用）
+        const displayPool = cls.roster.length > 1 ? cls.roster : cls.remaining;
+
+        // 合計約1,200msになるよう次第に減速するステップ間隔（ms）
+        const stepDelays = [
+          40, 40, 45, 50, 55, 65, 75, 85, 100, 120, 145, 175, 205
+        ]; // 合計 1200ms
+
+        let stepIndex = 0;
+        let lastShown = '';
+
+        const runStep = () => {
+          if (stepIndex < stepDelays.length) {
+            // 直前と同じ名前が連続しにくいようにランダム表示
+            let candidate = displayPool[Math.floor(Math.random() * displayPool.length)];
+            if (displayPool.length > 1 && candidate === lastShown) {
+              candidate = displayPool[(displayPool.indexOf(candidate) + 1) % displayPool.length];
+            }
+            lastShown = candidate;
+            elRouletteName.textContent = candidate;
+
+            const delay = stepDelays[stepIndex];
+            stepIndex += 1;
+            spinTimeoutId = setTimeout(runStep, delay);
+          } else {
+            finishRoulette(winner, winnerIndex);
+          }
+        };
+
+        runStep();
+      }
+
+      /**
+       * 抽選決定時の確定処理（ポップイン演出・紙吹雪・タイマー自動スタート）
+       */
+      function finishRoulette(winner, winnerIndex) {
+        const cls = getCurrentClassData();
+
+        // 残りリストから除外
+        if (cls.remaining[winnerIndex] === winner) {
+          cls.remaining.splice(winnerIndex, 1);
+        } else {
+          cls.remaining = cls.remaining.filter((name) => name !== winner);
+        }
+
+        currentStudent = winner;
+        isSpinning = false;
+        elBtnDraw.disabled = false;
+        elClassSelect.disabled = false;
+
+        // 決定表示＆ポップインアニメーション再発火
+        elRouletteCard.classList.remove('is-spinning', 'is-timeup');
+        elRouletteCard.classList.add('is-decided');
+        elRouletteLabel.textContent = 'SELECTED!';
+        elRouletteName.textContent = winner;
+        elRouletteName.classList.remove('animate-pop');
+        void elRouletteName.offsetWidth; // リフロー強制でアニメーション再起動
+        elRouletteName.classList.add('animate-pop');
+
+        // 判定ボタン表示＆紙吹雪＆カウントダウン開始
+        showJudgeButtons();
+        launchConfetti();
+        startCountdown();
+
+        saveState();
+        renderCounts();
+      }
+
+      /**
+       * 「⭕ 時間内達成」ボタン
+       */
+      function handlePassClick() {
+        if (isSpinning || currentStudent === null) return;
+        const student = currentStudent;
+        currentStudent = null;
+
+        stopTimer();
+        hideJudgeButtons();
+
+        addHistoryEntry(student, 'completed');
+        elRouletteLabel.textContent = '⭕ 時間内達成！';
+
+        saveState();
+        renderHistory();
+      }
+
+      /**
+       * 「❌ パス / 未達成 (戻す)」ボタン
+       */
+      function handleFailClick() {
+        if (isSpinning || currentStudent === null) return;
+        const student = currentStudent;
+        currentStudent = null;
+
+        stopTimer();
+        hideJudgeButtons();
+
+        const cls = getCurrentClassData();
+        if (!cls.remaining.includes(student)) {
+          cls.remaining.push(student);
+        }
+        addHistoryEntry(student, 'failed');
+
+        elRouletteCard.classList.remove('is-decided');
+        elRouletteLabel.textContent = '❌ 未達成（抽選対象に戻しました）';
+
+        saveState();
+        renderCounts();
+        renderHistory();
+      }
+
+      /**
+       * 履歴内の「✨ 再回答達成」ボタン
+       */
+      function handleReanswer(historyId) {
+        const cls = getCurrentClassData();
+        const target = cls.history.find((item) => item.id === historyId);
+        if (!target || target.status === 'completed') return;
+
+        // ステータスを「完了」に更新し、残りリストから該当生徒を除外
+        target.status = 'completed';
+        cls.remaining = cls.remaining.filter((name) => name !== target.name);
+
+        saveState();
+        renderCounts();
+        renderHistory();
+      }
+
+      /* ========================================================================
+         11. クラス切り替え・名簿編集・リセット処理
+         ======================================================================== */
+      function handleClassChange() {
+        if (isSpinning) return;
+
+        // 判定待ち中であれば自動的に「完了」として記録してから切り替える
+        if (currentStudent !== null) {
+          finalizePendingAsCompleted();
+        }
+
+        state.currentClass = elClassSelect.value;
+        saveState();
+        renderAll();
+        resetRouletteDisplayToIdle();
+      }
+
+      function openRosterModal() {
+        if (isSpinning) return;
+        const cls = getCurrentClassData();
+        elRosterModalTitle.textContent = `名簿登録・編集（${state.currentClass}）`;
+        elRosterTextarea.value = cls.roster.join('\n');
+        elRosterModal.classList.add('is-open');
+        setTimeout(() => elRosterTextarea.focus(), 50);
+      }
+
+      function closeRosterModal() {
+        elRosterModal.classList.remove('is-open');
+      }
+
+      function saveRosterFromModal() {
+        const rawLines = elRosterTextarea.value.split(/\r?\n/);
+        const cleaned = [];
+        const seen = new Set();
+
+        for (const line of rawLines) {
+          const trimmed = line.trim();
+          if (trimmed && !seen.has(trimmed)) {
+            seen.add(trimmed);
+            cleaned.push(trimmed);
+          }
+        }
+
+        const cls = getCurrentClassData();
+        cls.roster = cleaned;
+        cls.remaining = [...cleaned];
+
+        saveState();
+        closeRosterModal();
+        renderCounts();
+        resetRouletteDisplayToIdle();
+      }
+
+      async function handleResetClick() {
+        if (isSpinning) return;
+
+        const ok = await showConfirm(
+          `「${state.currentClass}」の抽選状況（残りリスト）と指名済み履歴をすべて初期化します。\nよろしいですか？（登録済みの名簿は消えません）`,
+          'クラスのリセット',
+          true
+        );
+
+        if (!ok) return;
+
+        const cls = getCurrentClassData();
+        cls.remaining = [...cls.roster];
+        cls.history = [];
+
+        saveState();
+        renderCounts();
+        renderHistory();
+        resetRouletteDisplayToIdle();
+      }
+
+      function handleTimerSelectChange() {
+        const seconds = parseInt(elTimerSelect.value, 10);
+        if (isNaN(seconds) || seconds <= 0) return;
+
+        const cls = getCurrentClassData();
+        cls.timerDuration = seconds;
+        saveState();
+
+        // タイマーが動作していない待機中なら即座に表示を更新
+        if (timerIntervalId === null && currentStudent === null) {
+          timerRemaining = seconds;
+          renderTimerDisplay(timerRemaining, false);
+        }
+      }
+
+      /* ========================================================================
+         12. イベントリスナー登録＆初期化
+         ======================================================================== */
+      elBtnThemeToggle.addEventListener('click', toggleTheme);
+      elClassSelect.addEventListener('change', handleClassChange);
+      elTimerSelect.addEventListener('change', handleTimerSelectChange);
+
+      elBtnDraw.addEventListener('click', handleDrawClick);
+      elBtnPass.addEventListener('click', handlePassClick);
+      elBtnFail.addEventListener('click', handleFailClick);
+
+      elBtnEditRoster.addEventListener('click', openRosterModal);
+      elBtnCloseRoster.addEventListener('click', closeRosterModal);
+      elBtnCancelRoster.addEventListener('click', closeRosterModal);
+      elBtnSaveRoster.addEventListener('click', saveRosterFromModal);
+      elRosterModal.addEventListener('click', (e) => {
+        if (e.target === elRosterModal) closeRosterModal();
+      });
+
+      elBtnReset.addEventListener('click', handleResetClick);
+
+      // 初期化実行
+      loadState();
+      applyTheme(state.theme);
+      renderAll();
+      resetRouletteDisplayToIdle();
+    })();
+  </script>
+</body>
+</html>
