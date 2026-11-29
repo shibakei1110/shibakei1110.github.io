@@ -1,92 +1,115 @@
 <!DOCTYPE html>
-<html lang="ja" data-theme="light">
+<html lang="ja" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <!-- iPhoneのノッチ・ホームバー対応のため viewport-fit=cover を指定 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>生徒ランダム指名ルーレット</title>
+  <title>生徒ランダム指名ルーレット | GEMINI NEON EDITION</title>
   <style>
     /* ==========================================================================
-       1. デザインシステム（カラー変数・ライト／ダークモード定義）
-       教室のプロジェクターやタブレットで見やすい高コントラスト配色
+       1. デザインシステム（GEMINI NEON EDITION：ダーク標準／ライト切り替え）
+       教室のプロジェクターやタブレットでも文字がくっきり映える高コントラスト設計
        ========================================================================== */
     :root {
-      --bg-app: #eef2f7;
-      --bg-surface: #ffffff;
-      --bg-surface-sub: #f8fafc;
-      --bg-roulette: #f0f7ff;
-      --border-color: #cbd5e1;
-      --border-strong: #94a3b8;
+      /* ネオン・シグネチャーカラー（Geminiグラデーション） */
+      --neon-blue: #3b82f6;
+      --neon-cyan: #22d3ee;
+      --neon-purple: #a855f7;
+      --neon-magenta: #ec4899;
+      --neon-emerald: #10b981;
+      --neon-crimson: #ff2a5f;
+      --neon-amber: #f59e0b;
 
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
+      --gemini-gradient: linear-gradient(135deg, #3b82f6 0%, #22d3ee 32%, #a855f7 68%, #ec4899 100%);
+      --gemini-gradient-soft: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(168, 85, 247, 0.16), rgba(236, 72, 153, 0.14));
 
-      --accent-primary: #2563eb;
-      --accent-primary-hover: #1d4ed8;
-      --accent-primary-shadow: rgba(37, 99, 235, 0.35);
+      /* デフォルト：ダークモード（ディープスペースネイビー） */
+      --bg-app: #070b14;
+      --bg-app-glow:
+        radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.15), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.06), transparent 60%);
+      --bg-surface: rgba(15, 23, 42, 0.84);
+      --bg-surface-solid: #0f172a;
+      --bg-surface-sub: rgba(10, 16, 30, 0.88);
+      --bg-card-stage: rgba(12, 19, 36, 0.92);
 
-      --color-success: #059669;
-      --color-success-hover: #047857;
-      --color-success-bg: #d1fae5;
-      --color-success-text: #065f46;
-
-      --color-danger: #dc2626;
-      --color-danger-hover: #b91c1c;
-      --color-danger-bg: #fee2e2;
-      --color-danger-text: #991b1b;
-
-      --color-warning: #d97706;
-      --color-warning-hover: #b45309;
-      --color-warning-bg: #fef3c7;
-      --color-warning-text: #92400e;
-
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
-      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
-      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.15);
-
-      --radius-sm: 8px;
-      --radius-md: 14px;
-      --radius-lg: 20px;
-
-      /* オフラインで美しい日本語フォントスタック */
-      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
-    }
-
-    [data-theme="dark"] {
-      --bg-app: #0b1120;
-      --bg-surface: #1e293b;
-      --bg-surface-sub: #0f172a;
-      --bg-roulette: #172554;
-      --border-color: #334155;
-      --border-strong: #475569;
+      --border-color: rgba(148, 163, 184, 0.22);
+      --border-strong: rgba(56, 189, 248, 0.45);
 
       --text-primary: #f8fafc;
       --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
 
-      --accent-primary: #3b82f6;
-      --accent-primary-hover: #60a5fa;
-      --accent-primary-shadow: rgba(59, 130, 246, 0.4);
+      --color-success-bg: rgba(16, 185, 129, 0.16);
+      --color-success-text: #34d399;
+      --color-success-border: rgba(52, 211, 153, 0.55);
 
-      --color-success: #10b981;
-      --color-success-hover: #059669;
-      --color-success-bg: rgba(16, 185, 129, 0.2);
-      --color-success-text: #6ee7b7;
+      --color-danger-bg: rgba(255, 42, 95, 0.16);
+      --color-danger-text: #ff5c8a;
+      --color-danger-border: rgba(255, 42, 95, 0.55);
 
-      --color-danger: #ef4444;
-      --color-danger-hover: #dc2626;
-      --color-danger-bg: rgba(239, 68, 68, 0.2);
-      --color-danger-text: #fca5a5;
+      --color-warning-bg: rgba(245, 158, 11, 0.16);
+      --color-warning-text: #fbbf24;
+      --color-warning-border: rgba(251, 191, 36, 0.55);
 
-      --color-warning: #f59e0b;
-      --color-warning-hover: #d97706;
-      --color-warning-bg: rgba(245, 158, 11, 0.2);
-      --color-warning-text: #fcd34d;
+      --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.55);
+      --glow-cyan: 0 0 18px rgba(34, 211, 238, 0.35), 0 0 36px rgba(59, 130, 246, 0.2);
+      --glow-purple: 0 0 20px rgba(168, 85, 247, 0.38), 0 0 42px rgba(236, 72, 153, 0.22);
+      --glow-success: 0 0 20px rgba(16, 185, 129, 0.4), 0 0 40px rgba(34, 211, 238, 0.2);
+      --glow-danger: 0 0 22px rgba(255, 42, 95, 0.5), 0 0 44px rgba(255, 42, 95, 0.25);
 
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-      --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.55);
+      --text-glow-name: 0 0 18px rgba(34, 211, 238, 0.55), 0 0 34px rgba(168, 85, 247, 0.35);
+      --text-glow-timer: 0 0 14px rgba(59, 130, 246, 0.45);
+      --text-glow-danger: 0 0 18px rgba(255, 42, 95, 0.85), 0 0 36px rgba(255, 42, 95, 0.5);
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+
+      /* オフラインで視認性の高い日本語システムフォント */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    }
+
+    /* ライトモード：高コントラスト＋鮮やかなネオンアクセント */
+    [data-theme="light"] {
+      --bg-app: #f3f6fc;
+      --bg-app-glow:
+        radial-gradient(circle at 10% 10%, rgba(59, 130, 246, 0.1), transparent 40%),
+        radial-gradient(circle at 90% 90%, rgba(168, 85, 247, 0.1), transparent 45%);
+      --bg-surface: rgba(255, 255, 255, 0.92);
+      --bg-surface-solid: #ffffff;
+      --bg-surface-sub: #f8fafc;
+      --bg-card-stage: #ffffff;
+
+      --border-color: rgba(148, 163, 184, 0.38);
+      --border-strong: rgba(59, 130, 246, 0.55);
+
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+
+      --color-success-bg: #d1fae5;
+      --color-success-text: #047857;
+      --color-success-border: #10b981;
+
+      --color-danger-bg: #ffe4ec;
+      --color-danger-text: #be123c;
+      --color-danger-border: #f43f5e;
+
+      --color-warning-bg: #fef3c7;
+      --color-warning-text: #b45309;
+      --color-warning-border: #f59e0b;
+
+      --shadow-card: 0 8px 26px rgba(15, 23, 42, 0.08);
+      --glow-cyan: 0 8px 24px rgba(59, 130, 246, 0.22);
+      --glow-purple: 0 8px 26px rgba(168, 85, 247, 0.25);
+      --glow-success: 0 8px 24px rgba(16, 185, 129, 0.24);
+      --glow-danger: 0 8px 24px rgba(255, 42, 95, 0.28);
+
+      --text-glow-name: 0 2px 14px rgba(59, 130, 246, 0.22);
+      --text-glow-timer: none;
+      --text-glow-danger: 0 0 12px rgba(255, 42, 95, 0.35);
     }
 
     /* ==========================================================================
@@ -102,13 +125,15 @@
       height: 100%;
       font-family: var(--font-sans);
       background-color: var(--bg-app);
+      background-image: var(--bg-app-glow);
+      background-attachment: fixed;
       color: var(--text-primary);
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* iOS自動ズーム防止: select / textarea / input は 16px 以上 */
+    /* iOS自動ズーム防止：入力系要素は 16px 以上 */
     select, textarea, input, button {
       font-family: inherit;
       font-size: 16px;
@@ -125,7 +150,7 @@
     }
 
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -149,29 +174,67 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 12px 20px;
+      gap: 12px;
+      padding: 12px 22px;
       background-color: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-color);
-      box-shadow: var(--shadow-sm);
+      position: relative;
       z-index: 20;
     }
 
-    .header-left {
+    /* ヘッダー下部の極細ネオングラデーションライン */
+    .app-header::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--gemini-gradient);
+      opacity: 0.8;
+    }
+
+    .header-brand {
       display: flex;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+      min-width: 0;
     }
 
     .app-title {
-      font-size: 1.25rem;
+      font-size: 1.18rem;
       font-weight: 800;
-      letter-spacing: 0.02em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      letter-spacing: 0.04em;
       white-space: nowrap;
+      color: var(--text-primary);
+    }
+
+    /* Gemini Neon Edition バッジ（インラインSVGの4点スパークル付き） */
+    .gemini-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--gemini-gradient-soft);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.22);
+      white-space: nowrap;
+    }
+
+    .gemini-sparkle-svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.8));
     }
 
     .header-controls {
@@ -187,41 +250,43 @@
       background-color: var(--bg-surface-sub);
       border: 1.5px solid var(--border-color);
       border-radius: var(--radius-sm);
-      padding: 8px 34px 8px 12px;
+      padding: 8px 34px 8px 14px;
       font-size: 16px;
       font-weight: 700;
       color: var(--text-primary);
       cursor: pointer;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2322d3ee' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 10px center;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .select-control:focus {
+    .select-control:focus,
+    .select-control:hover {
       outline: none;
-      border-color: var(--accent-primary);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2);
     }
 
     .btn-header {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 8px 14px;
+      padding: 8px 15px;
       border-radius: var(--radius-sm);
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
+      letter-spacing: 0.04em;
       background-color: var(--bg-surface-sub);
       border: 1.5px solid var(--border-color);
       color: var(--text-primary);
-      transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease, color 0.2s ease;
       white-space: nowrap;
     }
 
     .btn-header:hover:not(:disabled) {
-      border-color: var(--accent-primary);
-      background-color: var(--bg-roulette);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
     }
 
     .btn-header:active:not(:disabled) {
@@ -229,41 +294,50 @@
     }
 
     .btn-header.btn-reset-header {
-      color: var(--color-danger);
+      color: var(--color-danger-text);
+      border-color: var(--color-danger-border);
     }
 
     .btn-header.btn-reset-header:hover:not(:disabled) {
-      border-color: var(--color-danger);
       background-color: var(--color-danger-bg);
+      box-shadow: 0 0 14px rgba(255, 42, 95, 0.35);
     }
 
     .btn-theme {
-      padding: 8px 12px;
-      font-size: 18px;
-      line-height: 1;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      min-width: 72px;
+      text-transform: uppercase;
+      border-color: rgba(168, 85, 247, 0.45);
     }
 
-    /* メインコンテンツ領域（PC・iPad横画面：左右2分割 60% / 40%） */
+    .btn-theme:hover:not(:disabled) {
+      border-color: var(--neon-purple);
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+    }
+
+    /* メインレイアウト（PC/iPad横画面：左60% / 右40%） */
     .main-layout {
       flex: 1 1 auto;
       display: flex;
-      min-height: 0; /* 子要素のスクロール制御に必須 */
+      min-height: 0;
       overflow: hidden;
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    /* 左ペイン：ルーレット＆操作系 (約60%) */
+    /* 左ペイン：ルーレット＆タイマー＆操作ボタン */
     .stage-pane {
       flex: 0 0 60%;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 20px 24px;
+      padding: 20px 26px;
       gap: 16px;
       overflow-y: auto;
     }
 
-    /* ステータスバー（残り人数・タイマー設定） */
+    /* ステータスバー */
     .status-bar {
       display: flex;
       align-items: center;
@@ -274,98 +348,130 @@
 
     .remaining-badge {
       display: inline-flex;
-      align-items: center;
+      align-items: baseline;
       gap: 8px;
-      padding: 8px 16px;
+      padding: 8px 18px;
       background-color: var(--bg-surface);
-      border: 1.5px solid var(--border-color);
+      border: 1.5px solid rgba(34, 211, 238, 0.4);
       border-radius: 999px;
-      font-size: 1.05rem;
+      font-size: 0.98rem;
       font-weight: 700;
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.14);
       font-variant-numeric: tabular-nums;
     }
 
     .remaining-count {
-      color: var(--accent-primary);
-      font-size: 1.35rem;
+      font-size: 1.45rem;
       font-weight: 900;
+      background: var(--gemini-gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
 
     .timer-setting-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       font-weight: 700;
       color: var(--text-secondary);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+      letter-spacing: 0.04em;
     }
 
-    /* ルーレット表示カード */
+    /* ルーレット表示ステージ（グラデーションネオンボーダー枠） */
+    .roulette-stage-wrap {
+      flex: 1 1 auto;
+      min-height: 190px;
+      padding: 2px;
+      border-radius: calc(var(--radius-lg) + 2px);
+      background: var(--gemini-gradient);
+      background-size: 220% 220%;
+      box-shadow: var(--glow-cyan), var(--shadow-card);
+      display: flex;
+      transition: box-shadow 0.3s ease, background 0.3s ease;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .roulette-stage-wrap.is-spinning {
+      animation: gradientFlow 1.2s linear infinite;
+      box-shadow: var(--glow-purple), var(--glow-cyan);
+    }
+
+    .roulette-stage-wrap.is-decided {
+      background: linear-gradient(135deg, #10b981, #22d3ee, #3b82f6);
+      box-shadow: var(--glow-success), var(--shadow-card);
+    }
+
+    .roulette-stage-wrap.is-timeup {
+      background: linear-gradient(135deg, #ff2a5f, #f43f5e, #ec4899);
+      box-shadow: var(--glow-danger), var(--shadow-card);
+    }
+
     .roulette-card {
       flex: 1 1 auto;
-      min-height: 180px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background-color: var(--bg-surface);
-      border: 3px solid var(--border-color);
+      background-color: var(--bg-card-stage);
       border-radius: var(--radius-lg);
-      padding: 24px 20px;
-      box-shadow: var(--shadow-md);
-      position: relative;
+      padding: 26px 22px;
       text-align: center;
-      transition: border-color 0.25s ease, background-color 0.25s ease;
-    }
-
-    .roulette-card.is-spinning {
-      border-color: var(--accent-primary);
-      background-color: var(--bg-roulette);
-    }
-
-    .roulette-card.is-decided {
-      border-color: var(--color-success);
-      box-shadow: 0 0 0 4px var(--color-success-bg), var(--shadow-lg);
-    }
-
-    .roulette-card.is-timeup {
-      border-color: var(--color-danger);
-      box-shadow: 0 0 0 4px var(--color-danger-bg), var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
     }
 
     .roulette-label {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      letter-spacing: 0.08em;
-      margin-bottom: 10px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
+      color: var(--neon-cyan);
+      margin-bottom: 12px;
+    }
+
+    [data-theme="light"] .roulette-label {
+      color: var(--neon-blue);
+    }
+
+    .roulette-stage-wrap.is-decided .roulette-label {
+      color: var(--color-success-text);
+    }
+
+    .roulette-stage-wrap.is-timeup .roulette-label {
+      color: var(--color-danger-text);
     }
 
     .roulette-name {
-      font-size: clamp(2.4rem, 6vw, 4.6rem);
+      font-size: clamp(2.5rem, 6.2vw, 4.8rem);
       font-weight: 900;
-      line-height: 1.2;
+      line-height: 1.18;
       color: var(--text-primary);
+      text-shadow: var(--text-glow-name);
       word-break: break-word;
       max-width: 100%;
     }
 
     .roulette-name.placeholder {
-      font-size: clamp(1.4rem, 3vw, 2.2rem);
+      font-size: clamp(1.3rem, 2.8vw, 2rem);
       color: var(--text-muted);
       font-weight: 700;
+      text-shadow: none;
     }
 
-    /* 決定時のポップインアニメーション */
     @keyframes popIn {
       0% {
-        transform: scale(0.45);
-        opacity: 0.2;
+        transform: scale(0.42);
+        opacity: 0.15;
       }
-      60% {
-        transform: scale(1.14);
+      58% {
+        transform: scale(1.13);
         opacity: 1;
       }
       82% {
@@ -384,50 +490,55 @@
     .timer-display-box {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       gap: 14px;
       background-color: var(--bg-surface);
-      border: 2px solid var(--border-color);
+      border: 1.5px solid var(--border-color);
       border-radius: var(--radius-md);
-      padding: 12px 20px;
-      box-shadow: var(--shadow-sm);
+      padding: 12px 24px;
+      box-shadow: var(--shadow-card);
     }
 
-    .timer-icon {
-      font-size: 1.8rem;
-      line-height: 1;
+    .timer-caption {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
     }
 
     .timer-value {
-      font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+      font-size: clamp(2.3rem, 4.6vw, 3.5rem);
       font-weight: 900;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.06em;
       color: var(--text-primary);
+      text-shadow: var(--text-glow-timer);
       line-height: 1;
-      transition: color 0.2s ease;
+      transition: color 0.2s ease, text-shadow 0.2s ease;
     }
 
-    /* 残り10秒以下の点滅警告演出 */
-    @keyframes blinkDanger {
+    @keyframes neonPulseDanger {
       0%, 100% {
         opacity: 1;
         transform: scale(1);
       }
       50% {
-        opacity: 0.35;
+        opacity: 0.38;
         transform: scale(1.04);
       }
     }
 
     .timer-value.is-warning {
-      color: var(--color-danger);
-      animation: blinkDanger 0.8s ease-in-out infinite;
+      color: var(--neon-crimson);
+      text-shadow: var(--text-glow-danger);
+      animation: neonPulseDanger 0.75s ease-in-out infinite;
     }
 
     .timer-value.is-timeup {
-      color: var(--color-danger);
-      letter-spacing: 0.06em;
+      color: var(--neon-crimson);
+      text-shadow: var(--text-glow-danger);
+      letter-spacing: 0.1em;
     }
 
     /* 操作ボタン群 */
@@ -437,38 +548,40 @@
       gap: 12px;
     }
 
+    /* メインCTA：Geminiネオングラデーションボタン */
     .btn-draw {
       width: 100%;
       padding: 18px 24px;
       border-radius: var(--radius-md);
-      background: linear-gradient(135deg, var(--accent-primary), #1d4ed8);
+      background: var(--gemini-gradient);
+      background-size: 160% 160%;
       color: #ffffff;
-      font-size: clamp(1.3rem, 2.5vw, 1.65rem);
+      font-size: clamp(1.28rem, 2.5vw, 1.65rem);
       font-weight: 900;
-      letter-spacing: 0.06em;
-      box-shadow: 0 6px 18px var(--accent-primary-shadow);
-      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      letter-spacing: 0.12em;
+      box-shadow: var(--glow-purple);
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
     }
 
     .btn-draw:hover:not(:disabled) {
-      filter: brightness(1.06);
+      filter: brightness(1.08);
       transform: translateY(-1px);
+      box-shadow: 0 0 26px rgba(168, 85, 247, 0.55), 0 0 46px rgba(34, 211, 238, 0.3);
     }
 
     .btn-draw:active:not(:disabled) {
       transform: translateY(1px) scale(0.99);
     }
 
-    /* 判定ボタン（非表示時も高さを保持しレイアウト崩れを防止） */
+    /* 判定ボタン（非表示時も高さを保持し画面揺れを防止） */
     .judge-buttons {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
-      min-height: 62px;
+      min-height: 60px;
       transition: opacity 0.2s ease, visibility 0.2s ease;
     }
 
@@ -481,19 +594,13 @@
     .btn-judge {
       padding: 14px 12px;
       border-radius: var(--radius-md);
-      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      font-size: clamp(0.98rem, 1.7vw, 1.15rem);
       font-weight: 800;
-      color: #ffffff;
+      letter-spacing: 0.04em;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.1s ease, filter 0.15s ease;
-    }
-
-    .btn-judge:hover:not(:disabled) {
-      filter: brightness(1.06);
+      transition: transform 0.1s ease, box-shadow 0.2s ease, filter 0.15s ease;
     }
 
     .btn-judge:active:not(:disabled) {
@@ -501,19 +608,37 @@
     }
 
     .btn-pass {
-      background-color: var(--color-success);
+      background: linear-gradient(135deg, #059669, #06b6d4);
+      color: #ffffff;
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-pass:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.55);
     }
 
     .btn-fail {
-      background-color: var(--color-danger);
+      background: linear-gradient(135deg, #e11d48, #f97316);
+      color: #ffffff;
+      border: 1px solid rgba(255, 42, 95, 0.5);
+      box-shadow: 0 0 16px rgba(255, 42, 95, 0.32);
     }
 
-    /* 右ペイン：指名済みリスト (約40%) */
+    .btn-fail:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0 22px rgba(255, 42, 95, 0.52);
+    }
+
+    /* 右ペイン：指名済みリスト（40%） */
     .history-pane {
       flex: 0 0 40%;
       display: flex;
       flex-direction: column;
       background-color: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-left: 1px solid var(--border-color);
       min-height: 0;
     }
@@ -529,27 +654,30 @@
     }
 
     .history-title {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      letter-spacing: 0.05em;
     }
 
     .history-count-badge {
-      font-size: 0.85rem;
-      font-weight: 700;
-      padding: 3px 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 4px 12px;
       border-radius: 999px;
-      background-color: var(--bg-app);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-color);
+      background-color: var(--bg-card-stage);
+      color: var(--neon-cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      font-variant-numeric: tabular-nums;
+    }
+
+    [data-theme="light"] .history-count-badge {
+      color: var(--neon-blue);
     }
 
     .history-list {
       flex: 1 1 auto;
       overflow-y: auto;
-      padding: 12px 16px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -560,9 +688,9 @@
       margin: auto;
       text-align: center;
       color: var(--text-muted);
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 600;
-      padding: 32px 16px;
+      padding: 36px 16px;
     }
 
     .history-item {
@@ -570,11 +698,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 12px 14px;
+      padding: 12px 15px;
       background-color: var(--bg-surface-sub);
-      border: 1.5px solid var(--border-color);
+      border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
-      transition: transform 0.15s ease, border-color 0.15s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .history-item:hover {
+      border-color: var(--border-strong);
     }
 
     .history-item-main {
@@ -592,14 +724,14 @@
     }
 
     .history-name {
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       font-weight: 800;
       color: var(--text-primary);
       word-break: break-word;
     }
 
     .history-time {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
@@ -610,36 +742,44 @@
       align-items: center;
       padding: 3px 10px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 800;
+      letter-spacing: 0.04em;
       white-space: nowrap;
+      border: 1px solid transparent;
     }
 
     .status-badge.completed {
       background-color: var(--color-success-bg);
       color: var(--color-success-text);
+      border-color: var(--color-success-border);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
     }
 
     .status-badge.failed {
       background-color: var(--color-danger-bg);
       color: var(--color-danger-text);
+      border-color: var(--color-danger-border);
+      box-shadow: 0 0 10px rgba(255, 42, 95, 0.2);
     }
 
     .btn-reanswer {
       flex-shrink: 0;
-      padding: 8px 12px;
+      padding: 8px 14px;
       border-radius: var(--radius-sm);
-      background-color: var(--color-warning);
+      background: linear-gradient(135deg, #3b82f6, #a855f7);
       color: #ffffff;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 800;
+      letter-spacing: 0.04em;
       white-space: nowrap;
-      box-shadow: var(--shadow-sm);
-      transition: background-color 0.15s ease, transform 0.1s ease;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+      transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.2s ease;
     }
 
     .btn-reanswer:hover {
-      background-color: var(--color-warning-hover);
+      filter: brightness(1.1);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.55);
     }
 
     .btn-reanswer:active {
@@ -648,7 +788,7 @@
 
     /* ==========================================================================
        4. スマホ・iPhone縦画面レイアウト（768px以下）
-       最初の1画面(100dvh)にヘッダー＋ルーレット＋タイマー＋ボタン系を収め、
+       最初の1画面(100dvh)にヘッダー＋ルーレット＋タイマー＋ボタン系が収まり、
        下にスクロールすると指名済みリストが見える構成
        ========================================================================== */
     @media (max-width: 768px) {
@@ -669,29 +809,34 @@
         padding-bottom: calc(16px + env(safe-area-inset-bottom));
       }
 
-      /* ヘッダー＋ステージが最初の1画面(100dvh)にぴったり収まる設計 */
       .app-header {
+        flex-direction: column;
+        align-items: stretch;
         padding: 10px 12px;
         gap: 8px;
       }
 
-      .app-title {
-        font-size: 1.02rem;
+      .header-brand {
+        justify-content: space-between;
       }
 
-      .app-title .title-text-full {
-        display: none;
+      .app-title {
+        font-size: 1rem;
+      }
+
+      .gemini-badge {
+        font-size: 0.65rem;
+        padding: 3px 8px;
       }
 
       .header-controls {
         gap: 6px;
-        width: 100%;
         justify-content: space-between;
       }
 
       .select-control {
         padding: 6px 28px 6px 10px;
-        font-size: 16px; /* iOSズーム防止 */
+        font-size: 16px; /* iOS自動ズーム防止 */
       }
 
       .btn-header {
@@ -699,31 +844,39 @@
         font-size: 13px;
       }
 
+      .btn-theme {
+        min-width: 60px;
+        font-size: 11px;
+      }
+
       .stage-pane {
         flex: none;
-        /* ヘッダー分を差し引いた残り高さを確保し、1画面にすべて収める */
-        min-height: calc(100dvh - 102px - env(safe-area-inset-top));
+        /* ヘッダー高さを考慮し、最初の1画面にルーレット・タイマー・ボタン群を収める */
+        min-height: calc(100dvh - 104px - env(safe-area-inset-top));
         padding: 12px 14px 16px;
         gap: 10px;
         overflow: visible;
       }
 
       .remaining-badge {
-        padding: 6px 12px;
-        font-size: 0.92rem;
+        padding: 6px 13px;
+        font-size: 0.9rem;
       }
 
       .remaining-count {
-        font-size: 1.15rem;
+        font-size: 1.2rem;
       }
 
       .timer-setting-group {
         font-size: 0.85rem;
       }
 
+      .roulette-stage-wrap {
+        min-height: 145px;
+      }
+
       .roulette-card {
-        min-height: 140px;
-        padding: 16px 14px;
+        padding: 18px 14px;
       }
 
       .roulette-name {
@@ -731,21 +884,21 @@
       }
 
       .timer-display-box {
-        padding: 10px 14px;
+        padding: 10px 16px;
       }
 
       .timer-value {
-        font-size: 2.3rem;
+        font-size: 2.35rem;
       }
 
       .btn-draw {
         padding: 15px 16px;
-        font-size: 1.25rem;
+        font-size: 1.22rem;
       }
 
       .judge-buttons {
         gap: 8px;
-        min-height: 54px;
+        min-height: 52px;
       }
 
       .btn-judge {
@@ -753,11 +906,10 @@
         font-size: 0.92rem;
       }
 
-      /* 下にスクロールすると見える指名済みリスト */
       .history-pane {
         flex: none;
         border-left: none;
-        border-top: 2px solid var(--border-color);
+        border-top: 1px solid var(--border-color);
         min-height: 260px;
       }
 
@@ -773,8 +925,9 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background-color: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(3px);
+      background-color: rgba(4, 7, 15, 0.75);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -796,10 +949,10 @@
       width: 100%;
       max-width: 520px;
       max-height: 90dvh;
-      background-color: var(--bg-surface);
-      border: 1.5px solid var(--border-color);
+      background-color: var(--bg-surface-solid);
+      border: 1.5px solid var(--border-strong);
       border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg);
+      box-shadow: var(--glow-cyan), var(--shadow-card);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -824,21 +977,24 @@
     }
 
     .modal-title {
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 800;
+      letter-spacing: 0.04em;
     }
 
     .modal-close {
-      font-size: 1.4rem;
-      line-height: 1;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
       color: var(--text-muted);
-      padding: 4px 8px;
+      padding: 6px 10px;
       border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
     }
 
     .modal-close:hover {
-      background-color: var(--bg-surface-sub);
       color: var(--text-primary);
+      border-color: var(--neon-cyan);
     }
 
     .modal-body {
@@ -850,28 +1006,29 @@
     }
 
     .modal-desc {
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       color: var(--text-secondary);
-      line-height: 1.6;
+      line-height: 1.65;
       white-space: pre-line;
     }
 
     .roster-textarea {
       width: 100%;
       min-height: 240px;
-      padding: 12px;
+      padding: 12px 14px;
       border-radius: var(--radius-sm);
       border: 1.5px solid var(--border-color);
       background-color: var(--bg-surface-sub);
       color: var(--text-primary);
-      font-size: 16px; /* iOSズーム防止 */
+      font-size: 16px; /* iOS自動ズーム防止 */
       line-height: 1.6;
       resize: vertical;
     }
 
     .roster-textarea:focus {
       outline: none;
-      border-color: var(--accent-primary);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.22);
     }
 
     .modal-footer {
@@ -887,7 +1044,8 @@
       padding: 10px 18px;
       border-radius: var(--radius-sm);
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 800;
+      letter-spacing: 0.04em;
       transition: filter 0.15s ease, transform 0.1s ease;
     }
 
@@ -896,23 +1054,23 @@
     }
 
     .btn-modal-secondary {
-      background-color: var(--bg-surface);
+      background-color: transparent;
       border: 1.5px solid var(--border-color);
       color: var(--text-primary);
     }
 
     .btn-modal-primary {
-      background-color: var(--accent-primary);
+      background: var(--gemini-gradient);
       color: #ffffff;
     }
 
     .btn-modal-danger {
-      background-color: var(--color-danger);
+      background: linear-gradient(135deg, #e11d48, #ff2a5f);
       color: #ffffff;
     }
 
     /* ==========================================================================
-       6. 紙吹雪（Confetti）用フルスクリーンCanvas
+       6. ネオン紙吹雪（Confetti）用フルスクリーンCanvas
        ========================================================================== */
     #confetti-canvas {
       position: fixed;
@@ -925,16 +1083,27 @@
   </style>
 </head>
 <body>
-  <!-- 紙吹雪描画用Canvas -->
+  <!-- ネオン紙吹雪描画用Canvas -->
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
   <div class="app-wrapper">
     <!-- ヘッダー -->
     <header class="app-header">
-      <div class="header-left">
-        <div class="app-title" aria-label="生徒ランダム指名ルーレット">
-          <span>🎯</span>
-          <span class="title-text-full">生徒ランダム指名ルーレット</span>
+      <div class="header-brand">
+        <div class="app-title">生徒ランダム指名ルーレット</div>
+        <!-- Gemini制作を示すインラインSVGスパークル＋ネオンバッジ -->
+        <div class="gemini-badge" aria-label="Gemini Neon Edition">
+          <svg class="gemini-sparkle-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="geminiSparkGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#22D3EE"/>
+                <stop offset="50%" stop-color="#3B82F6"/>
+                <stop offset="100%" stop-color="#EC4899"/>
+              </linearGradient>
+            </defs>
+            <path d="M12 1C12.8 7.2 16.8 11.2 23 12C16.8 12.8 12.8 16.8 12 23C11.2 16.8 7.2 12.8 1 12C7.2 11.2 11.2 7.2 12 1Z" fill="url(#geminiSparkGrad)"/>
+          </svg>
+          <span>GEMINI NEON EDITION</span>
         </div>
       </div>
 
@@ -943,19 +1112,13 @@
         <select id="class-select" class="select-control" aria-label="クラスを選択"></select>
 
         <!-- 名簿登録・編集ボタン -->
-        <button type="button" id="btn-edit-roster" class="btn-header">
-          <span>📝</span><span>名簿登録・編集</span>
-        </button>
+        <button type="button" id="btn-edit-roster" class="btn-header">名簿登録・編集</button>
 
         <!-- リセットボタン -->
-        <button type="button" id="btn-reset" class="btn-header btn-reset-header">
-          <span>🔄</span><span>リセット</span>
-        </button>
+        <button type="button" id="btn-reset" class="btn-header btn-reset-header">リセット</button>
 
-        <!-- ダークモード切り替えボタン -->
-        <button type="button" id="btn-theme-toggle" class="btn-header btn-theme" aria-label="テーマ切り替え" title="ライト／ダークモード切り替え">
-          🌙
-        </button>
+        <!-- テーマ切り替えボタン（テキスト表記） -->
+        <button type="button" id="btn-theme-toggle" class="btn-header btn-theme" aria-label="テーマ切り替え">LIGHT</button>
       </div>
     </header>
 
@@ -970,11 +1133,11 @@
             <span id="remaining-count" class="remaining-count">0</span>
             <span>/</span>
             <span id="total-count">0</span>
-            <span>人</span>
+            <span>名</span>
           </div>
 
           <div class="timer-setting-group">
-            <label for="timer-select">制限時間:</label>
+            <label for="timer-select">制限時間</label>
             <select id="timer-select" class="select-control" aria-label="制限時間を選択">
               <option value="10">10秒</option>
               <option value="30">30秒</option>
@@ -987,36 +1150,29 @@
           </div>
         </div>
 
-        <!-- ルーレット表示カード -->
-        <div id="roulette-card" class="roulette-card">
-          <div id="roulette-label" class="roulette-label">NEXT STUDENT</div>
-          <div id="roulette-name" class="roulette-name placeholder">「指名する」を押してください</div>
+        <!-- ルーレット表示ステージ（ネオンボーダー枠） -->
+        <div id="roulette-stage-wrap" class="roulette-stage-wrap">
+          <div class="roulette-card">
+            <div id="roulette-label" class="roulette-label">NEXT STUDENT</div>
+            <div id="roulette-name" class="roulette-name placeholder">「指名する」を押してください</div>
+          </div>
         </div>
 
         <!-- カウントダウンタイマー表示 -->
         <div class="timer-display-box" aria-live="off">
-          <span class="timer-icon" aria-hidden="true">⏱️</span>
+          <span class="timer-caption">COUNTDOWN</span>
           <div id="timer-display" class="timer-value">01:00</div>
         </div>
 
         <!-- 操作ボタンエリア -->
         <div class="action-area">
           <!-- 指名ボタン -->
-          <button type="button" id="btn-draw" class="btn-draw">
-            <span>🎲</span>
-            <span>指名する</span>
-          </button>
+          <button type="button" id="btn-draw" class="btn-draw">指名する</button>
 
           <!-- 判定ボタン（生徒決定後に表示） -->
           <div id="judge-buttons" class="judge-buttons is-hidden" aria-label="回答結果の判定">
-            <button type="button" id="btn-pass" class="btn-judge btn-pass">
-              <span>⭕</span>
-              <span>時間内達成</span>
-            </button>
-            <button type="button" id="btn-fail" class="btn-judge btn-fail">
-              <span>❌</span>
-              <span>パス / 未達成 (戻す)</span>
-            </button>
+            <button type="button" id="btn-pass" class="btn-judge btn-pass">時間内達成</button>
+            <button type="button" id="btn-fail" class="btn-judge btn-fail">パス / 未達成 (戻す)</button>
           </div>
         </div>
       </section>
@@ -1024,10 +1180,7 @@
       <!-- 右側（スマホ下部）：指名済みリスト（履歴） -->
       <aside class="history-pane" aria-label="指名済みリスト">
         <div class="history-header">
-          <div class="history-title">
-            <span>📋</span>
-            <span>指名済みリスト</span>
-          </div>
+          <div class="history-title">指名済みリスト</div>
           <span id="history-count" class="history-count-badge">0 件</span>
         </div>
 
@@ -1043,14 +1196,14 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <h2 id="roster-modal-title" class="modal-title">名簿登録・編集</h2>
-        <button type="button" id="btn-close-roster" class="modal-close" aria-label="閉じる">✕</button>
+        <button type="button" id="btn-close-roster" class="modal-close" aria-label="閉じる">閉じる</button>
       </div>
       <div class="modal-body">
         <p class="modal-desc">
-          1行に1人ずつ生徒名を入力してください（空行や重複は自動的に整理されます）。<br>
-          保存すると、現在のクラスの残りリストが新しい名簿で更新されます。
+          1行に1人ずつ生徒名を入力してください（空行・重複は自動整理されます）。
+          初期状態のサンプル名簿は自由に上書きできます。データは端末のブラウザ内のみに保存されます。
         </p>
-        <textarea id="roster-textarea" class="roster-textarea" placeholder="例：&#10;佐藤 陽翔&#10;鈴木 結衣&#10;高橋 蓮"></textarea>
+        <textarea id="roster-textarea" class="roster-textarea" placeholder="例：&#10;生徒 01&#10;生徒 02&#10;生徒 03"></textarea>
       </div>
       <div class="modal-footer">
         <button type="button" id="btn-cancel-roster" class="btn-modal btn-modal-secondary">キャンセル</button>
@@ -1080,46 +1233,35 @@
       'use strict';
 
       /* ========================================================================
-         1. 定数・初期データ定義
+         1. 定数・初期サンプルデータ（公開環境でも安全な匿名サンプル名簿）
          ======================================================================== */
-      const STORAGE_KEY = 'student_roulette_app_v1';
+      const STORAGE_KEY = 'student_roulette_gemini_neon_v1';
 
-      // 初回起動時に自動登録されるサンプルクラス・生徒名（各クラス10名）
-      const DEFAULT_CLASSES = {
-        '2年1組': [
-          '佐藤 陽翔', '鈴木 結衣', '高橋 蓮', '田中 陽葵', '伊藤 湊',
-          '渡辺 芽依', '山本 朝陽', '中村 莉子', '小林 樹', '加藤 凛'
-        ],
-        '2年2組': [
-          '吉田 大翔', '山田 紬', '佐々木 悠真', '山口 結菜', '松本 律',
-          '井上 陽菜', '木村 蒼', '林 詩', '斎藤 颯太', '清水 美月'
-        ],
-        '2年3組': [
-          '山崎 暖', '森 葵', '池田 健人', '橋本 杏', '阿部 陸',
-          '石川 さくら', '山下 奏太', '中島 結愛', '石井 翼', '小川 琴音'
-        ]
-      };
+      function generateSampleRoster(count = 10) {
+        return Array.from({ length: count }, (_, i) => `生徒 ${String(i + 1).padStart(2, '0')}`);
+      }
 
+      const DEFAULT_CLASS_NAMES = ['2年1組', '2年2組', '2年3組'];
       const DEFAULT_TIMER_SECONDS = 60; // 初期値：1分
 
       /* ========================================================================
          2. アプリケーション状態
          ======================================================================== */
       let state = {
-        theme: 'light',
+        theme: 'dark', // ネオンデザインが映えるダークモードを初期値に採用
         currentClass: '2年1組',
         classes: {}
       };
 
-      // ランタイム状態（画面操作中の一時状態）
-      let isSpinning = false;          // ルーレット回転中フラグ
-      let spinTimeoutId = null;        // シャッフル用タイマーID
-      let currentStudent = null;       // 決定済み・判定待ち中の生徒名
-      let timerIntervalId = null;      // カウントダウン用インターバルID
-      let timerRemaining = 60;         // タイマー残り秒数
+      // ランタイム状態
+      let isSpinning = false;
+      let spinTimeoutId = null;
+      let currentStudent = null;
+      let timerIntervalId = null;
+      let timerRemaining = DEFAULT_TIMER_SECONDS;
 
       /* ========================================================================
-         3. DOM要素の取得
+         3. DOM要素参照
          ======================================================================== */
       const elHtml = document.documentElement;
       const elClassSelect = document.getElementById('class-select');
@@ -1131,7 +1273,7 @@
       const elTotalCount = document.getElementById('total-count');
       const elTimerSelect = document.getElementById('timer-select');
 
-      const elRouletteCard = document.getElementById('roulette-card');
+      const elStageWrap = document.getElementById('roulette-stage-wrap');
       const elRouletteLabel = document.getElementById('roulette-label');
       const elRouletteName = document.getElementById('roulette-name');
       const elTimerDisplay = document.getElementById('timer-display');
@@ -1160,22 +1302,22 @@
       const elDialogOk = document.getElementById('dialog-ok');
 
       /* ========================================================================
-         4. localStorage 永続化ユーティリティ
+         4. localStorage 永続化
          ======================================================================== */
       function createInitialState() {
         const classes = {};
-        Object.keys(DEFAULT_CLASSES).forEach((className) => {
-          const roster = [...DEFAULT_CLASSES[className]];
+        DEFAULT_CLASS_NAMES.forEach((className) => {
+          const sample = generateSampleRoster(10);
           classes[className] = {
-            roster: roster,
-            remaining: [...roster],
+            roster: sample,
+            remaining: [...sample],
             history: [],
             timerDuration: DEFAULT_TIMER_SECONDS
           };
         });
         return {
-          theme: 'light',
-          currentClass: '2年1組',
+          theme: 'dark',
+          currentClass: DEFAULT_CLASS_NAMES[0],
           classes
         };
       }
@@ -1195,10 +1337,12 @@
             return;
           }
           state = parsed;
+          if (state.theme !== 'light' && state.theme !== 'dark') {
+            state.theme = 'dark';
+          }
           if (!state.classes[state.currentClass]) {
             state.currentClass = Object.keys(state.classes)[0];
           }
-          // 各クラスデータの整合性チェック
           Object.keys(state.classes).forEach((cls) => {
             const c = state.classes[cls];
             if (!Array.isArray(c.roster)) c.roster = [];
@@ -1227,7 +1371,7 @@
       }
 
       /* ========================================================================
-         5. カスタムモーダルダイアログ（alert / confirm の安全な代替）
+         5. カスタムモーダルダイアログ（alert / confirm の代替）
          ======================================================================== */
       function showAlert(message, title = 'お知らせ') {
         return new Promise((resolve) => {
@@ -1303,7 +1447,7 @@
       }
 
       /* ========================================================================
-         6. HTML5 Canvas 自作紙吹雪（Confetti）エフェクト
+         6. HTML5 Canvas ネオン紙吹雪（Confetti）エフェクト
          ======================================================================== */
       const confettiCanvas = document.getElementById('confetti-canvas');
       const confettiCtx = confettiCanvas.getContext('2d');
@@ -1321,32 +1465,32 @@
       resizeConfettiCanvas();
 
       function launchConfetti() {
-        const colors = [
-          '#ef4444', '#f59e0b', '#10b981', '#3b82f6',
-          '#8b5cf6', '#ec4899', '#06b6d4', '#facc15'
+        // ネオンカラーパレット（シアン、エレクトリックブルー、パープル、マゼンタ、ネオンライム、ブライトホワイト）
+        const neonColors = [
+          '#22d3ee', '#3b82f6', '#a855f7', '#ec4899', '#a3e635', '#f8fafc'
         ];
         const w = window.innerWidth;
         const h = window.innerHeight;
-        const count = w < 768 ? 75 : 130;
+        const count = w < 768 ? 80 : 140;
 
         for (let i = 0; i < count; i++) {
           const fromLeft = i % 2 === 0;
           const startX = fromLeft ? w * (0.1 + Math.random() * 0.3) : w * (0.6 + Math.random() * 0.3);
           const startY = h * (0.15 + Math.random() * 0.25);
           const angle = (Math.random() * Math.PI * 1.4) - Math.PI * 1.2;
-          const speed = 5 + Math.random() * 10;
+          const speed = 5.5 + Math.random() * 10.5;
 
           confettiParticles.push({
             x: startX,
             y: startY,
             vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 4,
-            vy: Math.sin(angle) * speed - 3,
+            vy: Math.sin(angle) * speed - 3.2,
             size: 6 + Math.random() * 7,
-            aspect: 0.45 + Math.random() * 0.55,
-            color: colors[Math.floor(Math.random() * colors.length)],
+            aspect: 0.42 + Math.random() * 0.52,
+            color: neonColors[Math.floor(Math.random() * neonColors.length)],
             rotation: Math.random() * Math.PI * 2,
-            rotationSpeed: (Math.random() - 0.5) * 0.25,
-            gravity: 0.22 + Math.random() * 0.1,
+            rotationSpeed: (Math.random() - 0.5) * 0.26,
+            gravity: 0.21 + Math.random() * 0.1,
             drag: 0.985,
             opacity: 1
           });
@@ -1371,7 +1515,7 @@
           p.rotation += p.rotationSpeed;
 
           if (p.y > h * 0.78) {
-            p.opacity -= 0.025;
+            p.opacity -= 0.024;
           }
 
           if (p.opacity <= 0 || p.y > h + 30) {
@@ -1383,6 +1527,8 @@
           confettiCtx.globalAlpha = Math.max(0, p.opacity);
           confettiCtx.translate(p.x, p.y);
           confettiCtx.rotate(p.rotation);
+          confettiCtx.shadowColor = p.color;
+          confettiCtx.shadowBlur = 10;
           confettiCtx.fillStyle = p.color;
           confettiCtx.fillRect(-p.size / 2, -(p.size * p.aspect) / 2, p.size, p.size * p.aspect);
           confettiCtx.restore();
@@ -1397,12 +1543,13 @@
       }
 
       /* ========================================================================
-         7. テーマ（ライト／ダークモード）制御
+         7. テーマ切り替え（LIGHT / DARK テキスト表記）
          ======================================================================== */
       function applyTheme(theme) {
-        state.theme = theme === 'dark' ? 'dark' : 'light';
+        state.theme = theme === 'light' ? 'light' : 'dark';
         elHtml.setAttribute('data-theme', state.theme);
-        elBtnThemeToggle.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+        // 次に切り替わるモード名をボタンに表示
+        elBtnThemeToggle.textContent = state.theme === 'dark' ? 'LIGHT' : 'DARK';
         elBtnThemeToggle.setAttribute(
           'aria-label',
           state.theme === 'dark' ? 'ライトモードに切り替え' : 'ダークモードに切り替え'
@@ -1415,7 +1562,7 @@
       }
 
       /* ========================================================================
-         8. 時刻・タイマー表示ユーティリティ
+         8. 時刻・カウントダウンタイマー制御
          ======================================================================== */
       function formatSeconds(sec) {
         const s = Math.max(0, Math.floor(sec));
@@ -1479,17 +1626,16 @@
           const student = currentStudent;
           currentStudent = null;
 
-          // 未達成として残りリストに戻し（重複防止）、履歴に記録
+          // 未達成として残りリストへ戻し、履歴に記録
           const cls = getCurrentClassData();
           if (!cls.remaining.includes(student)) {
             cls.remaining.push(student);
           }
           addHistoryEntry(student, 'failed');
 
-          // UI更新（判定ボタンを非表示にし、時間切れスタイルを適用）
-          elRouletteCard.classList.remove('is-decided', 'is-spinning');
-          elRouletteCard.classList.add('is-timeup');
-          elRouletteLabel.textContent = 'TIME UP!（抽選対象に戻しました）';
+          elStageWrap.classList.remove('is-decided', 'is-spinning');
+          elStageWrap.classList.add('is-timeup');
+          elRouletteLabel.textContent = 'TIME UP / 抽選対象に戻しました';
           hideJudgeButtons();
 
           saveState();
@@ -1499,7 +1645,7 @@
       }
 
       /* ========================================================================
-         9. 履歴操作＆UI描画関数
+         9. 履歴操作・UI描画
          ======================================================================== */
       function addHistoryEntry(name, status) {
         const cls = getCurrentClassData();
@@ -1552,7 +1698,7 @@
         timerRemaining = cls.timerDuration;
         renderTimerDisplay(timerRemaining, false);
 
-        elRouletteCard.classList.remove('is-spinning', 'is-decided', 'is-timeup');
+        elStageWrap.classList.remove('is-spinning', 'is-decided', 'is-timeup');
         elRouletteLabel.textContent = 'NEXT STUDENT';
         elRouletteName.classList.remove('animate-pop');
         elRouletteName.classList.add('placeholder');
@@ -1602,12 +1748,11 @@
           main.appendChild(timeSpan);
           card.appendChild(main);
 
-          // 未達成の生徒には「✨ 再回答達成」ボタンを配置
           if (item.status === 'failed') {
             const btnRe = document.createElement('button');
             btnRe.type = 'button';
             btnRe.className = 'btn-reanswer';
-            btnRe.textContent = '✨ 再回答達成';
+            btnRe.textContent = '再回答達成';
             btnRe.addEventListener('click', () => handleReanswer(item.id));
             card.appendChild(btnRe);
           }
@@ -1627,11 +1772,8 @@
       }
 
       /* ========================================================================
-         10. 抽選・判定・再回答ロジック
+         10. 抽選・判定・再回答達成ロジック
          ======================================================================== */
-      /**
-       * 判定待ち中の生徒を「完了（時間内達成）」として確定する
-       */
       function finalizePendingAsCompleted() {
         if (currentStudent === null) return;
         const student = currentStudent;
@@ -1644,18 +1786,14 @@
         renderHistory();
       }
 
-      /**
-       * 「指名する」ボタン押下時のメイン処理
-       */
       async function handleDrawClick() {
         if (isSpinning) return;
 
         const cls = getCurrentClassData();
 
-        // 名簿が空の場合は登録を促す
         if (cls.roster.length === 0) {
           await showAlert(
-            `「${state.currentClass}」の名簿が登録されていません。\n右上の「名簿登録・編集」ボタンから生徒名を登録してください。`,
+            `「${state.currentClass}」の名簿が登録されていません。\n「名簿登録・編集」から生徒名を登録してください。`,
             '名簿が未登録です'
           );
           return;
@@ -1666,10 +1804,10 @@
           finalizePendingAsCompleted();
         }
 
-        // 全員一巡（残り0人）の場合は通知して自動リセットし、そのまま次の抽選へ
+        // 全員一巡（残り0名）の場合は通知して自動リセットし、そのまま次の抽選へ
         if (cls.remaining.length === 0) {
           await showAlert(
-            `「${state.currentClass}」の全員（${cls.roster.length}人）が一巡しました！\n残りリストをリセットして次の抽選を行います。`,
+            `「${state.currentClass}」の全員（${cls.roster.length}名）が一巡しました。\n残りリストをリセットして次の抽選を開始します。`,
             '全員一巡しました'
           );
           cls.remaining = [...cls.roster];
@@ -1680,9 +1818,6 @@
         startRouletteAnimation();
       }
 
-      /**
-       * 約1.2秒間、次第に減速しながら名前をシャッフル表示して1名決定する
-       */
       function startRouletteAnimation() {
         const cls = getCurrentClassData();
         if (cls.remaining.length === 0) return;
@@ -1693,33 +1828,28 @@
         hideJudgeButtons();
         stopTimer();
 
-        // 抽選前にタイマー表示を設定時間にリセット
         timerRemaining = cls.timerDuration;
         renderTimerDisplay(timerRemaining, false);
 
-        elRouletteCard.classList.remove('is-decided', 'is-timeup');
-        elRouletteCard.classList.add('is-spinning');
-        elRouletteLabel.textContent = '抽選中...';
+        elStageWrap.classList.remove('is-decided', 'is-timeup');
+        elStageWrap.classList.add('is-spinning');
+        elRouletteLabel.textContent = 'SELECTING...';
         elRouletteName.classList.remove('placeholder', 'animate-pop');
 
-        // ランダムに当選者を決定
         const winnerIndex = Math.floor(Math.random() * cls.remaining.length);
         const winner = cls.remaining[winnerIndex];
-
-        // 演出用プール（残りが1人だけのときもシャッフル感が出るよう全名簿を使用）
         const displayPool = cls.roster.length > 1 ? cls.roster : cls.remaining;
 
-        // 合計約1,200msになるよう次第に減速するステップ間隔（ms）
+        // 合計約1.2秒かけて次第に減速するステップ間隔（ms）
         const stepDelays = [
           40, 40, 45, 50, 55, 65, 75, 85, 100, 120, 145, 175, 205
-        ]; // 合計 1200ms
+        ];
 
         let stepIndex = 0;
         let lastShown = '';
 
         const runStep = () => {
           if (stepIndex < stepDelays.length) {
-            // 直前と同じ名前が連続しにくいようにランダム表示
             let candidate = displayPool[Math.floor(Math.random() * displayPool.length)];
             if (displayPool.length > 1 && candidate === lastShown) {
               candidate = displayPool[(displayPool.indexOf(candidate) + 1) % displayPool.length];
@@ -1738,13 +1868,9 @@
         runStep();
       }
 
-      /**
-       * 抽選決定時の確定処理（ポップイン演出・紙吹雪・タイマー自動スタート）
-       */
       function finishRoulette(winner, winnerIndex) {
         const cls = getCurrentClassData();
 
-        // 残りリストから除外
         if (cls.remaining[winnerIndex] === winner) {
           cls.remaining.splice(winnerIndex, 1);
         } else {
@@ -1756,16 +1882,14 @@
         elBtnDraw.disabled = false;
         elClassSelect.disabled = false;
 
-        // 決定表示＆ポップインアニメーション再発火
-        elRouletteCard.classList.remove('is-spinning', 'is-timeup');
-        elRouletteCard.classList.add('is-decided');
-        elRouletteLabel.textContent = 'SELECTED!';
+        elStageWrap.classList.remove('is-spinning', 'is-timeup');
+        elStageWrap.classList.add('is-decided');
+        elRouletteLabel.textContent = 'SELECTED';
         elRouletteName.textContent = winner;
         elRouletteName.classList.remove('animate-pop');
-        void elRouletteName.offsetWidth; // リフロー強制でアニメーション再起動
+        void elRouletteName.offsetWidth;
         elRouletteName.classList.add('animate-pop');
 
-        // 判定ボタン表示＆紙吹雪＆カウントダウン開始
         showJudgeButtons();
         launchConfetti();
         startCountdown();
@@ -1774,9 +1898,6 @@
         renderCounts();
       }
 
-      /**
-       * 「⭕ 時間内達成」ボタン
-       */
       function handlePassClick() {
         if (isSpinning || currentStudent === null) return;
         const student = currentStudent;
@@ -1786,15 +1907,12 @@
         hideJudgeButtons();
 
         addHistoryEntry(student, 'completed');
-        elRouletteLabel.textContent = '⭕ 時間内達成！';
+        elRouletteLabel.textContent = 'COMPLETED / 時間内達成';
 
         saveState();
         renderHistory();
       }
 
-      /**
-       * 「❌ パス / 未達成 (戻す)」ボタン
-       */
       function handleFailClick() {
         if (isSpinning || currentStudent === null) return;
         const student = currentStudent;
@@ -1809,23 +1927,19 @@
         }
         addHistoryEntry(student, 'failed');
 
-        elRouletteCard.classList.remove('is-decided');
-        elRouletteLabel.textContent = '❌ 未達成（抽選対象に戻しました）';
+        elStageWrap.classList.remove('is-decided');
+        elRouletteLabel.textContent = 'RETURNED / 抽選対象に戻しました';
 
         saveState();
         renderCounts();
         renderHistory();
       }
 
-      /**
-       * 履歴内の「✨ 再回答達成」ボタン
-       */
       function handleReanswer(historyId) {
         const cls = getCurrentClassData();
         const target = cls.history.find((item) => item.id === historyId);
         if (!target || target.status === 'completed') return;
 
-        // ステータスを「完了」に更新し、残りリストから該当生徒を除外
         target.status = 'completed';
         cls.remaining = cls.remaining.filter((name) => name !== target.name);
 
@@ -1835,12 +1949,11 @@
       }
 
       /* ========================================================================
-         11. クラス切り替え・名簿編集・リセット処理
+         11. クラス切り替え・名簿編集・リセット
          ======================================================================== */
       function handleClassChange() {
         if (isSpinning) return;
 
-        // 判定待ち中であれば自動的に「完了」として記録してから切り替える
         if (currentStudent !== null) {
           finalizePendingAsCompleted();
         }
@@ -1916,7 +2029,6 @@
         cls.timerDuration = seconds;
         saveState();
 
-        // タイマーが動作していない待機中なら即座に表示を更新
         if (timerIntervalId === null && currentStudent === null) {
           timerRemaining = seconds;
           renderTimerDisplay(timerRemaining, false);
@@ -1924,7 +2036,7 @@
       }
 
       /* ========================================================================
-         12. イベントリスナー登録＆初期化
+         12. イベント登録＆初期化
          ======================================================================== */
       elBtnThemeToggle.addEventListener('click', toggleTheme);
       elClassSelect.addEventListener('change', handleClassChange);
@@ -1944,7 +2056,7 @@
 
       elBtnReset.addEventListener('click', handleResetClick);
 
-      // 初期化実行
+      // 起動処理
       loadState();
       applyTheme(state.theme);
       renderAll();
