@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>LoiLoスキャン // NEON</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF (複数ページPDF連結用) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+JP:wght@500;700;900&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       ベース設定 & iPad / iPhone Safari ビューポート最適化
+       ============================================================ */
+    :root {
+      --bg-deep: #060913;
+      --bg-panel: #0a1020;
+      --neon-cyan: #00f5ff;
+      --neon-magenta: #ff00e5;
+      --neon-lime: #39ff14;
+      --neon-amber: #ffb800;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      height: auto;
+      background-color: var(--bg-deep);
+      color: #f8fafc;
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      overscroll-behavior-y: auto;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .font-hud {
+      font-family: 'Orbitron', 'Inter', sans-serif;
+    }
+
+    /* ホーム（スキャン済みページ一覧）は自然な縦スクロールを許可 */
+    .scroll-view {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      height: auto;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding-bottom: calc(120px + env(safe-area-inset-bottom, 24px));
+    }
+
+    .scroll-view.hidden-view {
+      display: none !important;
+    }
+
+    /* カメラ・四隅補正・仕上がり確認のみフルスクリーン固定 */
+    .full-view {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      z-index: 30;
+    }
+
+    .full-view.hidden-view {
+      display: none !important;
+    }
+
+    /* サイバーパンク・グリッド背景 */
+    .cyber-grid-bg {
+      background-color: #060913;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(0, 245, 255, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 88% 88%, rgba(255, 0, 229, 0.12) 0%, transparent 45%),
+        linear-gradient(rgba(0, 245, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 245, 255, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+    }
+
+    /* ガラスモーフィズム・HUDパネル */
+    .hud-panel {
+      background: rgba(10, 16, 32, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 245, 255, 0.28);
+      box-shadow: 0 0 24px rgba(0, 245, 255, 0.08);
+    }
+
+    /* ネオンボタン各種（タップしやすい最小高さ44px保証） */
+    .btn-neon-cyan {
+      min-height: 44px;
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.22), rgba(0, 140, 255, 0.34));
+      border: 1.5px solid #00f5ff;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.38), inset 0 0 10px rgba(0, 245, 255, 0.14);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .btn-neon-cyan:active { transform: scale(0.96); }
+
+    .btn-neon-lime {
+      min-height: 44px;
+      background: linear-gradient(135deg, rgba(57, 255, 20, 0.26), rgba(16, 185, 129, 0.42));
+      border: 1.5px solid #39ff14;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(57, 255, 20, 0.45), inset 0 0 10px rgba(57, 255, 20, 0.16);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-neon-lime:active { transform: scale(0.96); }
+
+    .btn-neon-magenta {
+      min-height: 44px;
+      background: linear-gradient(135deg, rgba(255, 0, 229, 0.22), rgba(147, 51, 234, 0.36));
+      border: 1.5px solid #ff00e5;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(255, 0, 229, 0.38), inset 0 0 10px rgba(255, 0, 229, 0.14);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-neon-magenta:active { transform: scale(0.96); }
+
+    .btn-hud-ghost {
+      min-height: 44px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #e2e8f0;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn-hud-ghost:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.14); }
+
+    /* レーザースキャンライン */
+    @keyframes laserSweep {
+      0% { top: 8%; opacity: 0.25; }
+      20% { opacity: 0.95; }
+      80% { opacity: 0.95; }
+      100% { top: 90%; opacity: 0.25; }
+    }
+    .laser-line {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #00f5ff, #ffffff, #00f5ff, transparent);
+      box-shadow: 0 0 14px #00f5ff, 0 0 26px #00f5ff;
+      animation: laserSweep 2.4s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* キャンバス操作時のスクロール誤爆防止 */
+    .crop-stage-touch {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* トースト用ポップイン */
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop { animation: popIn 0.2s ease forwards; }
+
+    /* スクロールバー */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #060913; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 245, 255, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="cyber-grid-bg">
+
+  <!-- 隠しファイル入力（iPad/iPhone標準カメラ & 写真ライブラリ） -->
+  <input id="inputNativeCamera" type="file" accept="image/*" capture="environment" class="hidden">
+  <input id="inputPhotoLibrary" type="file" accept="image/*" multiple class="hidden">
+
+  <!-- ============================================================
+       VIEW 1: ホーム / スキャン済みページ一覧画面（縦スクロール対応）
+       ============================================================ -->
+  <div id="viewHome" class="scroll-view cyber-grid-bg">
+    <!-- 上段ヘッダー -->
+    <header class="bg-[#0a1020]/90 backdrop-blur-md border-b border-cyan-500/35 px-4 py-3 flex items-center justify-between"
+            style="padding-top: max(12px, env(safe-area-inset-top));">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-[#060913] border border-cyan-400/70 shadow-[0_0_14px_rgba(0,245,255,0.4)] flex items-center justify-center text-cyan-300">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m0 8v2a2 2 0 01-2 2h-2M7 12h10" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-hud text-sm sm:text-base font-extrabold tracking-wider text-white">
+            LOILO SCAN <span class="text-cyan-400">// NEON</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">自動台形補正・複数ページPDF作成</p>
+        </div>
+      </div>
+
+      <span id="homePageBadge" class="px-3 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/60 text-cyan-300 text-xs font-bold">
+        0 ページ
+      </span>
+    </header>
+
+    <!-- 上部スティッキー・アクションバー（1枚以上ある時に画面上部へ常時追従） -->
+    <div id="stickyActionBar"
+         class="hidden sticky top-0 z-40 bg-[#0a1020]/92 border-b border-cyan-400/40 px-3 sm:px-4 py-2.5 shadow-[0_6px_24px_rgba(0,0,0,0.55)]"
+         style="backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);">
+      <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="stickyPageCount" class="font-hud px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 text-xs font-bold">
+            0枚
+          </span>
+          <button id="btnStickyAddPage" type="button"
+            class="btn-neon-cyan px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1">
+            <span>＋ ページ追加</span>
+          </button>
+        </div>
+
+        <button id="btnStickySendLoilo" type="button"
+          class="btn-neon-lime px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <span>📤 ロイロへ送る (PDF)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 中段コンテンツ（自然な縦スクロール） -->
+    <main class="px-4 py-5">
+      <div class="max-w-4xl mx-auto space-y-6">
+
+        <!-- 0ページ時のエンプティステート -->
+        <div id="homeEmptyState" class="space-y-5">
+          <!-- 3ステップガイド -->
+          <div class="hud-panel rounded-2xl p-4 grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-cyan-500/10 border border-cyan-400/35">
+              <div class="font-hud text-xs font-bold text-cyan-300">STEP 1</div>
+              <div class="text-xs sm:text-sm font-bold text-white mt-0.5">撮影する</div>
+            </div>
+            <div class="p-2 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/35">
+              <div class="font-hud text-xs font-bold text-fuchsia-300">STEP 2</div>
+              <div class="text-xs sm:text-sm font-bold text-white mt-0.5">まっすぐ補正</div>
+            </div>
+            <div class="p-2 rounded-xl bg-lime-500/10 border border-lime-400/35">
+              <div class="font-hud text-xs font-bold text-lime-300">STEP 3</div>
+              <div class="text-xs sm:text-sm font-bold text-white mt-0.5">PDFで提出</div>
+            </div>
+          </div>
+
+          <!-- メイン撮影カード -->
+          <div class="hud-panel rounded-3xl p-5 sm:p-7 space-y-4 text-center">
+            <h2 class="text-base sm:text-lg font-bold text-white">プリントやノートをスキャンしよう</h2>
+            <p class="text-xs sm:text-sm text-slate-300">
+              斜めから撮っても自動で四角くまっすぐに補正し、何枚でも1つのPDFにまとめられます。
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+              <button id="btnEmptyLiveCam" type="button"
+                class="btn-neon-cyan rounded-2xl p-5 flex flex-col items-center justify-center gap-1.5 font-bold text-base">
+                <span class="text-2xl">📷</span>
+                <span>ガイド枠カメラで撮影</span>
+                <span class="text-[11px] text-cyan-200 font-normal">Chromebook・iPad・iPhone対応</span>
+              </button>
+
+              <div class="grid grid-cols-1 gap-2.5">
+                <button id="btnEmptyNativeCam" type="button"
+                  class="btn-neon-lime rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2 font-bold text-sm sm:text-base">
+                  <span>📱</span>
+                  <span id="labelEmptyNativeCam">iPad / iPhone 標準カメラで撮る</span>
+                </button>
+                <button id="btnEmptyGallery" type="button"
+                  class="btn-neon-magenta rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2 font-bold text-sm sm:text-base">
+                  <span>🖼</span>
+                  <span id="labelEmptyGallery">写真ライブラリから選ぶ</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ページ一覧グリッド & 下部インライン操作パネル -->
+        <div id="homePagesContainer" class="hidden space-y-6">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-cyan-200">スキャン済みページ（この順番でPDFになります）</h2>
+              <p class="text-[11px] text-slate-400">画像をタップすると拡大確認できます</p>
+            </div>
+            <button id="btnClearAllPages" type="button"
+              class="px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs font-bold shrink-0">
+              すべて削除
+            </button>
+          </div>
+
+          <div id="pagesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+
+          <!-- ページ一覧の下（通常のスクロールフロー内）の大型操作パネル -->
+          <section class="hud-panel rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-cyan-500/25 pb-3">
+              <h3 class="text-sm sm:text-base font-bold text-white">📄 PDF作成・ロイロノートへ提出</h3>
+              <span id="bottomPanelCount" class="font-hud text-xs font-bold text-lime-300">0 ページ</span>
+            </div>
+
+            <!-- ファイル名入力欄 -->
+            <div class="space-y-1.5">
+              <label for="inlinePdfFilename" class="block text-xs font-bold text-cyan-200">
+                PDFファイル名（名前や教科に変更できます）
+              </label>
+              <div class="relative flex items-center">
+                <input id="inlinePdfFilename" type="text"
+                  class="w-full pl-3.5 pr-12 py-3 rounded-xl bg-[#060913] border border-cyan-400/50 text-sm font-bold text-white focus:outline-none focus:border-cyan-300">
+                <span class="font-hud absolute right-3.5 text-xs font-bold text-cyan-400">.pdf</span>
+              </div>
+            </div>
+
+            <!-- PDF送信・保存ボタン -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button id="btnInlineShareLoilo" type="button"
+                class="btn-neon-lime w-full py-4 px-4 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+                <span>🚀 PDFを作成してロイロへ送る（共有）</span>
+              </button>
+
+              <button id="btnInlineDownloadPdf" type="button"
+                class="btn-neon-cyan w-full py-4 px-4 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+                <span>💾 PDFを端末に保存</span>
+              </button>
+            </div>
+
+            <!-- 追加撮影ボタン -->
+            <div class="pt-2 border-t border-cyan-500/20 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button id="btnDockAddCamera" type="button"
+                class="btn-hud-ghost border-cyan-400/40 text-cyan-200 rounded-2xl py-3.5 px-4 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                <span>＋ ガイド枠カメラで次のページを撮る</span>
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btnDockAddNative" type="button"
+                  class="btn-hud-ghost border-lime-400/40 text-lime-200 rounded-2xl py-3.5 px-3 font-bold text-xs flex items-center justify-center gap-1">
+                  <span id="labelDockAddNative">📱 標準カメラ</span>
+                </button>
+                <button id="btnDockAddGallery" type="button"
+                  class="btn-hud-ghost border-fuchsia-400/40 text-fuchsia-200 rounded-2xl py-3.5 px-3 font-bold text-xs flex items-center justify-center gap-1">
+                  <span>🖼 画像から追加</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-300 bg-cyan-950/40 border border-cyan-500/30 rounded-xl p-3 text-center leading-relaxed">
+              共有メニューから<strong class="text-cyan-300">「ロイロノート」</strong>を選ぶと、そのまま授業のノート・提出箱へ送れます。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       VIEW 2: ライブカメラ HUD 画面
+       ============================================================ -->
+  <div id="viewCamera" class="full-view hidden-view bg-[#04060e]">
+    <!-- 上段ヘッダー -->
+    <header class="flex-shrink-0 bg-[#0a1020]/92 border-b border-cyan-500/35 px-3 py-2.5 flex items-center justify-between gap-2 z-20"
+            style="padding-top: max(10px, env(safe-area-inset-top));">
+      <button id="btnCamBack" type="button" class="btn-hud-ghost px-3.5 rounded-xl text-xs sm:text-sm font-bold shrink-0">
+        ✕ もどる
+      </button>
+
+      <div id="camStatusPill" class="font-hud inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/50 truncate">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0"></span>
+        <span>SCANNING_PAPER...</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnCamSwitch" type="button" class="btn-neon-cyan px-3 rounded-xl text-xs sm:text-sm font-bold hidden">
+          🔄 カメラ切替
+        </button>
+        <button id="btnCamTorch" type="button" class="btn-hud-ghost px-3 rounded-xl text-xs sm:text-sm font-bold hidden">
+          ⚡ ライト
+        </button>
+      </div>
+    </header>
+
+    <!-- 中段ビデオステージ -->
+    <div class="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden bg-black">
+      <video id="liveVideo" autoplay playsinline muted class="w-full h-full object-contain"></video>
+      <div id="camLaserLine" class="laser-line"></div>
+      <canvas id="liveOverlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+      <!-- カメラ権限・環境エラー時の詳細診断フォールバック案内 -->
+      <div id="camFallbackBox" class="hidden absolute inset-0 z-20 bg-[#060913]/96 overflow-y-auto flex flex-col items-center justify-center p-5 text-center space-y-4">
+        <div class="max-w-md w-full hud-panel rounded-3xl p-5 space-y-3.5 border-amber-400/50">
+          <div class="text-3xl">📷⚠️</div>
+          <p id="camErrorTitle" class="text-base font-bold text-amber-300">カメラを起動できませんでした</p>
+          <p id="camErrorDetail" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+          <ul id="camErrorTips" class="text-left text-xs text-slate-300 bg-[#04060e]/80 border border-cyan-500/25 rounded-2xl p-3.5 space-y-1.5 list-disc list-inside"></ul>
+
+          <div class="grid grid-cols-1 gap-2.5 pt-1">
+            <button id="btnCamRetry" type="button" class="btn-neon-cyan w-full px-5 py-3.5 rounded-2xl font-bold text-sm sm:text-base">
+              🔄 許可してカメラを再試行する
+            </button>
+            <button id="btnCamFallbackNative" type="button" class="btn-neon-lime w-full px-5 py-3.5 rounded-2xl font-bold text-sm sm:text-base">
+              📱 標準カメラで撮影する
+            </button>
+            <button id="btnCamFallbackFile" type="button" class="btn-neon-magenta w-full px-5 py-3.5 rounded-2xl font-bold text-sm sm:text-base">
+              📁 撮った画像ファイルを選んで補正する
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下段シャッタードック -->
+    <footer class="flex-shrink-0 bg-[#0a1020]/95 border-t border-cyan-500/35 px-4 pt-3 flex items-center justify-between gap-3 z-20"
+            style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
+      <button id="btnCamGallery" type="button" class="btn-hud-ghost px-3.5 rounded-2xl text-xs sm:text-sm font-bold">
+        🖼 画像を選ぶ
+      </button>
+
+      <!-- ネオンシャッター -->
+      <button id="btnShutter" type="button" aria-label="撮影する"
+        class="w-[72px] h-[72px] rounded-full p-1.5 border-2 border-cyan-400 shadow-[0_0_24px_rgba(0,245,255,0.65)] active:scale-90 transition flex items-center justify-center bg-[#060913]">
+        <div class="w-full h-full rounded-full bg-gradient-to-br from-cyan-400 to-fuchsia-500 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-full bg-white"></div>
+        </div>
+      </button>
+
+      <button id="btnCamNative" type="button" class="btn-neon-lime px-3.5 rounded-2xl text-xs sm:text-sm font-bold">
+        📱 標準カメラ
+      </button>
+    </footer>
+  </div>
+
+  <!-- ============================================================
+       VIEW 3: ① 四隅を合わせる（台形補正）画面
+       ============================================================ -->
+  <div id="viewCrop" class="full-view hidden-view bg-[#060913]">
+    <!-- 上段ヘッダー（右上に常時「補正して次へ ▶」ボタン） -->
+    <header class="flex-shrink-0 bg-[#0a1020]/95 border-b border-cyan-500/35 px-3 py-2.5 flex items-center justify-between gap-2 z-20"
+            style="padding-top: max(10px, env(safe-area-inset-top));">
+      <button id="btnCropRetake" type="button" class="btn-hud-ghost px-3 rounded-xl text-xs sm:text-sm font-bold shrink-0">
+        ← 撮り直す
+      </button>
+
+      <div class="text-center truncate">
+        <div class="text-xs sm:text-sm font-bold text-white">① 四隅を調整</div>
+        <div class="text-[10px] text-cyan-300 hidden sm:block">丸を指で動かしてプリントの角に合わせます</div>
+      </div>
+
+      <button id="btnCropNextTop" type="button" class="btn-neon-lime px-3.5 rounded-xl text-xs sm:text-sm font-bold shrink-0">
+        補正して次へ ▶
+      </button>
+    </header>
+
+    <!-- 中段キャンバスステージ -->
+    <div id="cropStage" class="flex-1 min-h-0 overflow-hidden relative flex items-center justify-center bg-[#04060e] crop-stage-touch">
+      <canvas id="cropCanvas" class="block rounded-lg shadow-[0_0_24px_rgba(0,245,255,0.18)]"></canvas>
+
+      <!-- 2.5倍ネオン拡大ルーペ -->
+      <div id="magnifierBox" class="hidden fixed pointer-events-none z-50 w-32 h-32 rounded-full border-[3px] border-cyan-400 shadow-[0_0_24px_rgba(0,245,255,0.85)] overflow-hidden bg-[#060913]">
+        <canvas id="magnifierCanvas" width="128" height="128" class="w-full h-full block"></canvas>
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div class="w-6 h-0.5 bg-fuchsia-500 shadow-[0_0_6px_#ff00e5]"></div>
+          <div class="h-6 w-0.5 bg-fuchsia-500 shadow-[0_0_6px_#ff00e5] absolute"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下段アクションドック -->
+    <footer class="flex-shrink-0 bg-[#0a1020]/95 border-t border-cyan-500/35 px-3 pt-2.5 space-y-2 z-20"
+            style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
+      <div class="max-w-2xl mx-auto grid grid-cols-3 gap-2">
+        <button id="btnCropAuto" type="button" class="btn-hud-ghost rounded-xl text-xs sm:text-sm font-bold text-cyan-200">
+          ✨ 自動検出
+        </button>
+        <button id="btnCropFull" type="button" class="btn-hud-ghost rounded-xl text-xs sm:text-sm font-bold text-slate-200">
+          ⛶ 全画面
+        </button>
+        <button id="btnCropRotate" type="button" class="btn-hud-ghost rounded-xl text-xs sm:text-sm font-bold text-amber-300">
+          ↻ 90°回転
+        </button>
+      </div>
+
+      <div class="max-w-2xl mx-auto">
+        <button id="btnCropNextBottom" type="button"
+          class="btn-neon-lime w-full rounded-2xl py-3.5 font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+          <span>この範囲でまっすぐ補正する ▶</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ============================================================
+       VIEW 4: ② 仕上がり確認・フィルター画面
+       ============================================================ -->
+  <div id="viewPreview" class="full-view hidden-view bg-[#060913]">
+    <!-- 上段ヘッダー -->
+    <header class="flex-shrink-0 bg-[#0a1020]/95 border-b border-cyan-500/35 px-3 py-2.5 flex items-center justify-between gap-2 z-20"
+            style="padding-top: max(10px, env(safe-area-inset-top));">
+      <button id="btnPreviewBackToCrop" type="button" class="btn-hud-ghost px-3 rounded-xl text-xs sm:text-sm font-bold shrink-0">
+        ← 四隅を直す
+      </button>
+
+      <div class="text-center truncate">
+        <div class="text-xs sm:text-sm font-bold text-white">② 仕上がり確認</div>
+      </div>
+
+      <button id="btnPreviewSaveTop" type="button" class="btn-neon-lime px-3.5 rounded-xl text-xs sm:text-sm font-bold shrink-0">
+        完了・一覧へ ✓
+      </button>
+    </header>
+
+    <!-- 中段プレビューステージ -->
+    <div id="previewStage" class="flex-1 min-h-0 overflow-hidden relative flex items-center justify-center bg-[#04060e] p-4">
+      <canvas id="previewCanvas" class="max-w-full max-h-full object-contain rounded-lg bg-white shadow-[0_0_26px_rgba(0,245,255,0.2)]"></canvas>
+    </div>
+
+    <!-- 下段フィルター＆確定ドック -->
+    <footer class="flex-shrink-0 bg-[#0a1020]/95 border-t border-cyan-500/35 px-3 pt-2.5 space-y-2.5 z-20"
+            style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
+      <div class="max-w-2xl mx-auto grid grid-cols-5 gap-1.5">
+        <button type="button" data-filter="vivid" class="filter-chip rounded-xl py-2.5 text-[11px] sm:text-xs font-bold transition">
+          ✨ カラー鮮明
+        </button>
+        <button type="button" data-filter="bw" class="filter-chip rounded-xl py-2.5 text-[11px] sm:text-xs font-bold transition">
+          🖨 白黒
+        </button>
+        <button type="button" data-filter="original" class="filter-chip rounded-xl py-2.5 text-[11px] sm:text-xs font-bold transition">
+          🖼 元画像
+        </button>
+        <button id="btnPreviewRotateLeft" type="button" class="btn-hud-ghost rounded-xl py-2.5 text-[11px] sm:text-xs font-bold text-amber-300">
+          ↺ 左90°
+        </button>
+        <button id="btnPreviewRotateRight" type="button" class="btn-hud-ghost rounded-xl py-2.5 text-[11px] sm:text-xs font-bold text-amber-300">
+          ↻ 右90°
+        </button>
+      </div>
+
+      <div class="max-w-2xl mx-auto grid grid-cols-2 gap-2.5">
+        <button id="btnSaveAndNext" type="button"
+          class="btn-neon-cyan rounded-2xl py-3.5 px-3 font-bold text-xs sm:text-sm flex items-center justify-center">
+          ＋ 保存して次を撮る
+        </button>
+        <button id="btnSaveAndFinish" type="button"
+          class="btn-neon-lime rounded-2xl py-3.5 px-3 font-bold text-xs sm:text-base flex items-center justify-center">
+          ✓ 保存して一覧へ
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ============================================================
+       MODAL 1: サムネイル拡大プレビューモーダル
+       ============================================================ -->
+  <div id="zoomModal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm hidden flex-col items-center justify-center p-4">
+    <div class="w-full max-w-3xl flex items-center justify-between mb-3">
+      <span id="zoomModalTitle" class="font-hud text-sm font-bold text-cyan-300">P.1</span>
+      <button id="btnCloseZoomModal" type="button" class="btn-hud-ghost px-4 rounded-xl text-sm font-bold">✕ 閉じる</button>
+    </div>
+    <div class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+      <img id="zoomModalImg" src="" alt="拡大プレビュー" class="max-w-full max-h-full object-contain rounded-xl bg-white shadow-[0_0_24px_rgba(0,245,255,0.35)]">
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 2: 全削除確認モーダル（confirm()不使用）
+       ============================================================ -->
+  <div id="confirmModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="hud-panel w-full max-w-sm rounded-3xl p-6 space-y-5 text-center border-rose-500/50">
+      <div class="text-3xl">🗑</div>
+      <div class="space-y-1.5">
+        <h3 class="text-base font-bold text-white">すべてのページを削除しますか？</h3>
+        <p class="text-xs text-slate-300">スキャン済みの画像が一覧からすべて消去されます。</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btnConfirmCancel" type="button" class="btn-hud-ghost rounded-2xl py-3 text-sm font-bold">
+          キャンセル
+        </button>
+        <button id="btnConfirmDeleteAll" type="button"
+          class="min-h-[44px] rounded-2xl py-3 text-sm font-bold bg-rose-600/80 border border-rose-400 text-white shadow-[0_0_16px_rgba(244,63,94,0.45)] active:scale-95 transition">
+          すべて削除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+  <!-- ローディングオーバーレイ -->
+  <div id="loadingOverlay" class="fixed inset-0 z-[70] bg-[#04060e]/80 backdrop-blur-sm hidden items-center justify-center">
+    <div class="hud-panel px-6 py-4 rounded-2xl flex items-center gap-3">
+      <div class="w-6 h-6 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loadingText" class="text-sm font-bold text-cyan-100">処理中...</span>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       JavaScript コアロジック
+       ============================================================ -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // アプリケーション状態管理
+      // ============================================================
+      const state = {
+        pages: [], // { id: string, dataUrl: string, width: number, height: number }
+        importQueue: [], // 写真ライブラリから複数枚選んだ際の順番待ちキュー
+        liveStream: null,
+        torchOn: false,
+        liveLoopId: null,
+        latestLiveQuad: null,
+        lastSourceMode: 'live', // 'live' | 'native' | 'gallery'
+        videoDevices: [], // Chromebook / PC / スマホの接続カメラ一覧
+        currentDeviceId: null,
+        isDesktopOrChromeOS: false,
+
+        // ① 四隅調整用の元画像（メモリ保護のため最大1800pxにリサイズ済み）
+        sourceCanvas: null,
+        // 四隅の正規化座標 [TL, TR, BR, BL] (0..1)
+        quad: [
+          { x: 0.08, y: 0.08 },
+          { x: 0.92, y: 0.08 },
+          { x: 0.92, y: 0.92 },
+          { x: 0.08, y: 0.92 }
+        ],
+        dragMode: null, // { type: 'corner', index } | { type: 'edge', index, startPt, startQuad }
+        cropMetrics: { width: 1, height: 1, dpr: 1 },
+
+        // ② 仕上がり確認用
+        warpedCanvas: null,
+        filter: 'vivid', // 'vivid' | 'bw' | 'original'
+        previewRotation: 0 // 0, 90, 180, 270
+      };
+
+      // ============================================================
+      // DOM要素参照
+      // ============================================================
+      const views = {
+        home: document.getElementById('viewHome'),
+        camera: document.getElementById('viewCamera'),
+        crop: document.getElementById('viewCrop'),
+        preview: document.getElementById('viewPreview')
+      };
+
+      const els = {
+        inputNativeCamera: document.getElementById('inputNativeCamera'),
+        inputPhotoLibrary: document.getElementById('inputPhotoLibrary'),
+
+        // Home
+        homePageBadge: document.getElementById('homePageBadge'),
+        stickyActionBar: document.getElementById('stickyActionBar'),
+        stickyPageCount: document.getElementById('stickyPageCount'),
+        bottomPanelCount: document.getElementById('bottomPanelCount'),
+        inlinePdfFilename: document.getElementById('inlinePdfFilename'),
+        homeEmptyState: document.getElementById('homeEmptyState'),
+        homePagesContainer: document.getElementById('homePagesContainer'),
+        pagesGrid: document.getElementById('pagesGrid'),
+
+        // Modals
+        zoomModal: document.getElementById('zoomModal'),
+        zoomModalTitle: document.getElementById('zoomModalTitle'),
+        zoomModalImg: document.getElementById('zoomModalImg'),
+        confirmModal: document.getElementById('confirmModal'),
+
+        // Camera
+        liveVideo: document.getElementById('liveVideo'),
+        liveOverlayCanvas: document.getElementById('liveOverlayCanvas'),
+        camStatusPill: document.getElementById('camStatusPill'),
+        camLaserLine: document.getElementById('camLaserLine'),
+        camFallbackBox: document.getElementById('camFallbackBox'),
+        camErrorTitle: document.getElementById('camErrorTitle'),
+        camErrorDetail: document.getElementById('camErrorDetail'),
+        camErrorTips: document.getElementById('camErrorTips'),
+        btnCamSwitch: document.getElementById('btnCamSwitch'),
+        btnCamTorch: document.getElementById('btnCamTorch'),
+        btnCamNative: document.getElementById('btnCamNative'),
+        btnCamFallbackNative: document.getElementById('btnCamFallbackNative'),
+        btnEmptyNativeCam: document.getElementById('btnEmptyNativeCam'),
+        btnDockAddNative: document.getElementById('btnDockAddNative'),
+        labelEmptyNativeCam: document.getElementById('labelEmptyNativeCam'),
+        labelEmptyGallery: document.getElementById('labelEmptyGallery'),
+        labelDockAddNative: document.getElementById('labelDockAddNative'),
+
+        // Crop
+        cropStage: document.getElementById('cropStage'),
+        cropCanvas: document.getElementById('cropCanvas'),
+        magnifierBox: document.getElementById('magnifierBox'),
+        magnifierCanvas: document.getElementById('magnifierCanvas'),
+
+        // Preview
+        previewCanvas: document.getElementById('previewCanvas'),
+
+        // Feedback
+        toastContainer: document.getElementById('toastContainer'),
+        loadingOverlay: document.getElementById('loadingOverlay'),
+        loadingText: document.getElementById('loadingText')
+      };
+
+      // ============================================================
+      // 画面遷移・フィードバックユーティリティ
+      // ============================================================
+      function switchView(targetName) {
+        Object.keys(views).forEach(name => {
+          if (name === targetName) {
+            views[name].classList.remove('hidden-view');
+          } else {
+            views[name].classList.add('hidden-view');
+          }
+        });
+
+        if (targetName === 'home') {
+          document.body.classList.remove('modal-open');
+          stopLiveCamera();
+        } else {
+          document.body.classList.add('modal-open');
+        }
+
+        if (targetName === 'crop') {
+          requestAnimationFrame(() => {
+            resizeCropCanvas();
+            renderCropCanvas();
+          });
+        }
+      }
+
+      function showToast(message, type = 'info') {
+        const div = document.createElement('div');
+        const styles = {
+          info: 'border-cyan-400/70 text-cyan-100 bg-[#0a1020]/95 shadow-[0_0_16px_rgba(0,245,255,0.3)]',
+          success: 'border-lime-400/80 text-lime-100 bg-[#081712]/95 shadow-[0_0_16px_rgba(57,255,20,0.35)]',
+          warn: 'border-amber-400/80 text-amber-100 bg-[#1a1306]/95 shadow-[0_0_16px_rgba(255,184,0,0.3)]',
+          error: 'border-rose-400/80 text-rose-100 bg-[#1c0810]/95 shadow-[0_0_16px_rgba(244,63,94,0.35)]'
+        };
+        div.className = `animate-pop pointer-events-auto px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold text-center ${styles[type] || styles.info}`;
+        div.textContent = message;
+        els.toastContainer.appendChild(div);
+        setTimeout(() => {
+          div.style.transition = 'opacity 0.25s ease';
+          div.style.opacity = '0';
+          setTimeout(() => div.remove(), 260);
+        }, 2600);
+      }
+
+      function setLoading(show, text = '処理中...') {
+        els.loadingText.textContent = text;
+        if (show) {
+          els.loadingOverlay.classList.remove('hidden');
+          els.loadingOverlay.classList.add('flex');
+        } else {
+          els.loadingOverlay.classList.add('hidden');
+          els.loadingOverlay.classList.remove('flex');
+        }
+      }
+
+      // ============================================================
+      // イベントリスナー登録
+      // ============================================================
+      function bindEvents() {
+        // Home（エンプティ画面）
+        document.getElementById('btnEmptyLiveCam').addEventListener('click', () => openLiveCamera());
+        document.getElementById('btnEmptyNativeCam').addEventListener('click', () => triggerNativeCamera());
+        document.getElementById('btnEmptyGallery').addEventListener('click', () => triggerPhotoLibrary());
+
+        // Home（スティッキーバー & 下部パネル）
+        document.getElementById('btnStickyAddPage').addEventListener('click', () => openLiveCamera());
+        document.getElementById('btnStickySendLoilo').addEventListener('click', () => exportPdf('share'));
+        document.getElementById('btnInlineShareLoilo').addEventListener('click', () => exportPdf('share'));
+        document.getElementById('btnInlineDownloadPdf').addEventListener('click', () => exportPdf('download'));
+        document.getElementById('btnDockAddCamera').addEventListener('click', () => openLiveCamera());
+        document.getElementById('btnDockAddNative').addEventListener('click', () => triggerNativeCamera());
+        document.getElementById('btnDockAddGallery').addEventListener('click', () => triggerPhotoLibrary());
+
+        // 全削除確認モーダル
+        document.getElementById('btnClearAllPages').addEventListener('click', openConfirmModal);
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('btnConfirmDeleteAll').addEventListener('click', () => {
+          state.pages = [];
+          closeConfirmModal();
+          renderHomePages();
+          showToast('すべてのページを削除しました', 'info');
+        });
+        els.confirmModal.addEventListener('click', (e) => {
+          if (e.target === els.confirmModal) closeConfirmModal();
+        });
+
+        // サムネイル拡大モーダル
+        document.getElementById('btnCloseZoomModal').addEventListener('click', closeZoomModal);
+        els.zoomModal.addEventListener('click', (e) => {
+          if (e.target === els.zoomModal) closeZoomModal();
+        });
+
+        // 標準カメラ・写真ライブラリ入力
+        els.inputNativeCamera.addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = '';
+          if (files.length > 0) {
+            state.lastSourceMode = 'native';
+            handleImportedFiles(files);
+          }
+        });
+
+        els.inputPhotoLibrary.addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = '';
+          if (files.length > 0) {
+            state.lastSourceMode = 'gallery';
+            handleImportedFiles(files);
+          }
+        });
+
+        // ライブカメラ画面
+        document.getElementById('btnCamBack').addEventListener('click', () => {
+          stopLiveCamera();
+          switchView('home');
+        });
+        document.getElementById('btnCamSwitch').addEventListener('click', switchCameraDevice);
+        document.getElementById('btnCamTorch').addEventListener('click', toggleTorch);
+        document.getElementById('btnShutter').addEventListener('click', captureFromLiveVideo);
+        document.getElementById('btnCamGallery').addEventListener('click', () => {
+          stopLiveCamera();
+          triggerPhotoLibrary();
+        });
+        document.getElementById('btnCamNative').addEventListener('click', () => {
+          if (state.isDesktopOrChromeOS) {
+            openLiveCamera();
+          } else {
+            stopLiveCamera();
+            triggerNativeCamera();
+          }
+        });
+        document.getElementById('btnCamRetry').addEventListener('click', () => openLiveCamera());
+        document.getElementById('btnCamFallbackNative').addEventListener('click', () => {
+          stopLiveCamera();
+          triggerNativeCamera();
+        });
+        document.getElementById('btnCamFallbackFile').addEventListener('click', () => {
+          stopLiveCamera();
+          triggerPhotoLibrary();
+        });
+
+        // ① 四隅調整画面
+        document.getElementById('btnCropRetake').addEventListener('click', () => {
+          state.importQueue = [];
+          if (state.lastSourceMode === 'live') openLiveCamera();
+          else if (state.lastSourceMode === 'native') {
+            switchView('home');
+            triggerNativeCamera();
+          } else {
+            switchView('home');
+          }
+        });
+        document.getElementById('btnCropNextTop').addEventListener('click', proceedToPreview);
+        document.getElementById('btnCropNextBottom').addEventListener('click', proceedToPreview);
+        document.getElementById('btnCropAuto').addEventListener('click', () => {
+          if (!state.sourceCanvas) return;
+          const detected = detectDocumentQuad(state.sourceCanvas);
+          state.quad = detected || defaultQuad();
+          renderCropCanvas();
+          showToast(detected ? 'プリントの四隅を自動検出しました' : '標準の枠をセットしました', 'info');
+        });
+        document.getElementById('btnCropFull').addEventListener('click', () => {
+          state.quad = [
+            { x: 0.01, y: 0.01 },
+            { x: 0.99, y: 0.01 },
+            { x: 0.99, y: 0.99 },
+            { x: 0.01, y: 0.99 }
+          ];
+          renderCropCanvas();
+          showToast('全画面を選択しました', 'info');
+        });
+        document.getElementById('btnCropRotate').addEventListener('click', rotateSourceCanvas90);
+
+        // キャンバス操作（Pointer Events: iPadタッチ・Apple Pencil・マウス共通対応）
+        els.cropCanvas.addEventListener('pointerdown', onCropPointerDown);
+        els.cropCanvas.addEventListener('pointermove', onCropPointerMove);
+        els.cropCanvas.addEventListener('pointerup', onCropPointerUp);
+        els.cropCanvas.addEventListener('pointercancel', onCropPointerUp);
+
+        // ② 仕上がり確認画面
+        document.getElementById('btnPreviewBackToCrop').addEventListener('click', () => switchView('crop'));
+        document.getElementById('btnPreviewSaveTop').addEventListener('click', () => saveCurrentPage(false));
+        document.getElementById('btnSaveAndFinish').addEventListener('click', () => saveCurrentPage(false));
+        document.getElementById('btnSaveAndNext').addEventListener('click', () => saveCurrentPage(true));
+        document.getElementById('btnPreviewRotateLeft').addEventListener('click', () => {
+          state.previewRotation = (state.previewRotation + 270) % 360;
+          renderPreviewCanvas();
+        });
+        document.getElementById('btnPreviewRotateRight').addEventListener('click', () => {
+          state.previewRotation = (state.previewRotation + 90) % 360;
+          renderPreviewCanvas();
+        });
+
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.filter = btn.dataset.filter;
+            updateFilterChipsUI();
+            renderPreviewCanvas();
+          });
+        });
+
+        // 画面回転・リサイズ時に四隅キャンバスを再フィット
+        window.addEventListener('resize', () => {
+          if (!views.crop.classList.contains('hidden-view')) {
+            resizeCropCanvas();
+            renderCropCanvas();
+          }
+        });
+      }
+
+      // ============================================================
+      // カメラ・画像読み込み処理（Chromebook / PC / iPad / iPhone 対応）
+      // ============================================================
+      function detectDesktopOrChromeOS() {
+        const ua = navigator.userAgent || '';
+        const isCrOS = /\bCrOS\b/i.test(ua);
+        const isMobileUA = /iPhone|iPod|Android.*Mobile|Android/i.test(ua);
+        // iPadOS 13+ は Macintosh 表記になるためタッチ点数で判別
+        const isIPad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+        if (isCrOS) return true;
+        if (isMobileUA || isIPad) return false;
+        return true;
+      }
+
+      function adaptUIForDevice() {
+        state.isDesktopOrChromeOS = detectDesktopOrChromeOS();
+        if (state.isDesktopOrChromeOS) {
+          // Chromebook/PCでは input[capture] がファイル選択になるため誤解を防ぐ表示に調整
+          els.btnEmptyNativeCam.classList.add('hidden');
+          els.labelEmptyGallery.textContent = 'ファイルから画像を選ぶ（カメラアプリ撮影分など）';
+          els.btnDockAddNative.classList.add('hidden');
+          els.btnCamNative.textContent = '🔄 カメラ再起動';
+          els.btnCamFallbackNative.classList.add('hidden');
+        }
+      }
+
+      function triggerNativeCamera() {
+        if (state.isDesktopOrChromeOS) {
+          // Chromebookでは標準カメラ指定がファイル選択になるためライブカメラを優先起動
+          openLiveCamera();
+          return;
+        }
+        els.inputNativeCamera.click();
+      }
+
+      function triggerPhotoLibrary() {
+        els.inputPhotoLibrary.click();
+      }
+
+      async function openLiveCamera(preferredDeviceId = null) {
+        stopLiveCamera();
+        state.lastSourceMode = 'live';
+        state.latestLiveQuad = null;
+        els.camFallbackBox.classList.add('hidden');
+        els.camLaserLine.classList.remove('hidden');
+        els.btnCamTorch.classList.add('hidden');
+        els.camStatusPill.className = 'font-hud inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/50 truncate';
+        els.camStatusPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0"></span><span>STARTING_CAMERA...</span>';
+        switchView('camera');
+
+        // 1. セキュアコンテキスト（HTTPS / localhost）とAPI対応チェック
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          const reason = !window.isSecureContext
+            ? { name: 'InsecureContextError', message: 'HTTPS以外（file://など）で開いています' }
+            : { name: 'UnsupportedBrowserError', message: 'ブラウザがカメラAPIに未対応です' };
+          showCameraFallback(reason);
+          return;
+        }
+
+        // 2. Chromebookや各種端末で失敗しにくい多段階フォールバック制約
+        const constraintsList = [];
+        if (preferredDeviceId) {
+          constraintsList.push({
+            video: { deviceId: { exact: preferredDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+            audio: false
+          });
+          constraintsList.push({
+            video: { deviceId: { exact: preferredDeviceId } },
+            audio: false
+          });
+        } else if (state.isDesktopOrChromeOS) {
+          // Chromebook / PC では facingMode 指定で引っかかる機種があるためシンプルな制約を優先
+          constraintsList.push({
+            video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+            audio: false
+          });
+          constraintsList.push({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          constraintsList.push({
+            video: true,
+            audio: false
+          });
+        } else {
+          // iPad / iPhone / Android は背面カメラを優先
+          constraintsList.push({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+            audio: false
+          });
+          constraintsList.push({
+            video: { facingMode: 'environment' },
+            audio: false
+          });
+          constraintsList.push({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          constraintsList.push({
+            video: true,
+            audio: false
+          });
+        }
+
+        let stream = null;
+        let lastError = null;
+        for (const constraints of constraintsList) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            if (stream) break;
+          } catch (err) {
+            lastError = err;
+            // 権限拒否やセキュリティ制限はリトライしても通らないため即座に案内へ
+            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' || err.name === 'SecurityError')) {
+              break;
+            }
+          }
+        }
+
+        if (!stream) {
+          console.warn('Camera start failed:', lastError);
+          showCameraFallback(lastError);
+          return;
+        }
+
+        try {
+          state.liveStream = stream;
+          els.liveVideo.srcObject = stream;
+
+          // Chromebookで映像メタデータ読み込み完了前にplay()が失敗するケースを防止
+          await new Promise((resolve) => {
+            if (els.liveVideo.readyState >= 1) {
+              resolve();
+              return;
+            }
+            const onLoaded = () => {
+              els.liveVideo.removeEventListener('loadedmetadata', onLoaded);
+              resolve();
+            };
+            els.liveVideo.addEventListener('loadedmetadata', onLoaded);
+            setTimeout(resolve, 1500);
+          });
+
+          await els.liveVideo.play();
+          setCameraStatusPill(false);
+
+          const track = stream.getVideoTracks()[0];
+          if (track) {
+            const settings = typeof track.getSettings === 'function' ? track.getSettings() : {};
+            state.currentDeviceId = settings.deviceId || preferredDeviceId || null;
+
+            // ライト（フラッシュ）機能対応チェック
+            if (typeof track.getCapabilities === 'function') {
+              const caps = track.getCapabilities();
+              if (caps && caps.torch) {
+                state.torchOn = false;
+                els.btnCamTorch.classList.remove('hidden');
+                updateTorchButtonUI();
+              }
+            }
+          }
+
+          // 接続中のカメラ一覧を取得し、2台以上あれば切替ボタンを表示（Chromebookの内/外カメラ・書画カメラ対応）
+          await refreshCameraDeviceList();
+          startLiveDetectionLoop();
+        } catch (playErr) {
+          console.warn('Video play failed:', playErr);
+          showCameraFallback(playErr);
+        }
+      }
+
+      async function refreshCameraDeviceList() {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          state.videoDevices = devices.filter(d => d.kind === 'videoinput');
+          if (state.videoDevices.length >= 2) {
+            els.btnCamSwitch.classList.remove('hidden');
+          } else {
+            els.btnCamSwitch.classList.add('hidden');
+          }
+        } catch (_) {
+          els.btnCamSwitch.classList.add('hidden');
+        }
+      }
+
+      async function switchCameraDevice() {
+        if (state.videoDevices.length < 2) {
+          showToast('切り替え可能な他のカメラが見つかりません', 'warn');
+          return;
+        }
+        const currentIdx = state.videoDevices.findIndex(d => d.deviceId === state.currentDeviceId);
+        const nextIdx = (currentIdx + 1) % state.videoDevices.length;
+        const nextDevice = state.videoDevices[nextIdx];
+        showToast(`カメラを切り替え中 (${nextIdx + 1}/${state.videoDevices.length})`, 'info');
+        await openLiveCamera(nextDevice.deviceId);
+      }
+
+      function showCameraFallback(err) {
+        els.camFallbackBox.classList.remove('hidden');
+        els.camLaserLine.classList.add('hidden');
+
+        const name = (err && err.name) ? err.name : 'UnknownError';
+        const rawMsg = (err && err.message) ? ` (${name}: ${err.message})` : ` (${name})`;
+        let title = 'カメラを起動できませんでした';
+        let detail = 'ブラウザのカメラ設定または開き方を確認してください。' + rawMsg;
+        let tips = [];
+
+        if (name === 'InsecureContextError') {
+          title = 'HTTPS（安全な接続）で開く必要があります';
+          detail = 'ChromebookのChromeでは、端末内のHTMLファイル（file://）を直接開くとセキュリティ仕様によりカメラがブロックされます。';
+          tips = [
+            'GitHub Pages・Googleサイト・Netlifyなどの「https://」URLから開いてください。',
+            'このまま試す場合は、下の「撮った画像ファイルを選んで補正する」からChromebookのカメラアプリで撮った写真を選べます。'
+          ];
+        } else if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+          title = 'カメラの使用が許可されていません';
+          detail = 'ブラウザまたは埋め込みプレビュー枠（iframe）でカメラ権限がブロックされています。';
+          tips = [
+            'アドレスバー左側の鍵マーク（または設定アイコン）を押し、「カメラ」を「許可」にして「再試行」を押してください。',
+            'プレビュー画面内で開いている場合は、HTMLファイルを保存してHTTPSのWebページとして新しいタブで開くとカメラが使えるようになります。',
+            '学校の管理ポリシーでブラウザカメラが制限されている場合は、Chromebook標準の「カメラ」アプリで撮影し、下のボタンから画像を選んでください。'
+          ];
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+          title = '他のアプリがカメラを使用中です';
+          detail = 'Chromebookのカメラが別のアプリに占有されています。';
+          tips = [
+            'Google Meet・Zoom・Chromebook標準の「カメラ」アプリなどを閉じてから「再試行」を押してください。'
+          ];
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          title = '利用可能なカメラが見つかりません';
+          detail = '端末に接続されたカメラを認識できませんでした。';
+          tips = [
+            'カメラの物理スイッチやプライバシーシャッターが開いているか確認してください。',
+            'USB書画カメラ等を使う場合は差し直してから「再試行」を押してください。'
+          ];
+        } else {
+          tips = [
+            'アドレスバー左側のアイコンからカメラ許可を確認し、「再試行」を押してください。',
+            'Chromebook標準の「カメラ」アプリで撮影した写真を、下のボタンから選んでまっすぐ補正することもできます。'
+          ];
+        }
+
+        els.camErrorTitle.textContent = title;
+        els.camErrorDetail.textContent = detail;
+        els.camErrorTips.innerHTML = tips.map(t => `<li>${t}</li>`).join('');
+      }
+
+      function stopLiveCamera() {
+        if (state.liveLoopId) {
+          cancelAnimationFrame(state.liveLoopId);
+          state.liveLoopId = null;
+        }
+        if (state.liveStream) {
+          state.liveStream.getTracks().forEach(t => t.stop());
+          state.liveStream = null;
+        }
+        els.liveVideo.srcObject = null;
+        state.torchOn = false;
+      }
+
+      async function toggleTorch() {
+        if (!state.liveStream) return;
+        const track = state.liveStream.getVideoTracks()[0];
+        if (!track) return;
+        try {
+          state.torchOn = !state.torchOn;
+          await track.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+          updateTorchButtonUI();
+        } catch (err) {
+          state.torchOn = false;
+          showToast('この端末ではライト操作に対応していません', 'warn');
+        }
+      }
+
+      function updateTorchButtonUI() {
+        if (state.torchOn) {
+          els.btnCamTorch.className = 'btn-neon-cyan px-3.5 rounded-xl text-xs sm:text-sm font-bold';
+          els.btnCamTorch.textContent = '⚡ ON';
+        } else {
+          els.btnCamTorch.className = 'btn-hud-ghost px-3.5 rounded-xl text-xs sm:text-sm font-bold';
+          els.btnCamTorch.textContent = '⚡ ライト';
+        }
+      }
+
+      // ライブカメラのリアルタイム書類枠検出ループ
+      function startLiveDetectionLoop() {
+        const probeCanvas = document.createElement('canvas');
+        const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+        let lastDetectTime = 0;
+
+        function tick(now) {
+          if (!state.liveStream) return;
+          state.liveLoopId = requestAnimationFrame(tick);
+
+          const video = els.liveVideo;
+          if (!video.videoWidth || !video.videoHeight) return;
+
+          // 約220ms間隔で輪郭検出を実行（省電力＆滑らかさ両立）
+          if (now - lastDetectTime > 220) {
+            lastDetectTime = now;
+            const scale = 220 / Math.max(video.videoWidth, video.videoHeight);
+            probeCanvas.width = Math.max(60, Math.round(video.videoWidth * scale));
+            probeCanvas.height = Math.max(60, Math.round(video.videoHeight * scale));
+            probeCtx.drawImage(video, 0, 0, probeCanvas.width, probeCanvas.height);
+
+            const detected = detectDocumentQuad(probeCanvas);
+            if (detected) {
+              // スムージング補間
+              if (state.latestLiveQuad) {
+                state.latestLiveQuad = detected.map((pt, i) => ({
+                  x: state.latestLiveQuad[i].x * 0.55 + pt.x * 0.45,
+                  y: state.latestLiveQuad[i].y * 0.55 + pt.y * 0.45
+                }));
+              } else {
+                state.latestLiveQuad = detected;
+              }
+              setCameraStatusPill(true);
+            } else {
+              state.latestLiveQuad = null;
+              setCameraStatusPill(false);
+            }
+            drawLiveOverlay();
+          }
+        }
+
+        state.liveLoopId = requestAnimationFrame(tick);
+      }
+
+      function setCameraStatusPill(locked) {
+        if (locked) {
+          els.camStatusPill.className = 'font-hud inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold bg-lime-500/20 text-lime-300 border border-lime-400/70 shadow-[0_0_12px_rgba(57,255,20,0.4)]';
+          els.camStatusPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-lime-400"></span><span>TARGET_LOCKED</span>';
+        } else {
+          els.camStatusPill.className = 'font-hud inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/50';
+          els.camStatusPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span><span>SCANNING_PAPER...</span>';
+        }
+      }
+
+      function drawLiveOverlay() {
+        const canvas = els.liveOverlayCanvas;
+        const video = els.liveVideo;
+        const rect = video.getBoundingClientRect();
+        if (!rect.width || !rect.height || !video.videoWidth) return;
+
+        if (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height)) {
+          canvas.width = Math.round(rect.width);
+          canvas.height = Math.round(rect.height);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // object-contain で表示されている映像領域を算出
+        const videoRatio = video.videoWidth / video.videoHeight;
+        const boxRatio = canvas.width / canvas.height;
+        let drawW, drawH, offsetX, offsetY;
+        if (videoRatio > boxRatio) {
+          drawW = canvas.width;
+          drawH = canvas.width / videoRatio;
+          offsetX = 0;
+          offsetY = (canvas.height - drawH) / 2;
+        } else {
+          drawH = canvas.height;
+          drawW = canvas.height * videoRatio;
+          offsetX = (canvas.width - drawW) / 2;
+          offsetY = 0;
+        }
+
+        if (state.latestLiveQuad) {
+          const pts = state.latestLiveQuad.map(p => ({
+            x: offsetX + p.x * drawW,
+            y: offsetY + p.y * drawH
+          }));
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(57, 255, 20, 0.14)';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#39ff14';
+          ctx.shadowColor = '#39ff14';
+          ctx.shadowBlur = 14;
+          ctx.stroke();
+
+          pts.forEach(pt => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#060913';
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#00f5ff';
+            ctx.stroke();
+          });
+          ctx.restore();
+        } else {
+          // ガイド用コーナーブラケット
+          const padX = drawW * 0.12;
+          const padY = drawH * 0.12;
+          const left = offsetX + padX;
+          const right = offsetX + drawW - padX;
+          const top = offsetY + padY;
+          const bottom = offsetY + drawH - padY;
+          const len = Math.min(drawW, drawH) * 0.08;
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(0, 245, 255, 0.7)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          const drawCorner = (cx, cy, dx, dy) => {
+            ctx.beginPath();
+            ctx.moveTo(cx + dx * len, cy);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx, cy + dy * len);
+            ctx.stroke();
+          };
+          drawCorner(left, top, 1, 1);
+          drawCorner(right, top, -1, 1);
+          drawCorner(right, bottom, -1, -1);
+          drawCorner(left, bottom, 1, -1);
+          ctx.restore();
+        }
+      }
+
+      async function captureFromLiveVideo() {
+        const video = els.liveVideo;
+        if (!video.videoWidth || !video.videoHeight) {
+          showToast('カメラの準備中です。少し待ってから押してください', 'warn');
+          return;
+        }
+        setLoading(true, 'プリントを解析中...');
+        await new Promise(r => setTimeout(r, 30));
+
+        try {
+          const maxDim = 1800;
+          const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.round(video.videoWidth * scale);
+          c.height = Math.round(video.videoHeight * scale);
+          c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+
+          const initialQuad = state.latestLiveQuad ? cloneQuad(state.latestLiveQuad) : null;
+          stopLiveCamera();
+          openCropWithCanvas(c, initialQuad);
+        } catch (err) {
+          console.error(err);
+          showToast('撮影に失敗しました', 'error');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function handleImportedFiles(files) {
+        state.importQueue = files.slice(1);
+        await loadFileIntoCrop(files[0]);
+      }
+
+      async function loadFileIntoCrop(file) {
+        setLoading(true, '画像を読み込み中...');
+        try {
+          const img = await loadImageElementFromFile(file);
+          const maxDim = 1800;
+          const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          openCropWithCanvas(c, null);
+        } catch (err) {
+          console.error(err);
+          showToast('画像の読み込みに失敗しました', 'error');
+          switchView('home');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function loadImageElementFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(img);
+          };
+          img.onerror = (e) => {
+            URL.revokeObjectURL(url);
+            reject(e);
+          };
+          img.src = url;
+        });
+      }
+
+      function openCropWithCanvas(canvas, preDetectedQuad) {
+        state.sourceCanvas = canvas;
+        const detected = preDetectedQuad || detectDocumentQuad(canvas);
+        state.quad = detected || defaultQuad();
+        switchView('crop');
+      }
+
+      function defaultQuad() {
+        return [
+          { x: 0.08, y: 0.08 },
+          { x: 0.92, y: 0.08 },
+          { x: 0.92, y: 0.92 },
+          { x: 0.08, y: 0.92 }
+        ];
+      }
+
+      function cloneQuad(q) {
+        return q.map(p => ({ x: p.x, y: p.y }));
+      }
+
+      // ============================================================
+      // プリント四隅の自動輪郭検出アルゴリズム（Sobel + 極値コーナー探索）
+      // ============================================================
+      function detectDocumentQuad(srcCanvas) {
+        try {
+          const targetW = 200;
+          const scale = Math.min(1, targetW / Math.max(srcCanvas.width, srcCanvas.height));
+          const w = Math.max(40, Math.round(srcCanvas.width * scale));
+          const h = Math.max(40, Math.round(srcCanvas.height * scale));
+
+          const tmp = document.createElement('canvas');
+          tmp.width = w;
+          tmp.height = h;
+          const ctx = tmp.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(srcCanvas, 0, 0, w, h);
+          const data = ctx.getImageData(0, 0, w, h).data;
+
+          // グレースケール変換 & 簡易3x3平滑化
+          const gray = new Uint8Array(w * h);
+          for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+            gray[p] = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+          }
+
+          const blur = new Uint8Array(w * h);
+          for (let y = 1; y < h - 1; y++) {
+            const row = y * w;
+            for (let x = 1; x < w - 1; x++) {
+              const idx = row + x;
+              blur[idx] = (
+                gray[idx - w - 1] + gray[idx - w] * 2 + gray[idx - w + 1] +
+                gray[idx - 1] * 2 + gray[idx] * 4 + gray[idx + 1] * 2 +
+                gray[idx + w - 1] + gray[idx + w] * 2 + gray[idx + w + 1]
+              ) >> 4;
+            }
+          }
+
+          // Sobelエッジ強度
+          const mag = new Float32Array(w * h);
+          let sumMag = 0;
+          let countMag = 0;
+          for (let y = 2; y < h - 2; y++) {
+            const row = y * w;
+            for (let x = 2; x < w - 2; x++) {
+              const idx = row + x;
+              const gx =
+                -blur[idx - w - 1] + blur[idx - w + 1] -
+                2 * blur[idx - 1] + 2 * blur[idx + 1] -
+                blur[idx + w - 1] + blur[idx + w + 1];
+              const gy =
+                -blur[idx - w - 1] - 2 * blur[idx - w] - blur[idx - w + 1] +
+                blur[idx + w - 1] + 2 * blur[idx + w] + blur[idx + w + 1];
+              const m = Math.abs(gx) + Math.abs(gy);
+              mag[idx] = m;
+              sumMag += m;
+              countMag++;
+            }
+          }
+
+          const meanMag = sumMag / Math.max(1, countMag);
+          const threshold = Math.max(42, meanMag * 2.15);
+
+          // 明るい領域（紙）に隣接する強いエッジ点から4象限の極値コーナーを探索
+          let tl = null, tr = null, br = null, bl = null;
+          let minSum = Infinity, maxDiff = -Infinity, maxSum = -Infinity, minDiff = Infinity;
+
+          const marginX = Math.max(2, Math.floor(w * 0.02));
+          const marginY = Math.max(2, Math.floor(h * 0.02));
+
+          for (let y = marginY; y < h - marginY; y++) {
+            const row = y * w;
+            for (let x = marginX; x < w - marginX; x++) {
+              if (mag[row + x] < threshold) continue;
+              const s = x + y;
+              const d = x - y;
+              if (s < minSum) { minSum = s; tl = { x: x / w, y: y / h }; }
+              if (d > maxDiff) { maxDiff = d; tr = { x: x / w, y: y / h }; }
+              if (s > maxSum) { maxSum = s; br = { x: x / w, y: y / h }; }
+              if (d < minDiff) { minDiff = d; bl = { x: x / w, y: y / h }; }
+            }
+          }
+
+          if (!tl || !tr || !br || !bl) return null;
+
+          const quad = [tl, tr, br, bl];
+          const area = polygonArea(quad);
+          // 面積が画面の16%〜96%かつ凸四角形なら有効な書類として採用
+          if (area < 0.16 || area > 0.96 || !isConvexQuad(quad)) {
+            return null;
+          }
+
+          return quad.map(p => ({
+            x: clamp(p.x, 0.015, 0.985),
+            y: clamp(p.y, 0.015, 0.985)
+          }));
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function polygonArea(pts) {
+        let a = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const j = (i + 1) % pts.length;
+          a += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+        }
+        return Math.abs(a) * 0.5;
+      }
+
+      function isConvexQuad(pts) {
+        let sign = 0;
+        for (let i = 0; i < 4; i++) {
+          const p0 = pts[i];
+          const p1 = pts[(i + 1) % 4];
+          const p2 = pts[(i + 2) % 4];
+          const cross = (p1.x - p0.x) * (p2.y - p1.y) - (p1.y - p0.y) * (p2.x - p1.x);
+          if (Math.abs(cross) < 1e-6) return false;
+          if (sign === 0) sign = cross > 0 ? 1 : -1;
+          else if ((cross > 0 ? 1 : -1) !== sign) return false;
+        }
+        return true;
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      // ============================================================
+      // ① 四隅調整キャンバスの描画 & タッチドラッグ + 2.5倍拡大ルーペ
+      // ============================================================
+      function resizeCropCanvas() {
+        if (!state.sourceCanvas) return;
+        const stageW = Math.max(100, els.cropStage.clientWidth - 20);
+        const stageH = Math.max(100, els.cropStage.clientHeight - 20);
+        const imgRatio = state.sourceCanvas.width / state.sourceCanvas.height;
+        const stageRatio = stageW / stageH;
+
+        let dispW, dispH;
+        if (imgRatio > stageRatio) {
+          dispW = stageW;
+          dispH = stageW / imgRatio;
+        } else {
+          dispH = stageH;
+          dispW = stageH * imgRatio;
+        }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        els.cropCanvas.style.width = `${Math.floor(dispW)}px`;
+        els.cropCanvas.style.height = `${Math.floor(dispH)}px`;
+        els.cropCanvas.width = Math.floor(dispW * dpr);
+        els.cropCanvas.height = Math.floor(dispH * dpr);
+        state.cropMetrics = { width: Math.floor(dispW), height: Math.floor(dispH), dpr };
+      }
+
+      function renderCropCanvas() {
+        if (!state.sourceCanvas) return;
+        const { width, height, dpr } = state.cropMetrics;
+        const ctx = els.cropCanvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // 元画像を描画
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(state.sourceCanvas, 0, 0, width, height);
+
+        const pts = state.quad.map(p => ({ x: p.x * width, y: p.y * height }));
+
+        // 選択範囲の外側を暗くするマスク（even-odd）
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, width, height);
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(4, 6, 14, 0.58)';
+        ctx.fill('evenodd');
+        ctx.restore();
+
+        // ネオン枠線
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = '#00f5ff';
+        ctx.shadowColor = '#00f5ff';
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.restore();
+
+        // 辺の中点ハンドル（辺ごと移動用）
+        for (let i = 0; i < 4; i++) {
+          const a = pts[i];
+          const b = pts[(i + 1) % 4];
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(mx, my, 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#060913';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#39ff14';
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 四隅の大型ネオンハンドル
+        pts.forEach((pt, idx) => {
+          const isActive = state.dragMode && state.dragMode.type === 'corner' && state.dragMode.index === idx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, isActive ? 18 : 14, 0, Math.PI * 2);
+          ctx.fillStyle = isActive ? 'rgba(255, 0, 229, 0.35)' : 'rgba(0, 245, 255, 0.25)';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = isActive ? '#ff00e5' : '#00f5ff';
+          ctx.shadowColor = isActive ? '#ff00e5' : '#00f5ff';
+          ctx.shadowBlur = 12;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      function getCanvasPointFromEvent(e) {
+        const rect = els.cropCanvas.getBoundingClientRect();
+        return {
+          x: clamp((e.clientX - rect.left) / rect.width, 0, 1),
+          y: clamp((e.clientY - rect.top) / rect.height, 0, 1),
+          px: e.clientX - rect.left,
+          py: e.clientY - rect.top,
+          clientX: e.clientX,
+          clientY: e.clientY
+        };
+      }
+
+      function onCropPointerDown(e) {
+        if (!state.sourceCanvas) return;
+        e.preventDefault();
+        els.cropCanvas.setPointerCapture(e.pointerId);
+
+        const pt = getCanvasPointFromEvent(e);
+        const { width, height } = state.cropMetrics;
+
+        // 1. まず四隅ハンドルへの近接を判定（タップしやすい半径44px）
+        let bestCorner = -1;
+        let bestDist = 44;
+        state.quad.forEach((q, idx) => {
+          const d = Math.hypot(q.x * width - pt.px, q.y * height - pt.py);
+          if (d < bestDist) {
+            bestDist = d;
+            bestCorner = idx;
+          }
+        });
+
+        if (bestCorner !== -1) {
+          state.dragMode = { type: 'corner', index: bestCorner };
+          renderCropCanvas();
+          showMagnifier(state.quad[bestCorner], pt.clientX, pt.clientY);
+          return;
+        }
+
+        // 2. 次に辺の中点への近接を判定
+        let bestEdge = -1;
+        let bestEdgeDist = 34;
+        for (let i = 0; i < 4; i++) {
+          const a = state.quad[i];
+          const b = state.quad[(i + 1) % 4];
+          const mx = ((a.x + b.x) / 2) * width;
+          const my = ((a.y + b.y) / 2) * height;
+          const d = Math.hypot(mx - pt.px, my - pt.py);
+          if (d < bestEdgeDist) {
+            bestEdgeDist = d;
+            bestEdge = i;
+          }
+        }
+
+        if (bestEdge !== -1) {
+          state.dragMode = {
+            type: 'edge',
+            index: bestEdge,
+            startPt: { x: pt.x, y: pt.y },
+            startQuad: cloneQuad(state.quad)
+          };
+        }
+      }
+
+      function onCropPointerMove(e) {
+        if (!state.dragMode) return;
+        e.preventDefault();
+        const pt = getCanvasPointFromEvent(e);
+
+        if (state.dragMode.type === 'corner') {
+          const idx = state.dragMode.index;
+          state.quad[idx] = { x: clamp(pt.x, 0.005, 0.995), y: clamp(pt.y, 0.005, 0.995) };
+          renderCropCanvas();
+          showMagnifier(state.quad[idx], pt.clientX, pt.clientY);
+        } else if (state.dragMode.type === 'edge') {
+          const i1 = state.dragMode.index;
+          const i2 = (i1 + 1) % 4;
+          const dx = pt.x - state.dragMode.startPt.x;
+          const dy = pt.y - state.dragMode.startPt.y;
+          state.quad[i1] = {
+            x: clamp(state.dragMode.startQuad[i1].x + dx, 0.005, 0.995),
+            y: clamp(state.dragMode.startQuad[i1].y + dy, 0.005, 0.995)
+          };
+          state.quad[i2] = {
+            x: clamp(state.dragMode.startQuad[i2].x + dx, 0.005, 0.995),
+            y: clamp(state.dragMode.startQuad[i2].y + dy, 0.005, 0.995)
+          };
+          renderCropCanvas();
+        }
+      }
+
+      function onCropPointerUp(e) {
+        if (!state.dragMode) return;
+        try { els.cropCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        state.dragMode = null;
+        els.magnifierBox.classList.add('hidden');
+        renderCropCanvas();
+      }
+
+      // 2.5倍ネオン拡大ルーペ（指で隠れないように指の少し上に表示）
+      function showMagnifier(normPt, clientX, clientY) {
+        if (!state.sourceCanvas) return;
+        const box = els.magnifierBox;
+        box.classList.remove('hidden');
+
+        const size = 128;
+        let left = clientX - size / 2;
+        let top = clientY - size - 48;
+        if (top < 64) top = clientY + 48;
+        left = clamp(left, 12, window.innerWidth - size - 12);
+        top = clamp(top, 12, window.innerHeight - size - 12);
+
+        box.style.left = `${left}px`;
+        box.style.top = `${top}px`;
+
+        const mCtx = els.magnifierCanvas.getContext('2d');
+        mCtx.clearRect(0, 0, size, size);
+        mCtx.fillStyle = '#060913';
+        mCtx.fillRect(0, 0, size, size);
+
+        const src = state.sourceCanvas;
+        const sxCenter = normPt.x * src.width;
+        const syCenter = normPt.y * src.height;
+        const zoomSpan = Math.min(src.width, src.height) / 5.5;
+        mCtx.drawImage(
+          src,
+          sxCenter - zoomSpan / 2,
+          syCenter - zoomSpan / 2,
+          zoomSpan,
+          zoomSpan,
+          0,
+          0,
+          size,
+          size
+        );
+      }
+
+      function rotateSourceCanvas90() {
+        if (!state.sourceCanvas) return;
+        const src = state.sourceCanvas;
+        const rot = document.createElement('canvas');
+        rot.width = src.height;
+        rot.height = src.width;
+        const ctx = rot.getContext('2d');
+        ctx.translate(rot.width / 2, rot.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(src, -src.width / 2, -src.height / 2);
+
+        state.sourceCanvas = rot;
+        // 座標も時計回りに90度回転させ、頂点順 [TL, TR, BR, BL] を維持
+        const rotatedPts = state.quad.map(p => ({ x: 1 - p.y, y: p.x }));
+        state.quad = [rotatedPts[3], rotatedPts[0], rotatedPts[1], rotatedPts[2]];
+
+        resizeCropCanvas();
+        renderCropCanvas();
+      }
+
+      // ============================================================
+      // 射影変換（台形補正：ホモグラフィ行列計算＋バイリニア補間）
+      // ============================================================
+      async function proceedToPreview() {
+        if (!state.sourceCanvas) return;
+        setLoading(true, 'まっすぐに台形補正中...');
+        await new Promise(r => setTimeout(r, 30));
+
+        try {
+          state.warpedCanvas = warpPerspective(state.sourceCanvas, state.quad);
+          state.previewRotation = 0;
+          updateFilterChipsUI();
+          switchView('preview');
+          renderPreviewCanvas();
+        } catch (err) {
+          console.error('Warp error:', err);
+          showToast('補正処理に失敗しました。四隅の形を確認してください', 'error');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function warpPerspective(srcCanvas, normQuad) {
+        const sw = srcCanvas.width;
+        const sh = srcCanvas.height;
+        const srcPts = normQuad.map(p => ({ x: p.x * sw, y: p.y * sh }));
+
+        // 出力サイズを上下辺・左右辺の長さから自然に算出
+        const topW = Math.hypot(srcPts[1].x - srcPts[0].x, srcPts[1].y - srcPts[0].y);
+        const botW = Math.hypot(srcPts[2].x - srcPts[3].x, srcPts[2].y - srcPts[3].y);
+        const leftH = Math.hypot(srcPts[3].x - srcPts[0].x, srcPts[3].y - srcPts[0].y);
+        const rightH = Math.hypot(srcPts[2].x - srcPts[1].x, srcPts[2].y - srcPts[1].y);
+
+        let dstW = Math.max(120, Math.round(Math.max(topW, botW)));
+        let dstH = Math.max(120, Math.round(Math.max(leftH, rightH)));
+
+        const maxOut = 1550;
+        const outScale = Math.min(1, maxOut / Math.max(dstW, dstH));
+        dstW = Math.max(120, Math.round(dstW * outScale));
+        dstH = Math.max(120, Math.round(dstH * outScale));
+
+        // 変換先(長方形) -> 変換元(四角形) の逆ホモグラフィ行列を解く
+        const dstPts = [
+          { x: 0, y: 0 },
+          { x: dstW - 1, y: 0 },
+          { x: dstW - 1, y: dstH - 1 },
+          { x: 0, y: dstH - 1 }
+        ];
+        const H = computeHomography(dstPts, srcPts);
+
+        const srcData = srcCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, sw, sh).data;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = dstW;
+        outCanvas.height = dstH;
+        const outCtx = outCanvas.getContext('2d');
+        const outImg = outCtx.createImageData(dstW, dstH);
+        const dstData = outImg.data;
+
+        const h0 = H[0], h1 = H[1], h2 = H[2];
+        const h3 = H[3], h4 = H[4], h5 = H[5];
+        const h6 = H[6], h7 = H[7];
+
+        for (let y = 0; y < dstH; y++) {
+          const rowOut = y * dstW * 4;
+          for (let x = 0; x < dstW; x++) {
+            const denom = h6 * x + h7 * y + 1;
+            const sx = (h0 * x + h1 * y + h2) / denom;
+            const sy = (h3 * x + h4 * y + h5) / denom;
+
+            const outIdx = rowOut + x * 4;
+            const x0 = Math.floor(sx);
+            const y0 = Math.floor(sy);
+
+            if (x0 >= 0 && x0 < sw - 1 && y0 >= 0 && y0 < sh - 1) {
+              const fx = sx - x0;
+              const fy = sy - y0;
+              const invFx = 1 - fx;
+              const invFy = 1 - fy;
+
+              const i00 = (y0 * sw + x0) * 4;
+              const i10 = i00 + 4;
+              const i01 = i00 + sw * 4;
+              const i11 = i01 + 4;
+
+              const w00 = invFx * invFy;
+              const w10 = fx * invFy;
+              const w01 = invFx * fy;
+              const w11 = fx * fy;
+
+              dstData[outIdx] = srcData[i00] * w00 + srcData[i10] * w10 + srcData[i01] * w01 + srcData[i11] * w11;
+              dstData[outIdx + 1] = srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11;
+              dstData[outIdx + 2] = srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11;
+              dstData[outIdx + 3] = 255;
+            } else {
+              const cx = clamp(Math.round(sx), 0, sw - 1);
+              const cy = clamp(Math.round(sy), 0, sh - 1);
+              const ci = (cy * sw + cx) * 4;
+              dstData[outIdx] = srcData[ci];
+              dstData[outIdx + 1] = srcData[ci + 1];
+              dstData[outIdx + 2] = srcData[ci + 2];
+              dstData[outIdx + 3] = 255;
+            }
+          }
+        }
+
+        outCtx.putImageData(outImg, 0, 0);
+        return outCanvas;
+      }
+
+      // 8元連立一次方程式をガウスの消去法（部分ピボット選択）で解く
+      function computeHomography(fromPts, toPts) {
+        const A = [];
+        const b = [];
+        for (let i = 0; i < 4; i++) {
+          const x = fromPts[i].x, y = fromPts[i].y;
+          const u = toPts[i].x, v = toPts[i].y;
+          A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+          b.push(u);
+          A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
+          b.push(v);
+        }
+
+        const n = 8;
+        for (let i = 0; i < n; i++) {
+          let maxRow = i;
+          for (let k = i + 1; k < n; k++) {
+            if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+          }
+          [A[i], A[maxRow]] = [A[maxRow], A[i]];
+          [b[i], b[maxRow]] = [b[maxRow], b[i]];
+
+          const pivot = A[i][i] || 1e-12;
+          for (let j = i; j < n; j++) A[i][j] /= pivot;
+          b[i] /= pivot;
+
+          for (let k = 0; k < n; k++) {
+            if (k === i) continue;
+            const factor = A[k][i];
+            for (let j = i; j < n; j++) A[k][j] -= factor * A[i][j];
+            b[k] -= factor * b[i];
+          }
+        }
+        return b;
+      }
+
+      // ============================================================
+      // ② 仕上がり確認・書類スキャンフィルター（影飛ばし・くっきり補正）
+      // ============================================================
+      function updateFilterChipsUI() {
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+          if (btn.dataset.filter === state.filter) {
+            btn.className = 'filter-chip btn-neon-cyan rounded-xl py-2.5 text-[11px] sm:text-xs font-bold transition';
+          } else {
+            btn.className = 'filter-chip btn-hud-ghost rounded-xl py-2.5 text-[11px] sm:text-xs font-bold transition';
+          }
+        });
+      }
+
+      function renderPreviewCanvas() {
+        if (!state.warpedCanvas) return;
+        const src = state.warpedCanvas;
+        const rot = state.previewRotation;
+        const canvas = els.previewCanvas;
+
+        const swap = rot === 90 || rot === 270;
+        canvas.width = swap ? src.height : src.width;
+        canvas.height = swap ? src.width : src.height;
+
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate((rot * Math.PI) / 180);
+        ctx.drawImage(src, -src.width / 2, -src.height / 2);
+        ctx.restore();
+
+        if (state.filter === 'original') return;
+
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if (state.filter === 'vivid') {
+          applyVividDocumentFilter(imgData);
+        } else if (state.filter === 'bw') {
+          applyCrispBWFilter(imgData);
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      // 累積和テーブル（Summed Area Table）で高速に局所背景輝度を算出
+      function buildLuminanceSAT(data, w, h) {
+        const sat = new Float64Array((w + 1) * (h + 1));
+        const stride = w + 1;
+        for (let y = 0; y < h; y++) {
+          let rowSum = 0;
+          const rowOffset = y * w * 4;
+          const satRow = (y + 1) * stride;
+          const prevSatRow = y * stride;
+          for (let x = 0; x < w; x++) {
+            const idx = rowOffset + x * 4;
+            const lum = data[idx] * 0.299 + data[idx + 1] * 0.587 + data[idx + 2] * 0.114;
+            rowSum += lum;
+            sat[satRow + x + 1] = sat[prevSatRow + x + 1] + rowSum;
+          }
+        }
+        return sat;
+      }
+
+      function getLocalMean(sat, w, h, x, y, r) {
+        const x1 = Math.max(0, x - r);
+        const y1 = Math.max(0, y - r);
+        const x2 = Math.min(w, x + r + 1);
+        const y2 = Math.min(h, y + r + 1);
+        const stride = w + 1;
+        const sum = sat[y2 * stride + x2] - sat[y1 * stride + x2] - sat[y2 * stride + x1] + sat[y1 * stride + x1];
+        return sum / ((x2 - x1) * (y2 - y1));
+      }
+
+      // カラー鮮明：影を飛ばして紙を白く保ちつつ、赤ペン・マーカーの色を鮮やかに残す
+      function applyVividDocumentFilter(imgData) {
+        const { data, width: w, height: h } = imgData;
+        const sat = buildLuminanceSAT(data, w, h);
+        const radius = Math.max(18, Math.round(Math.min(w, h) * 0.045));
+
+        for (let y = 0; y < h; y++) {
+          const rowOff = y * w * 4;
+          for (let x = 0; x < w; x++) {
+            const i = rowOff + x * 4;
+            const localBg = Math.max(70, getLocalMean(sat, w, h, x, y, radius));
+            const gain = Math.min(2.2, 244 / localBg);
+
+            let r = data[i] * gain;
+            let g = data[i + 1] * gain;
+            let b = data[i + 2] * gain;
+
+            // わずかにコントラストと彩度を強調
+            r = (r - 128) * 1.18 + 132;
+            g = (g - 128) * 1.18 + 132;
+            b = (b - 128) * 1.18 + 132;
+
+            // 紙の白部分（明るい無彩色）をクリーンに白飛びさせる
+            const maxC = Math.max(r, g, b);
+            const minC = Math.min(r, g, b);
+            if (minC > 218 && (maxC - minC) < 26) {
+              r = g = b = 255;
+            }
+
+            data[i] = clamp(r, 0, 255);
+            data[i + 1] = clamp(g, 0, 255);
+            data[i + 2] = clamp(b, 0, 255);
+          }
+        }
+      }
+
+      // くっきり白黒：適応的二値化ベースで影のあるプリントも文字がくっきり
+      function applyCrispBWFilter(imgData) {
+        const { data, width: w, height: h } = imgData;
+        const sat = buildLuminanceSAT(data, w, h);
+        const radius = Math.max(14, Math.round(Math.min(w, h) * 0.032));
+
+        for (let y = 0; y < h; y++) {
+          const rowOff = y * w * 4;
+          for (let x = 0; x < w; x++) {
+            const i = rowOff + x * 4;
+            const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+            const localMean = getLocalMean(sat, w, h, x, y, radius);
+            const diff = localMean - lum;
+
+            let out;
+            if (diff > 20) {
+              // 濃い文字・線
+              out = clamp(255 - (diff - 10) * 5.2, 15, 255);
+            } else if (diff > 10) {
+              // アンチエイリアス階調を残してギザギザを軽減
+              out = clamp(255 - (diff - 10) * 14, 90, 255);
+            } else {
+              out = 255;
+            }
+
+            data[i] = data[i + 1] = data[i + 2] = out;
+          }
+        }
+      }
+
+      // ============================================================
+      // ページ保存・一覧レンダリング・並べ替え・回転・削除
+      // ============================================================
+      async function saveCurrentPage(continueNext) {
+        const canvas = els.previewCanvas;
+        if (!canvas.width || !canvas.height) return;
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        state.pages.push({
+          id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          dataUrl,
+          width: canvas.width,
+          height: canvas.height
+        });
+
+        renderHomePages();
+        showToast(`${state.pages.length}ページ目を保存しました`, 'success');
+
+        // 写真ライブラリから複数枚選択していた場合は自動で次の写真を補正画面へ
+        if (state.importQueue.length > 0) {
+          const nextFile = state.importQueue.shift();
+          await loadFileIntoCrop(nextFile);
+          return;
+        }
+
+        if (continueNext) {
+          if (state.lastSourceMode === 'native') {
+            switchView('home');
+            triggerNativeCamera();
+          } else {
+            openLiveCamera();
+          }
+        } else {
+          switchView('home');
+        }
+      }
+
+      function renderHomePages() {
+        const count = state.pages.length;
+        els.homePageBadge.textContent = `${count} ページ`;
+        els.stickyPageCount.textContent = `${count}枚`;
+        els.bottomPanelCount.textContent = `${count} ページ`;
+
+        if (count === 0) {
+          els.homeEmptyState.classList.remove('hidden');
+          els.homePagesContainer.classList.add('hidden');
+          els.stickyActionBar.classList.add('hidden');
+          els.pagesGrid.innerHTML = '';
+          return;
+        }
+
+        els.homeEmptyState.classList.add('hidden');
+        els.homePagesContainer.classList.remove('hidden');
+        els.stickyActionBar.classList.remove('hidden');
+
+        if (!els.inlinePdfFilename.value.trim()) {
+          els.inlinePdfFilename.value = getDefaultPdfFilename();
+        }
+
+        els.pagesGrid.innerHTML = '';
+        state.pages.forEach((page, idx) => {
+          const card = document.createElement('div');
+          card.className = 'hud-panel rounded-2xl p-2.5 flex flex-col gap-2';
+
+          // サムネイル表示部（タップで拡大）
+          const thumbWrap = document.createElement('button');
+          thumbWrap.type = 'button';
+          thumbWrap.className = 'relative w-full aspect-[3/4] rounded-xl overflow-hidden bg-[#060913] border border-cyan-500/25 flex items-center justify-center group';
+          thumbWrap.innerHTML = `
+            <img src="${page.dataUrl}" alt="ページ ${idx + 1}" class="w-full h-full object-contain bg-white">
+            <span class="font-hud absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-[#060913]/85 border border-cyan-400/70 text-cyan-300 text-[11px] font-bold">
+              P.${idx + 1}
+            </span>
+          `;
+          thumbWrap.addEventListener('click', () => openZoomModal(idx));
+
+          // 操作ボタン列（左へ・回転・削除・右へ）
+          const actions = document.createElement('div');
+          actions.className = 'grid grid-cols-4 gap-1';
+
+          const btnLeft = createMiniBtn('◀', '前へ', idx === 0, () => movePage(idx, -1));
+          const btnRot = createMiniBtn('↻', '90度回転', false, () => rotateStoredPage(idx), 'text-amber-300');
+          const btnDel = createMiniBtn('🗑', '削除', false, () => deleteStoredPage(idx), 'text-rose-300');
+          const btnRight = createMiniBtn('▶', '次へ', idx === count - 1, () => movePage(idx, 1));
+
+          actions.append(btnLeft, btnRot, btnDel, btnRight);
+          card.append(thumbWrap, actions);
+          els.pagesGrid.appendChild(card);
+        });
+      }
+
+      function createMiniBtn(label, aria, disabled, onClick, extraColor = 'text-cyan-200') {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.setAttribute('aria-label', aria);
+        b.disabled = disabled;
+        b.className = `h-9 rounded-lg text-xs font-bold border border-slate-700/80 bg-[#060913]/80 flex items-center justify-center transition ${extraColor} ${disabled ? 'opacity-30 cursor-not-allowed' : 'active:scale-90 hover:border-cyan-400/60'}`;
+        if (!disabled) b.addEventListener('click', onClick);
+        return b;
+      }
+
+      function movePage(idx, delta) {
+        const target = idx + delta;
+        if (target < 0 || target >= state.pages.length) return;
+        const temp = state.pages[idx];
+        state.pages[idx] = state.pages[target];
+        state.pages[target] = temp;
+        renderHomePages();
+      }
+
+      function deleteStoredPage(idx) {
+        state.pages.splice(idx, 1);
+        renderHomePages();
+        showToast('ページを削除しました', 'info');
+      }
+
+      function rotateStoredPage(idx) {
+        const page = state.pages[idx];
+        if (!page) return;
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.naturalHeight;
+          c.height = img.naturalWidth;
+          const ctx = c.getContext('2d');
+          ctx.translate(c.width / 2, c.height / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+          page.dataUrl = c.toDataURL('image/jpeg', 0.88);
+          page.width = c.width;
+          page.height = c.height;
+          renderHomePages();
+        };
+        img.src = page.dataUrl;
+      }
+
+      function openZoomModal(idx) {
+        const page = state.pages[idx];
+        if (!page) return;
+        els.zoomModalTitle.textContent = `P.${idx + 1} / ${state.pages.length}`;
+        els.zoomModalImg.src = page.dataUrl;
+        els.zoomModal.classList.remove('hidden');
+        els.zoomModal.classList.add('flex');
+        document.body.classList.add('modal-open');
+      }
+
+      function closeZoomModal() {
+        els.zoomModal.classList.add('hidden');
+        els.zoomModal.classList.remove('flex');
+        document.body.classList.remove('modal-open');
+      }
+
+      function openConfirmModal() {
+        els.confirmModal.classList.remove('hidden');
+        els.confirmModal.classList.add('flex');
+        document.body.classList.add('modal-open');
+      }
+
+      function closeConfirmModal() {
+        els.confirmModal.classList.add('hidden');
+        els.confirmModal.classList.remove('flex');
+        document.body.classList.remove('modal-open');
+      }
+
+      // ============================================================
+      // 複数ページ連結PDF生成 & ロイロノート共有 / ダウンロード
+      // ============================================================
+      function getDefaultPdfFilename() {
+        const now = new Date();
+        const pad = v => String(v).padStart(2, '0');
+        return `提出物_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+      }
+
+      async function exportPdf(mode) {
+        if (state.pages.length === 0) {
+          showToast('まずはプリントを1枚以上撮影してください', 'warn');
+          return;
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF作成ライブラリの読み込みに失敗しました', 'error');
+          return;
+        }
+
+        setLoading(true, `${state.pages.length}ページをPDFに連結中...`);
+        await new Promise(r => setTimeout(r, 40));
+
+        try {
+          const { jsPDF } = window.jspdf;
+          let doc = null;
+
+          state.pages.forEach((p, idx) => {
+            const orient = p.width > p.height ? 'landscape' : 'portrait';
+            if (idx === 0) {
+              doc = new jsPDF({ orientation: orient, unit: 'mm', format: 'a4', compress: true });
+            } else {
+              doc.addPage('a4', orient);
+            }
+
+            const pw = doc.internal.pageSize.getWidth();
+            const ph = doc.internal.pageSize.getHeight();
+            const margin = 4;
+            const aw = pw - margin * 2;
+            const ah = ph - margin * 2;
+            const imgRatio = p.width / p.height;
+            const pageRatio = aw / ah;
+
+            let dw, dh;
+            if (imgRatio > pageRatio) {
+              dw = aw;
+              dh = aw / imgRatio;
+            } else {
+              dh = ah;
+              dw = ah * imgRatio;
+            }
+
+            doc.addImage(p.dataUrl, 'JPEG', (pw - dw) / 2, (ph - dh) / 2, dw, dh, undefined, 'FAST');
+          });
+
+          const rawName = (els.inlinePdfFilename.value || getDefaultPdfFilename()).trim();
+          const filename = rawName.replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+          const blob = doc.output('blob');
+
+          if (mode === 'share') {
+            const pdfFile = new File([blob], filename, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+              setLoading(false);
+              try {
+                await navigator.share({
+                  files: [pdfFile],
+                  title: filename,
+                  text: 'ロイロノート提出用PDF'
+                });
+                showToast('共有シートを開きました', 'success');
+              } catch (shareErr) {
+                if (shareErr && shareErr.name !== 'AbortError') {
+                  triggerBlobDownload(blob, filename);
+                  showToast('PDFを端末に保存しました', 'info');
+                }
+              }
+              return;
+            } else {
+              triggerBlobDownload(blob, filename);
+              showToast('このブラウザは直接共有非対応のためPDFを保存しました', 'info');
+              return;
+            }
+          }
+
+          triggerBlobDownload(blob, filename);
+          showToast(`「${filename}」を保存しました`, 'success');
+        } catch (err) {
+          console.error('PDF export error:', err);
+          showToast('PDFの作成中にエラーが発生しました', 'error');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      // ============================================================
+      // 初期化
+      // ============================================================
+      function init() {
+        els.inlinePdfFilename.value = getDefaultPdfFilename();
+        adaptUIForDevice();
+        bindEvents();
+        updateFilterChipsUI();
+        renderHomePages();
+        switchView('home');
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
