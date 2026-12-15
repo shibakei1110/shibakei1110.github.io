@@ -1,1 +1,1928 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON BUZZER QUIZ | QRコード接続・早押しクイズ</title>
 
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Firebase JS SDK v10 compat版 (App & Realtime Database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- Google Fonts: Orbitron & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #050510;
+      --neon-cyan: #00f3ff;
+      --neon-pink: #ff007f;
+      --neon-yellow: #ffe600;
+      --neon-green: #00ff66;
+    }
+
+    * {
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(0, 243, 255, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(255, 0, 127, 0.09) 0%, transparent 45%),
+        linear-gradient(rgba(0, 243, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 243, 255, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      background-attachment: fixed;
+    }
+
+    /* 微細なスキャンライン演出 */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 95;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.35;
+    }
+
+    .font-cyber {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    /* ネオン発光テキスト */
+    .neon-text-cyan {
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px rgba(0, 243, 255, 0.85), 0 0 20px rgba(0, 243, 255, 0.45);
+    }
+    .neon-text-pink {
+      color: var(--neon-pink);
+      text-shadow: 0 0 8px rgba(255, 0, 127, 0.9), 0 0 22px rgba(255, 0, 127, 0.5);
+    }
+    .neon-text-yellow {
+      color: var(--neon-yellow);
+      text-shadow: 0 0 8px rgba(255, 230, 0, 0.85), 0 0 20px rgba(255, 230, 0, 0.45);
+    }
+    .neon-text-green {
+      color: var(--neon-green);
+      text-shadow: 0 0 8px rgba(0, 255, 102, 0.85), 0 0 20px rgba(0, 255, 102, 0.45);
+    }
+
+    /* ネオンカード */
+    .neon-card {
+      background: rgba(10, 12, 28, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 243, 255, 0.28);
+      box-shadow: 0 0 22px rgba(0, 243, 255, 0.08), inset 0 0 15px rgba(0, 243, 255, 0.03);
+    }
+    .neon-card-pink {
+      background: rgba(20, 8, 26, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 0, 127, 0.45);
+      box-shadow: 0 0 26px rgba(255, 0, 127, 0.16), inset 0 0 15px rgba(255, 0, 127, 0.05);
+    }
+
+    /* 早押しスラッシュ */
+    .quiz-slash {
+      display: inline-block;
+      color: var(--neon-pink);
+      font-weight: 900;
+      margin: 0 3px;
+      text-shadow: 0 0 10px #ff007f, 0 0 22px #ff007f;
+      animation: slashPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes slashPop {
+      0% { transform: scale(2.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 早押し瞬間の画面全体ネオンフラッシュ */
+    #screen-flash-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(255, 0, 127, 0.18) 0%, rgba(0, 243, 255, 0.22) 100%);
+      box-shadow: inset 0 0 90px 22px var(--neon-pink), inset 0 0 160px 36px var(--neon-cyan);
+    }
+    #screen-flash-overlay.flash-active {
+      animation: neonFlash 0.7s ease-out forwards;
+    }
+    @keyframes neonFlash {
+      0% { opacity: 1; }
+      35% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+
+    /* 1位カットインアニメーション */
+    @keyframes cutInBanner {
+      0% { opacity: 0; transform: translateX(-40px) skewX(-12deg) scale(0.85); }
+      55% { opacity: 1; transform: translateX(6px) skewX(-4deg) scale(1.03); }
+      100% { opacity: 1; transform: translateX(0) skewX(0deg) scale(1); }
+    }
+    .animate-cutin {
+      animation: cutInBanner 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 巨大ネオン早押しボタン */
+    .neon-buzzer-btn {
+      position: relative;
+      background: radial-gradient(circle at 35% 30%, #ff4da6, #ff007f 55%, #7a003d 100%);
+      border: 4px solid #ff99cc;
+      color: #ffffff;
+      box-shadow:
+        0 12px 0 #4d0026,
+        0 0 38px rgba(255, 0, 127, 0.75),
+        0 0 75px rgba(255, 0, 127, 0.35),
+        inset 0 6px 14px rgba(255, 255, 255, 0.5);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .neon-buzzer-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    .neon-buzzer-btn:active:not(:disabled),
+    .neon-buzzer-btn.pressed {
+      transform: translateY(10px) scale(0.96);
+      box-shadow:
+        0 2px 0 #4d0026,
+        0 0 28px rgba(255, 0, 127, 0.9),
+        inset 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+    .neon-buzzer-btn:disabled {
+      background: radial-gradient(circle at 35% 30%, #334155, #1e293b 65%, #0f172a 100%);
+      border-color: #475569;
+      box-shadow: 0 8px 0 #020617, inset 0 2px 6px rgba(255, 255, 255, 0.08);
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .neon-buzzer-btn.winner-state {
+      background: radial-gradient(circle at 35% 30%, #80ffb3, #00ff66 55%, #008033 100%);
+      border-color: #ffe600;
+      color: #050510;
+      box-shadow:
+        0 10px 0 #004d1f,
+        0 0 50px rgba(0, 255, 102, 0.95),
+        0 0 95px rgba(255, 230, 0, 0.55),
+        inset 0 6px 14px rgba(255, 255, 255, 0.8);
+      animation: winnerPulse 0.9s infinite alternate;
+    }
+    .neon-buzzer-btn.locked-state {
+      background: radial-gradient(circle at 35% 30%, #7f1d1d, #450a0a 70%, #1c0404 100%);
+      border-color: #ef4444;
+      color: #fca5a5;
+      box-shadow: 0 8px 0 #260303, 0 0 25px rgba(239, 68, 68, 0.45);
+    }
+    @keyframes winnerPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    /* スクロールバー */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0c1c; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 243, 255, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 243, 255, 0.65); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-pink-500 selection:text-white">
+
+  <!-- 早押しネオンフラッシュ -->
+  <div id="screen-flash-overlay"></div>
+
+  <!-- トースト通知エリア -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- =========================================================
+       ヘッダーナビゲーション
+       ========================================================= -->
+  <header class="sticky top-0 z-40 bg-[#050510]/90 backdrop-blur-md border-b border-cyan-500/35 shadow-[0_4px_25px_rgba(0,243,255,0.12)]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- ブランドロゴ & Firebase接続インジケーター -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00f3ff] via-[#ff007f] to-[#ffe600] p-[2px] shadow-[0_0_15px_rgba(0,243,255,0.5)] shrink-0">
+          <div class="w-full h-full bg-[#050510] rounded-[10px] flex items-center justify-center font-cyber font-black text-lg neon-text-cyan">
+            Q
+          </div>
+        </div>
+        <div>
+          <h1 class="font-cyber font-black text-sm sm:text-lg tracking-wider leading-none flex items-center gap-1.5">
+            <span class="neon-text-cyan">NEON</span>
+            <span class="neon-text-pink">BUZZER</span>
+            <span class="hidden sm:inline text-white">QUIZ</span>
+          </h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span id="fb-status-badge" class="text-[10px] font-bold text-amber-300 tracking-wide">🟡 Firebase接続中...</span>
+            <span class="hidden md:inline text-[10px] font-cyber text-slate-400">| ROOM: <strong id="header-room-id" class="text-yellow-300">----</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ヘッダー操作ボタン群 -->
+      <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+        <!-- 親機 / 子機 切替 -->
+        <div class="bg-slate-900/90 border border-slate-700/80 p-1 rounded-xl flex items-center text-[11px] sm:text-xs font-bold">
+          <button id="nav-host-btn" onclick="switchMode('host')"
+            class="px-2.5 py-1 rounded-lg transition cursor-pointer bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">
+            🖥️ 親機
+          </button>
+          <button id="nav-player-btn" onclick="switchMode('player')"
+            class="px-2.5 py-1 rounded-lg transition cursor-pointer text-slate-400 hover:text-white border border-transparent">
+            📱 子機
+          </button>
+        </div>
+
+        <!-- 親機専用ボタン -->
+        <button id="header-copy-btn" onclick="copyRoomUrl()" title="参加用URLをコピー"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition cursor-pointer">
+          📋 <span class="hidden lg:inline">URLコピー</span>
+        </button>
+
+        <button id="header-editor-btn" onclick="openEditorModal()"
+          class="px-2.5 py-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/30 text-pink-300 border border-pink-500/50 text-xs font-bold transition cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.2)]">
+          📝 <span class="hidden sm:inline">問題編集</span>
+        </button>
+
+        <button id="header-sim-btn" onclick="toggleSimDrawer()"
+          class="px-2.5 py-1.5 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/30 text-yellow-300 border border-yellow-400/50 text-xs font-bold transition cursor-pointer">
+          🧪 <span class="hidden sm:inline">デモ子機</span>
+        </button>
+
+        <!-- 効果音ON/OFF -->
+        <button id="btn-sound-toggle" onclick="toggleSound()" title="効果音 ON/OFF"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 text-xs font-bold transition cursor-pointer">
+          <span id="sound-icon">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       メインコンテンツ
+       ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5">
+
+    <!-- #######################################################
+         1. 親機（ホスト・モニター）画面
+         ####################################################### -->
+    <section id="host-view" class="space-y-5">
+
+      <!-- 🧪 デモ子機パネル（開閉式） -->
+      <div id="sim-drawer" class="hidden neon-card rounded-2xl p-4 border-yellow-400/50 shadow-[0_0_25px_rgba(255,230,0,0.12)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-black neon-text-yellow">🧪 1台リハーサル用・デモ子機</span>
+            <span class="text-xs text-slate-400">Firebase経由でリアルタイム早押しテストができます</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-cyber bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-yellow-300">
+              KEY: [A] プレイヤーA / [L] プレイヤーB
+            </span>
+            <button onclick="toggleSimDrawer()" class="text-xs text-slate-400 hover:text-white px-2 py-1 cursor-pointer">✕ 閉じる</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-[#080a18] border border-cyan-500/40 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🤖</span>
+                <span class="font-black text-sm text-cyan-300">プレイヤーA（デモ）</span>
+              </div>
+              <div id="sim-status-1" class="text-xs text-slate-400 mt-1">待機中</div>
+            </div>
+            <button id="sim-btn-1" onclick="triggerSimBuzz('sim_player_a', 'プレイヤーA', '#00f3ff', '🤖')"
+              class="neon-buzzer-btn px-5 py-2.5 rounded-full font-cyber font-black text-xs sm:text-sm cursor-pointer shrink-0">
+              PUSH! [A]
+            </button>
+          </div>
+          <div class="bg-[#080a18] border border-pink-500/40 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-lg">🦊</span>
+                <span class="font-black text-sm text-pink-300">プレイヤーB（デモ）</span>
+              </div>
+              <div id="sim-status-2" class="text-xs text-slate-400 mt-1">待機中</div>
+            </div>
+            <button id="sim-btn-2" onclick="triggerSimBuzz('sim_player_b', 'プレイヤーB', '#ff007f', '🦊')"
+              class="neon-buzzer-btn px-5 py-2.5 rounded-full font-cyber font-black text-xs sm:text-sm cursor-pointer shrink-0">
+              PUSH! [L]
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- メイン2カラムレイアウト -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- 左メインカラム（出題モニター ＆ 早押しジャッジ：8列） -->
+        <div class="lg:col-span-8 flex flex-col gap-5">
+
+          <!-- 問題出題モニター -->
+          <div class="neon-card rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-cyan-500/20">
+              <div class="flex items-center gap-2.5">
+                <span class="font-cyber font-black text-xs sm:text-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 px-3 py-1 rounded-lg">
+                  Q.<span id="host-q-num">1</span> / <span id="host-q-total">8</span>
+                </span>
+                <span id="host-q-genre" class="text-xs font-bold bg-pink-500/20 text-pink-300 border border-pink-500/40 px-2.5 py-1 rounded-lg">
+                  ジャンル
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleTypeSound()"
+                  class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:text-cyan-300 transition cursor-pointer">
+                  ⌨️ 文字音: <span id="type-sound-label" class="text-cyan-400">ON</span>
+                </button>
+                <span id="host-phase-badge" class="font-cyber text-xs font-bold px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-600">
+                  STANDBY
+                </span>
+              </div>
+            </div>
+
+            <!-- 問題文テロップエリア -->
+            <div class="min-h-[145px] sm:min-h-[170px] flex flex-col justify-center bg-[#04050d]/95 rounded-xl p-5 border border-cyan-500/30 shadow-inner relative">
+              <p id="host-question-display" class="text-xl sm:text-3xl font-black leading-relaxed tracking-wide text-white break-words">
+                <span class="text-slate-500 text-lg font-medium">「▶ 問題スタート」を押すと、1文字ずつ問題文が表示されます…</span>
+              </p>
+              <div class="absolute bottom-0 left-0 right-0 h-1 bg-slate-900 rounded-b-xl overflow-hidden">
+                <div id="host-question-progress" class="h-full bg-gradient-to-r from-[#00f3ff] via-[#ff007f] to-[#ffe600] w-0 transition-all duration-100"></div>
+              </div>
+            </div>
+
+            <!-- 正解表示エリア ＆ 速度切替 -->
+            <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/75 rounded-xl px-4 py-3 border border-slate-800">
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold text-slate-400">正解:</span>
+                  <button onclick="toggleHostAnswerPeek()" class="text-[11px] text-cyan-400 hover:underline cursor-pointer">
+                    <span id="answer-peek-toggle-text">司会者プレビューを隠す</span>
+                  </button>
+                </div>
+                <div id="host-answer-box" class="mt-1">
+                  <span id="host-answer-text" class="text-base sm:text-xl font-black neon-text-green">---</span>
+                </div>
+              </div>
+
+              <!-- 進行速度 4段階 -->
+              <div class="flex items-center gap-1 bg-[#050510] p-1.5 rounded-xl border border-slate-800 shrink-0">
+                <span class="text-[10px] font-bold text-slate-400 px-1">速度:</span>
+                <button onclick="setReadSpeed(140)" data-speed="140" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">ゆっくり</button>
+                <button onclick="setReadSpeed(85)" data-speed="85" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/50 cursor-pointer">標準</button>
+                <button onclick="setReadSpeed(50)" data-speed="50" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">速い</button>
+                <button onclick="setReadSpeed(25)" data-speed="25" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">超速</button>
+              </div>
+            </div>
+
+            <!-- 出題進行コントロール -->
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              <button onclick="startQuestion()"
+                class="py-3 px-3 rounded-xl font-black text-xs sm:text-sm text-[#050510] bg-[#00f3ff] hover:bg-cyan-300 shadow-[0_0_16px_rgba(0,243,255,0.45)] transition cursor-pointer">
+                ▶ 問題スタート
+              </button>
+              <button id="btn-pause-q" onclick="togglePauseQuestion()"
+                class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-yellow-300 border border-yellow-400/40 transition cursor-pointer">
+                ⏸ 一時停止
+              </button>
+              <button onclick="revealFullQuestion()"
+                class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 transition cursor-pointer">
+                ⏩ 全文表示
+              </button>
+              <button onclick="showAnswerOnly()"
+                class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 transition cursor-pointer">
+                💡 正解を表示
+              </button>
+              <button onclick="nextQuestion()"
+                class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 transition cursor-pointer">
+                ⏭ 次の問題
+              </button>
+              <button onclick="resetCurrentQuestion()"
+                class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition cursor-pointer">
+                🔄 リセット
+              </button>
+            </div>
+          </div>
+
+          <!-- 早押し順位 ＆ ジャッジパネル -->
+          <div class="neon-card-pink rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="font-cyber text-xs sm:text-sm font-black neon-text-pink tracking-wider">
+                ⚡ BUZZER RANKING &amp; JUDGE
+              </h2>
+              <span class="text-[11px] text-slate-400">Firebaseサーバータイムスタンプで厳密判定</span>
+            </div>
+
+            <!-- 1位カットイン表示ステージ -->
+            <div id="host-winner-stage" class="rounded-xl border border-dashed border-pink-500/35 bg-[#050510]/75 p-6 text-center min-h-[125px] flex flex-col items-center justify-center">
+              <p class="text-slate-400 font-bold text-sm sm:text-base">早押し待機中…</p>
+              <p class="text-xs text-slate-500 mt-1">誰かが押すと文字送りが「／」で停止し、1位回答者がここにカットイン表示されます</p>
+            </div>
+
+            <!-- 2位以降のタイム差ランキング -->
+            <div id="host-buzz-queue" class="mt-3 space-y-1.5"></div>
+
+            <!-- ジャッジボタン（正解 / 不正解 / 取り消し再開） -->
+            <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button id="btn-judge-correct" onclick="judgeAnswer(true)" disabled
+                class="py-3.5 px-4 rounded-xl font-black text-sm text-[#050510] bg-[#00ff66] hover:bg-emerald-300 disabled:bg-slate-800 disabled:text-slate-600 disabled:shadow-none shadow-[0_0_18px_rgba(0,255,102,0.45)] transition cursor-pointer disabled:cursor-not-allowed">
+                ⭕ 正解 (+10pt)
+              </button>
+              <button id="btn-judge-wrong" onclick="judgeAnswer(false)" disabled
+                class="py-3.5 px-4 rounded-xl font-black text-sm text-white bg-rose-600 hover:bg-rose-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:shadow-none shadow-[0_0_18px_rgba(244,63,94,0.45)] transition cursor-pointer disabled:cursor-not-allowed">
+                ❌ 不正解 (-5pt・ロック)
+              </button>
+              <button id="btn-judge-resume" onclick="cancelBuzzAndResume()" disabled
+                class="py-3.5 px-4 rounded-xl font-bold text-sm text-cyan-200 bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 disabled:opacity-40 transition cursor-pointer disabled:cursor-not-allowed">
+                ↩ 取り消し・再開
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 右サイドバー（QRコード ＆ リアルタイムスコアボード：4列） -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+
+          <!-- QRコード接続カード -->
+          <div class="neon-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-cyber text-xs font-bold neon-text-cyan tracking-wider">JOIN VIA QR</span>
+              <span class="font-cyber text-xs font-bold bg-slate-900 border border-cyan-500/40 px-2.5 py-1 rounded-lg text-white">
+                ROOM: <strong id="host-room-code" class="neon-text-yellow text-sm tracking-widest">----</strong>
+              </span>
+            </div>
+
+            <div class="flex flex-col items-center bg-[#04050d] rounded-xl p-4 border border-cyan-500/20">
+              <div onclick="openQrModal()" title="クリックして拡大表示"
+                class="bg-white p-2.5 rounded-xl shadow-[0_0_22px_rgba(0,243,255,0.28)] cursor-pointer hover:scale-105 transition">
+                <div id="host-qrcode"></div>
+              </div>
+              <p class="text-xs text-slate-300 font-bold mt-3 text-center">
+                スマホで読み取って即参加！
+              </p>
+              <div class="mt-3 w-full grid grid-cols-2 gap-2">
+                <button onclick="openQrModal()"
+                  class="py-2 px-3 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/50 text-xs font-bold transition cursor-pointer">
+                  🔍 QR拡大表示
+                </button>
+                <button onclick="copyRoomUrl()"
+                  class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold transition cursor-pointer">
+                  📋 URLコピー
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 参加プレイヤー＆リアルタイムスコアランキング -->
+          <div class="neon-card rounded-2xl p-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-cyan-500/20">
+              <h3 class="font-cyber text-xs font-black neon-text-yellow tracking-wider flex items-center gap-2">
+                🏆 SCOREBOARD
+                <span id="host-player-count" class="bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 px-2 py-0.5 rounded-full text-[11px]">0</span>
+              </h3>
+              <button onclick="resetAllScores()" class="text-[11px] text-slate-400 hover:text-rose-400 font-bold cursor-pointer">
+                全スコア0に戻す
+              </button>
+            </div>
+
+            <div id="host-scoreboard-list" class="space-y-2 flex-1 overflow-y-auto max-h-[390px] pr-1">
+              <p class="text-xs text-slate-500 text-center py-6">QRコードから参加者を待っています…</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- #######################################################
+         2. 子機（スマホ・プレイヤー）画面
+         ####################################################### -->
+    <section id="player-view" class="hidden max-w-md mx-auto">
+
+      <!-- 参加登録パネル -->
+      <div id="player-join-panel" class="neon-card rounded-3xl p-6 space-y-5">
+        <div class="text-center">
+          <div class="font-cyber text-xs font-bold neon-text-cyan tracking-widest mb-1">PLAYER ENTRY</div>
+          <h2 class="text-2xl font-black text-white">早押しクイズに参加</h2>
+          <p class="text-xs text-slate-400 mt-1">名前とアイコンを選んでスタジオに入場しよう</p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-cyan-300 mb-1.5">ルームID</label>
+            <input id="player-room-input" type="text" maxlength="8" placeholder="例: 4829"
+              class="w-full font-cyber font-black text-xl tracking-widest text-center bg-[#04050d] border border-cyan-500/50 rounded-xl py-3 text-yellow-300 focus:outline-none focus:border-cyan-300" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-cyan-300 mb-1.5">ニックネーム</label>
+            <input id="player-name-input" type="text" maxlength="12" placeholder="例: クイズ王"
+              class="w-full font-bold text-base bg-[#04050d] border border-cyan-500/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-300" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-cyan-300 mb-1.5">アイコン選択</label>
+            <div id="player-icon-picker" class="grid grid-cols-6 gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-cyan-300 mb-1.5">ネオンカラー</label>
+            <div id="player-color-picker" class="grid grid-cols-5 gap-2"></div>
+          </div>
+        </div>
+
+        <button onclick="joinAsPlayer()"
+          class="w-full py-4 rounded-2xl font-black text-base text-[#050510] bg-gradient-to-r from-[#00f3ff] via-[#00ff66] to-[#ffe600] shadow-[0_0_25px_rgba(0,243,255,0.45)] hover:brightness-110 transition cursor-pointer">
+          ⚡ スタジオに参加する
+        </button>
+      </div>
+
+      <!-- プレイ画面（スマホ縦画面最適化） -->
+      <div id="player-play-panel" class="hidden neon-card rounded-3xl p-5 flex flex-col justify-between min-h-[590px]">
+        <!-- 上部ステータス（自分のスコア・順位・現在の問題番号） -->
+        <div class="flex items-center justify-between bg-[#04050d]/95 border border-slate-800 rounded-2xl px-4 py-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="player-my-icon" class="text-2xl shrink-0">⚡</span>
+            <div class="min-w-0">
+              <div id="player-my-name-display" class="font-black text-sm text-white truncate">---</div>
+              <div class="font-cyber text-[10px] text-cyan-400">
+                Q.<span id="player-q-num">1</span> <span class="text-slate-500">| ROOM <span id="player-connected-room">----</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="text-right shrink-0 ml-2">
+            <div class="font-cyber text-lg font-black neon-text-yellow leading-none">
+              <span id="player-my-score">0</span> <span class="text-[10px] text-slate-400">PT</span>
+            </div>
+            <div id="player-my-rank" class="text-[11px] font-bold text-cyan-300 mt-0.5">現在 - 位</div>
+          </div>
+        </div>
+
+        <!-- 状態バナー ＆ 巨大ネオン早押しボタン -->
+        <div class="flex-1 flex flex-col items-center justify-center py-4">
+          <div id="player-status-banner"
+            class="w-full text-center py-3 px-4 rounded-2xl font-black text-sm mb-7 bg-slate-900 text-cyan-300 border border-cyan-500/40 transition-all">
+            次の問題を待っています…
+          </div>
+
+          <button id="player-buzz-btn" onclick="pressPlayerBuzzer()"
+            class="neon-buzzer-btn w-60 h-60 sm:w-64 sm:h-64 rounded-full flex flex-col items-center justify-center cursor-pointer">
+            <span id="player-buzz-label" class="font-cyber font-black text-4xl tracking-widest">PUSH!</span>
+            <span id="player-buzz-sub" class="text-xs font-bold opacity-90 mt-1.5 tracking-wider">早押しボタン</span>
+          </button>
+        </div>
+
+        <!-- 下部アクション -->
+        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
+          <span>SPACEキーでも早押し可能</span>
+          <button onclick="leavePlayerRoom()" class="text-slate-400 hover:text-rose-400 font-bold cursor-pointer">
+            退出・名前変更
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       QRコード拡大モーダル（会場の後ろからでも読み取れるサイズ）
+       ========================================================= -->
+  <div id="qr-modal" onclick="closeQrModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="neon-card rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border-cyan-400/60 shadow-[0_0_50px_rgba(0,243,255,0.3)]">
+      <div class="font-cyber text-sm font-black neon-text-cyan tracking-widest mb-1">SCAN TO JOIN</div>
+      <div class="font-cyber text-3xl font-black neon-text-yellow mb-5">ROOM: <span id="qr-modal-room">----</span></div>
+      <div class="bg-white p-4 rounded-2xl inline-block shadow-[0_0_30px_rgba(0,243,255,0.4)]">
+        <div id="qr-modal-code"></div>
+      </div>
+      <p class="text-sm text-slate-300 font-bold mt-5">スマホのカメラで読み取って参加してください！</p>
+      <button onclick="closeQrModal()" class="mt-6 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm cursor-pointer">
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       📝 問題編集モーダル（localStorage自動保存）
+       ========================================================= -->
+  <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="neon-card rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border-pink-500/50 shadow-[0_0_40px_rgba(255,0,127,0.22)]">
+      <!-- ヘッダー -->
+      <div class="px-5 py-4 bg-[#070818] border-b border-pink-500/30 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">📝</span>
+          <div>
+            <h2 class="font-black text-base sm:text-lg text-white">問題エディタ（ブラウザ自動保存）</h2>
+            <p class="text-[11px] text-slate-400">追加・編集・並び替え・一括登録・JSON入出力ができます</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportQuestionsJSON()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 text-xs font-bold cursor-pointer">
+            ⬇ JSON出力
+          </button>
+          <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-yellow-300 border border-yellow-400/40 text-xs font-bold cursor-pointer">
+            ⬆ JSON読込
+            <input type="file" accept=".json" onchange="importQuestionsJSON(event)" class="hidden" />
+          </label>
+          <button onclick="closeEditorModal()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/50 text-xs font-black cursor-pointer">
+            ✕ 閉じる
+          </button>
+        </div>
+      </div>
+
+      <!-- タブ切替 -->
+      <div class="px-5 pt-3 bg-[#070818] flex items-center gap-2 border-b border-slate-800">
+        <button id="ed-tab-list" onclick="switchEditorTab('list')"
+          class="px-4 py-2 text-xs font-black border-b-2 border-cyan-400 text-cyan-300 cursor-pointer">
+          📋 問題一覧・編集 (<span id="editor-q-count">0</span>問)
+        </button>
+        <button id="ed-tab-bulk" onclick="switchEditorTab('bulk')"
+          class="px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white cursor-pointer">
+          ⚡ 一括コピペ登録
+        </button>
+      </div>
+
+      <!-- タブ1：一覧 ＆ 編集 -->
+      <div id="ed-panel-list" class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 flex flex-col gap-3">
+          <div class="flex gap-2">
+            <input id="editor-search-input" type="text" oninput="renderEditorList()" placeholder="🔍 問題文・ジャンルで検索..."
+              class="flex-1 bg-[#04050d] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400" />
+            <button onclick="resetEditorForm()"
+              class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-400/50 text-xs font-black cursor-pointer shrink-0">
+              ＋ 新規問題
+            </button>
+          </div>
+          <div id="editor-question-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-[#04050d] border border-slate-800 rounded-2xl p-4 space-y-3 h-fit">
+          <div class="flex items-center justify-between">
+            <h3 id="editor-form-title" class="font-black text-sm neon-text-cyan">新規問題を追加</h3>
+            <input type="hidden" id="ed-id" value="" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">ジャンル</label>
+            <input id="ed-genre" type="text" placeholder="例: 歴史、科学、地理、雑学"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">問題文（必須）</label>
+            <textarea id="ed-text" rows="3" placeholder="例: 日本で一番高い山は富士山ですが、2番目に高い山はどこでしょう？"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">正解（必須）</label>
+            <input id="ed-answer" type="text" placeholder="例: 北岳"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-emerald-300 focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div class="pt-2 flex gap-2">
+            <button onclick="saveEditorQuestion()"
+              class="flex-1 py-2.5 rounded-xl bg-[#00f3ff] hover:bg-cyan-300 text-[#050510] font-black text-sm cursor-pointer transition">
+              💾 保存する
+            </button>
+            <button onclick="resetEditorForm()"
+              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
+              クリア
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- タブ2：一括コピペ登録 -->
+      <div id="ed-panel-bulk" class="hidden flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="bg-cyan-500/10 border border-cyan-500/30 rounded-xl p-3.5 text-xs text-cyan-200 leading-relaxed">
+          <strong>書式：</strong>1行につき1問、<code class="bg-slate-900 px-1.5 py-0.5 rounded text-yellow-300">問題文 | 正解 | ジャンル</code> の形式で入力してください（ジャンルは省略可）。
+        </div>
+        <textarea id="ed-bulk-textarea" rows="10"
+          placeholder="日本で一番面積が小さい都道府県はどこでしょう？ | 香川県 | 地理&#10;元素記号「O」で表される気体は何でしょう？ | 酸素 | 科学"
+          class="w-full bg-[#04050d] border border-slate-700 rounded-xl p-4 text-sm text-white font-mono focus:outline-none focus:border-cyan-400"></textarea>
+        <div class="flex justify-end gap-3">
+          <button onclick="importBulkText(false)"
+            class="px-5 py-2.5 rounded-xl bg-[#00ff66] hover:bg-emerald-300 text-[#050510] font-black text-sm cursor-pointer">
+            ＋ 現在のリストに追加
+          </button>
+          <button onclick="importBulkText(true)"
+            class="px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-black text-sm cursor-pointer">
+            🔄 すべて入れ替える
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       アプリケーションロジック（Firebase Realtime Database）
+       ========================================================= -->
+  <script>
+    // =========================================================
+    // 1. Firebase 初期化（ユーザー提供の firebaseConfig を直接組込）
+    // =========================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBLF7ZQYaJuqeGIJiXFlVQF6Hu4nB3xX20",
+      authDomain: "neon-quiz-6a5cf.firebaseapp.com",
+      databaseURL: "https://neon-quiz-6a5cf-default-rtdb.firebaseio.com",
+      projectId: "neon-quiz-6a5cf",
+      storageBucket: "neon-quiz-6a5cf.firebasestorage.app",
+      messagingSenderId: "567847743962",
+      appId: "1:567847743962:web:801a8ba8754a9a628e10e3",
+      measurementId: "G-P4MBVVMKGT"
+    };
+
+    let db = null;
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.database();
+      // 接続状態のリアルタイム監視
+      db.ref('.info/connected').on('value', (snap) => {
+        const badge = document.getElementById('fb-status-badge');
+        if (snap.val() === true) {
+          badge.textContent = '🟢 LIVE: Firebase接続済';
+          badge.className = 'text-[10px] font-bold text-[#00ff66] tracking-wide';
+        } else {
+          badge.textContent = '🔴 オフライン / 再接続中...';
+          badge.className = 'text-[10px] font-bold text-rose-400 tracking-wide';
+        }
+      });
+    } catch (e) {
+      console.error('Firebase init error:', e);
+    }
+
+    // =========================================================
+    // 2. プリセット問題（早押しらしい確定ポイントのある8問）
+    // =========================================================
+    const STORAGE_KEY_QUESTIONS = 'neon_buzzer_quiz_questions_v1';
+    const DEFAULT_QUESTIONS = [
+      { id: 'q1', genre: '地理', text: '日本で一番高い山は富士山ですが、日本で2番目に高い山はどこでしょう？', answer: '北岳（きただけ）' },
+      { id: 'q2', genre: '科学', text: '元素記号「Au」で表される、オリンピックの1位メダルにも使われる金属は何でしょう？', answer: '金（ゴールド）' },
+      { id: 'q3', genre: '雑学', text: '1年12ヶ月のうち、日本の国民の祝日が1日もない月は「6月」と何月でしょう？', answer: '12月' },
+      { id: 'q4', genre: '歴史', text: '「鳴かぬなら 殺してしまえ ホトトギス」と詠まれた戦国武将は誰でしょう？', answer: '織田信長' },
+      { id: 'q5', genre: '宇宙', text: '太陽系の惑星の中で、最も大きくて衛星の数も多いガス惑星は何でしょう？', answer: '木星' },
+      { id: 'q6', genre: 'IT・雑学', text: 'パソコンで「コピー」はCtrl+Cですが、「元に戻す（アンドゥ）」はCtrlとどのキーでしょう？', answer: 'Z（Ctrl + Z）' },
+      { id: 'q7', genre: '文化', text: 'スタジオジブリの映画『千と千尋の神隠し』で、千尋が湯婆婆に付けられた新しい名前は何でしょう？', answer: '千（せん）' },
+      { id: 'q8', genre: 'スポーツ', text: 'サッカーの試合で、同じ選手が1試合に3得点以上を決めることを何というでしょう？', answer: 'ハットトリック' }
+    ];
+
+    function loadLocalQuestions() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
+
+    function saveLocalQuestions(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    const NEON_COLORS = ['#00f3ff', '#ff007f', '#ffe600', '#00ff66', '#ff6b00'];
+    const PLAYER_ICONS = ['⚡', '🔥', '🚀', '👑', '🦊', '🐱', '🤖', '💎', '🌟', '🎯', '🐉', '🎸'];
+
+    // =========================================================
+    // 3. アプリ状態管理
+    // =========================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoom = urlParams.get('room');
+
+    const state = {
+      mode: paramRoom ? 'player' : 'host',
+      roomId: paramRoom || String(Math.floor(1000 + Math.random() * 9000)),
+      myPlayerId: 'p_' + Math.random().toString(36).substring(2, 10),
+      myName: '',
+      myColor: NEON_COLORS[0],
+      myIcon: PLAYER_ICONS[0],
+      joinedRoom: false,
+      soundEnabled: true,
+      typeSoundEnabled: true,
+      hostAnswerPeek: true,
+      simDrawerOpen: false,
+      questions: loadLocalQuestions(),
+      // Firebaseから同期されるルーム状態
+      room: {
+        status: 'waiting', // waiting | reading | paused | buzzed | revealed
+        currentQuestionIndex: 0,
+        revealedChars: 0,
+        slashIndex: null,
+        speedMs: 85,
+        readingStartedAt: null,
+        baseChars: 0,
+        showAnswerPublic: false,
+        players: {},
+        buzzes: {}
+      }
+    };
+
+    let roomRef = null;
+    let typewriterTimer = null;
+    let lastBuzzCount = 0;
+    let lastTickedChar = 0;
+
+    // =========================================================
+    // 4. Web Audio API 効果音エンジン
+    // =========================================================
+    const SoundFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      tone(freq, type, dur, offset = 0, vol = 0.22) {
+        if (!state.soundEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime + offset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur);
+      },
+      startQuestion() {
+        // 「デデン！」
+        this.tone(196.0, 'sawtooth', 0.14, 0, 0.22);
+        this.tone(293.66, 'sawtooth', 0.36, 0.12, 0.26);
+        this.tone(587.33, 'triangle', 0.36, 0.12, 0.2);
+      },
+      typeTick() {
+        if (!state.typeSoundEnabled) return;
+        this.tone(1450, 'sine', 0.022, 0, 0.04);
+      },
+      buzz() {
+        // 「ピコーン！」
+        this.tone(1046.5, 'sine', 0.1, 0, 0.3);
+        this.tone(1567.98, 'triangle', 0.45, 0.07, 0.35);
+      },
+      correct() {
+        // 「ピンポンパンポーン♪」
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 'sine', 0.35, i * 0.12, 0.28));
+      },
+      wrong() {
+        // 「ブブー！」
+        this.tone(146.83, 'sawtooth', 0.2, 0, 0.25);
+        this.tone(130.81, 'sawtooth', 0.42, 0.22, 0.28);
+      }
+    };
+
+    // =========================================================
+    // 5. ユーティリティ（トースト・フラッシュ・エスケープ）
+    // =========================================================
+    function showToast(msg, type = 'cyan') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        cyan: 'bg-[#081224] text-cyan-200 border-cyan-400/70 shadow-[0_0_15px_rgba(0,243,255,0.3)]',
+        pink: 'bg-[#240818] text-pink-200 border-pink-400/70 shadow-[0_0_15px_rgba(255,0,127,0.3)]',
+        green: 'bg-[#062014] text-emerald-200 border-emerald-400/70 shadow-[0_0_15px_rgba(0,255,102,0.3)]',
+        yellow: 'bg-[#241e06] text-yellow-200 border-yellow-400/70 shadow-[0_0_15px_rgba(255,230,0,0.3)]'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold ${styles[type] || styles.cyan} transition-all duration-200`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    function triggerScreenFlash() {
+      const overlay = document.getElementById('screen-flash-overlay');
+      overlay.classList.remove('flash-active');
+      void overlay.offsetWidth;
+      overlay.classList.add('flash-active');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getCurrentQuestion() {
+      const list = state.questions || DEFAULT_QUESTIONS;
+      const idx = Math.min(Math.max(0, state.room.currentQuestionIndex || 0), list.length - 1);
+      return list[idx];
+    }
+
+    function getSortedBuzzes() {
+      return Object.values(state.room.buzzes || {}).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    }
+
+    // =========================================================
+    // 6. Firebase Realtime Database 同期ロジック
+    // =========================================================
+    function subscribeRoom(roomId) {
+      if (roomRef) roomRef.off();
+      state.roomId = roomId;
+      document.getElementById('header-room-id').textContent = roomId;
+      document.getElementById('host-room-code').textContent = roomId;
+
+      if (!db) return;
+      roomRef = db.ref('neon_quiz_rooms/' + roomId);
+
+      // 親機起動時にルーム初期状態がなければ作成
+      if (state.mode === 'host') {
+        roomRef.child('status').once('value', (snap) => {
+          if (!snap.exists()) {
+            roomRef.update({
+              status: 'waiting',
+              currentQuestionIndex: 0,
+              revealedChars: 0,
+              speedMs: 85,
+              baseChars: 0,
+              showAnswerPublic: false
+            });
+          }
+        });
+      }
+
+      roomRef.on('value', (snap) => {
+        const data = snap.val() || {};
+        state.room = {
+          status: data.status || 'waiting',
+          currentQuestionIndex: data.currentQuestionIndex || 0,
+          revealedChars: data.revealedChars || 0,
+          slashIndex: data.slashIndex !== undefined ? data.slashIndex : null,
+          speedMs: data.speedMs || 85,
+          readingStartedAt: data.readingStartedAt || null,
+          baseChars: data.baseChars || 0,
+          showAnswerPublic: !!data.showAnswerPublic,
+          players: data.players || {},
+          buzzes: data.buzzes || {}
+        };
+
+        const buzzes = getSortedBuzzes();
+
+        // 誰かが最初に早押しした瞬間を検知
+        if (buzzes.length > 0 && lastBuzzCount === 0) {
+          SoundFX.buzz();
+          triggerScreenFlash();
+
+          // 親機側：文字送りを即座に停止し、スラッシュ位置を刻む
+          if (state.mode === 'host' && state.room.status === 'reading') {
+            const chars = computeRevealedChars();
+            stopTypewriter();
+            roomRef.update({
+              status: 'buzzed',
+              revealedChars: chars,
+              slashIndex: chars,
+              readingStartedAt: null
+            });
+          }
+        }
+        lastBuzzCount = buzzes.length;
+
+        if (state.room.status === 'reading') {
+          startTypewriter();
+        } else {
+          stopTypewriter();
+        }
+
+        renderAll();
+      });
+    }
+
+    // =========================================================
+    // 7. 徐々に文字が出る問題文エンジン（タイプライター）
+    // =========================================================
+    function computeRevealedChars() {
+      const q = getCurrentQuestion();
+      if (!q) return 0;
+      if (state.room.status === 'reading' && state.room.readingStartedAt) {
+        const elapsed = Math.max(0, Date.now() - state.room.readingStartedAt);
+        const added = Math.floor(elapsed / (state.room.speedMs || 85));
+        return Math.min(q.text.length, (state.room.baseChars || 0) + added);
+      }
+      return state.room.revealedChars || 0;
+    }
+
+    function startTypewriter() {
+      if (typewriterTimer) return;
+      typewriterTimer = setInterval(() => {
+        const q = getCurrentQuestion();
+        if (!q || state.room.status !== 'reading') {
+          stopTypewriter();
+          return;
+        }
+        const chars = computeRevealedChars();
+        if (chars > lastTickedChar) {
+          if (state.mode === 'host') SoundFX.typeTick();
+          lastTickedChar = chars;
+          renderQuestionTextOnly(chars);
+        }
+        if (chars >= q.text.length) {
+          stopTypewriter();
+          if (state.mode === 'host' && roomRef) {
+            roomRef.update({
+              status: 'paused',
+              revealedChars: q.text.length,
+              readingStartedAt: null
+            });
+          }
+        }
+      }, 25);
+    }
+
+    function stopTypewriter() {
+      if (typewriterTimer) {
+        clearInterval(typewriterTimer);
+        typewriterTimer = null;
+      }
+    }
+
+    function formatQuestionHtml(text, revealedChars, slashIndex, isFull) {
+      if (!text) return '';
+      if (isFull) {
+        if (slashIndex !== null && slashIndex > 0 && slashIndex < text.length) {
+          return `<span>${escapeHtml(text.slice(0, slashIndex))}</span><span class="quiz-slash">／</span><span class="text-slate-300">${escapeHtml(text.slice(slashIndex))}</span>`;
+        }
+        return escapeHtml(text);
+      }
+      const shown = text.slice(0, revealedChars);
+      if (slashIndex !== null && slashIndex <= shown.length) {
+        return `<span>${escapeHtml(shown.slice(0, slashIndex))}</span><span class="quiz-slash">／</span><span>${escapeHtml(shown.slice(slashIndex))}</span>`;
+      }
+      return `<span>${escapeHtml(shown)}</span><span class="inline-block w-2.5 h-6 bg-[#00f3ff] ml-1 align-middle animate-pulse"></span>`;
+    }
+
+    function renderQuestionTextOnly(chars) {
+      const q = getCurrentQuestion();
+      if (!q) return;
+      const isFull = state.room.status === 'revealed';
+      const el = document.getElementById('host-question-display');
+      if (el) el.innerHTML = formatQuestionHtml(q.text, chars, state.room.slashIndex, isFull);
+
+      const prog = document.getElementById('host-question-progress');
+      if (prog) prog.style.width = `${Math.min(100, (chars / Math.max(1, q.text.length)) * 100)}%`;
+    }
+
+    // =========================================================
+    // 8. 親機（ホスト）進行 ＆ ジャッジ操作
+    // =========================================================
+    function startQuestion() {
+      const q = getCurrentQuestion();
+      if (!q || !roomRef) return;
+      SoundFX.startQuestion();
+      lastTickedChar = 0;
+
+      const updates = {
+        status: 'reading',
+        revealedChars: 0,
+        baseChars: 0,
+        slashIndex: null,
+        readingStartedAt: Date.now(),
+        showAnswerPublic: false,
+        buzzes: null
+      };
+      // 全員の誤答ロック解除
+      Object.keys(state.room.players || {}).forEach(pid => {
+        updates[`players/${pid}/lockedOut`] = false;
+      });
+      roomRef.update(updates);
+    }
+
+    function togglePauseQuestion() {
+      if (!roomRef) return;
+      const st = state.room.status;
+      if (st === 'reading') {
+        const chars = computeRevealedChars();
+        roomRef.update({ status: 'paused', revealedChars: chars, readingStartedAt: null });
+      } else if (st === 'paused' || st === 'buzzed') {
+        const q = getCurrentQuestion();
+        const chars = state.room.revealedChars || 0;
+        if (chars >= q.text.length) return;
+        lastTickedChar = chars;
+        roomRef.update({ status: 'reading', baseChars: chars, readingStartedAt: Date.now() });
+      }
+    }
+
+    function revealFullQuestion() {
+      const q = getCurrentQuestion();
+      if (!q || !roomRef) return;
+      roomRef.update({ status: 'revealed', revealedChars: q.text.length, readingStartedAt: null });
+    }
+
+    function showAnswerOnly() {
+      const q = getCurrentQuestion();
+      if (!q || !roomRef) return;
+      roomRef.update({
+        status: 'revealed',
+        revealedChars: q.text.length,
+        readingStartedAt: null,
+        showAnswerPublic: true
+      });
+      showToast(`💡 正解：${q.answer}`, 'green');
+    }
+
+    function nextQuestion() {
+      if (!roomRef) return;
+      const total = state.questions.length;
+      const nextIdx = ((state.room.currentQuestionIndex || 0) + 1) % total;
+      const updates = {
+        currentQuestionIndex: nextIdx,
+        status: 'waiting',
+        revealedChars: 0,
+        baseChars: 0,
+        slashIndex: null,
+        readingStartedAt: null,
+        showAnswerPublic: false,
+        buzzes: null
+      };
+      Object.keys(state.room.players || {}).forEach(pid => {
+        updates[`players/${pid}/lockedOut`] = false;
+      });
+      roomRef.update(updates);
+    }
+
+    function resetCurrentQuestion() {
+      if (!roomRef) return;
+      const updates = {
+        status: 'waiting',
+        revealedChars: 0,
+        baseChars: 0,
+        slashIndex: null,
+        readingStartedAt: null,
+        showAnswerPublic: false,
+        buzzes: null
+      };
+      Object.keys(state.room.players || {}).forEach(pid => {
+        updates[`players/${pid}/lockedOut`] = false;
+      });
+      roomRef.update(updates);
+      showToast('現在の問題をリセットしました', 'cyan');
+    }
+
+    function setReadSpeed(ms) {
+      if (!roomRef) return;
+      const isReading = state.room.status === 'reading';
+      const chars = computeRevealedChars();
+      roomRef.update({
+        speedMs: ms,
+        ...(isReading ? { baseChars: chars, readingStartedAt: Date.now() } : {})
+      });
+    }
+
+    function judgeAnswer(isCorrect) {
+      const buzzes = getSortedBuzzes();
+      if (buzzes.length === 0 || !roomRef) return;
+      const top = buzzes[0];
+      const player = state.room.players[top.playerId];
+      const q = getCurrentQuestion();
+
+      if (isCorrect) {
+        SoundFX.correct();
+        const newScore = (player ? player.score : 0) + 10;
+        roomRef.update({
+          [`players/${top.playerId}/score`]: newScore,
+          status: 'revealed',
+          revealedChars: q ? q.text.length : 0,
+          readingStartedAt: null,
+          showAnswerPublic: true,
+          buzzes: null
+        });
+        showToast(`⭕ ${top.name} さん正解！ +10pt！`, 'green');
+      } else {
+        SoundFX.wrong();
+        const newScore = (player ? player.score : 0) - 5;
+        roomRef.update({
+          [`players/${top.playerId}/score`]: newScore,
+          [`players/${top.playerId}/lockedOut`]: true,
+          [`buzzes/${top.playerId}`]: null
+        });
+        showToast(`❌ ${top.name} さん不正解（-5pt・誤答ロック）`, 'pink');
+      }
+    }
+
+    function cancelBuzzAndResume() {
+      const buzzes = getSortedBuzzes();
+      if (buzzes.length === 0 || !roomRef) return;
+      const q = getCurrentQuestion();
+      const chars = state.room.revealedChars || 0;
+      const canResume = q && chars < q.text.length;
+      lastTickedChar = chars;
+      roomRef.update({
+        buzzes: null,
+        slashIndex: null,
+        status: canResume ? 'reading' : 'paused',
+        baseChars: chars,
+        readingStartedAt: canResume ? Date.now() : null
+      });
+      showToast('判定を取り消し、問題続行します', 'cyan');
+    }
+
+    // プレイヤーの手動スコア調整・削除・全リセット
+    function adjustPlayerScore(pid, delta) {
+      if (!roomRef) return;
+      const p = state.room.players[pid];
+      if (!p) return;
+      roomRef.child(`players/${pid}/score`).set((p.score || 0) + delta);
+    }
+
+    function removePlayer(pid) {
+      if (!roomRef) return;
+      roomRef.child(`players/${pid}`).remove();
+      roomRef.child(`buzzes/${pid}`).remove();
+      showToast('プレイヤーを削除しました', 'pink');
+    }
+
+    function resetAllScores() {
+      if (!roomRef) return;
+      const updates = { buzzes: null };
+      Object.keys(state.room.players || {}).forEach(pid => {
+        updates[`players/${pid}/score`] = 0;
+        updates[`players/${pid}/lockedOut`] = false;
+      });
+      roomRef.update(updates);
+      showToast('全員のスコアを0にリセットしました', 'yellow');
+    }
+
+    // 🧪 デモ子機からの早押し（Firebase経由）
+    function triggerSimBuzz(simId, name, color, icon) {
+      if (!roomRef) return;
+      const existing = state.room.players[simId];
+      if (existing && existing.lockedOut) {
+        showToast(`${name} は誤答ロック中です`, 'pink');
+        return;
+      }
+      if (state.room.buzzes[simId]) return;
+
+      if (!existing) {
+        roomRef.child(`players/${simId}`).set({
+          id: simId,
+          name,
+          color,
+          icon,
+          score: 0,
+          lockedOut: false
+        });
+      }
+      roomRef.child(`buzzes/${simId}`).set({
+        playerId: simId,
+        name,
+        color,
+        icon,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      });
+    }
+
+    // =========================================================
+    // 9. 子機（スマホ・プレイヤー）操作
+    // =========================================================
+    function joinAsPlayer() {
+      const roomVal = document.getElementById('player-room-input').value.trim();
+      const nameVal = document.getElementById('player-name-input').value.trim() || 'チャレンジャー';
+      if (!roomVal) {
+        showToast('ルームIDを入力してください', 'yellow');
+        return;
+      }
+      state.myName = nameVal;
+      state.joinedRoom = true;
+      subscribeRoom(roomVal);
+
+      if (roomRef) {
+        roomRef.child(`players/${state.myPlayerId}`).set({
+          id: state.myPlayerId,
+          name: state.myName,
+          color: state.myColor,
+          icon: state.myIcon,
+          score: 0,
+          lockedOut: false
+        });
+      }
+
+      document.getElementById('player-join-panel').classList.add('hidden');
+      document.getElementById('player-play-panel').classList.remove('hidden');
+      showToast(`ルーム ${roomVal} に参加しました！`, 'cyan');
+      renderPlayerUI();
+    }
+
+    function pressPlayerBuzzer() {
+      const btn = document.getElementById('player-buzz-btn');
+      if (btn.disabled || !roomRef) return;
+      const me = state.room.players[state.myPlayerId];
+      if (me && me.lockedOut) return;
+      if (state.room.buzzes[state.myPlayerId]) return;
+
+      SoundFX.buzz();
+      if (navigator.vibrate) navigator.vibrate(45);
+
+      roomRef.child(`buzzes/${state.myPlayerId}`).set({
+        playerId: state.myPlayerId,
+        name: state.myName,
+        color: state.myColor,
+        icon: state.myIcon,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+      });
+    }
+
+    function leavePlayerRoom() {
+      state.joinedRoom = false;
+      document.getElementById('player-play-panel').classList.add('hidden');
+      document.getElementById('player-join-panel').classList.remove('hidden');
+    }
+
+    // =========================================================
+    // 10. UIレンダリング（親機・子機）
+    // =========================================================
+    function renderAll() {
+      if (state.mode === 'host') renderHostUI();
+      else renderPlayerUI();
+    }
+
+    function renderHostUI() {
+      const q = getCurrentQuestion();
+      const r = state.room;
+      const buzzes = getSortedBuzzes();
+
+      document.getElementById('host-q-num').textContent = (r.currentQuestionIndex || 0) + 1;
+      document.getElementById('host-q-total').textContent = state.questions.length;
+      document.getElementById('host-q-genre').textContent = q ? (q.genre || '一般') : '-';
+
+      // 状態バッジ
+      const badge = document.getElementById('host-phase-badge');
+      const phaseMap = {
+        waiting: ['STANDBY', 'bg-slate-800 text-slate-300 border-slate-600'],
+        reading: ['ON AIR / 受付中', 'bg-cyan-500/20 text-cyan-300 border-cyan-400 animate-pulse'],
+        paused: ['PAUSED', 'bg-yellow-500/20 text-yellow-300 border-yellow-400'],
+        buzzed: ['BUZZED! 解答中', 'bg-pink-500/25 text-pink-300 border-pink-400 animate-pulse'],
+        revealed: ['REVEALED', 'bg-emerald-500/20 text-emerald-300 border-emerald-400']
+      };
+      const [label, cls] = phaseMap[r.status] || phaseMap.waiting;
+      badge.textContent = label;
+      badge.className = `font-cyber text-xs font-bold px-3 py-1 rounded-full border ${cls}`;
+
+      document.getElementById('btn-pause-q').textContent = r.status === 'reading' ? '⏸ 一時停止' : '▶ 再開';
+
+      if (r.status === 'waiting') {
+        document.getElementById('host-question-display').innerHTML =
+          '<span class="text-slate-500 text-lg font-medium">「▶ 問題スタート」を押すと、1文字ずつ問題文が表示されます…</span>';
+        document.getElementById('host-question-progress').style.width = '0%';
+      } else {
+        renderQuestionTextOnly(computeRevealedChars());
+      }
+
+      // 正解表示
+      document.getElementById('host-answer-text').textContent = q ? q.answer : '---';
+      const showAns = state.hostAnswerPeek || r.showAnswerPublic;
+      document.getElementById('host-answer-box').className = showAns ? 'mt-1' : 'mt-1 blur-sm select-none opacity-35';
+
+      // 速度ボタンハイライト
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const active = Number(btn.dataset.speed) === (r.speedMs || 85);
+        btn.className = active
+          ? 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/50 cursor-pointer'
+          : 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer';
+      });
+
+      // 1位カットインステージ ＆ ランキング
+      const stage = document.getElementById('host-winner-stage');
+      const queueEl = document.getElementById('host-buzz-queue');
+      const btnCorrect = document.getElementById('btn-judge-correct');
+      const btnWrong = document.getElementById('btn-judge-wrong');
+      const btnResume = document.getElementById('btn-judge-resume');
+
+      if (buzzes.length > 0) {
+        const first = buzzes[0];
+        stage.className = 'rounded-xl border-2 border-[#ffe600] bg-gradient-to-r from-[#261c00] via-[#24061a] to-[#001d26] p-6 text-center min-h-[125px] flex flex-col items-center justify-center shadow-[0_0_32px_rgba(255,230,0,0.3)] animate-cutin';
+        stage.innerHTML = `
+          <div class="font-cyber text-xs font-black bg-[#ffe600] text-[#050510] px-3 py-0.5 rounded-full mb-2 tracking-widest">
+            👑 1ST ANSWER RIGHT
+          </div>
+          <div class="text-3xl sm:text-5xl font-black tracking-tight flex items-center gap-3" style="color:${first.color || '#00f3ff'}; text-shadow: 0 0 18px ${first.color || '#00f3ff'};">
+            <span>${first.icon || '⚡'}</span>
+            <span>${escapeHtml(first.name)}</span>
+          </div>
+          <div class="font-cyber text-xs text-yellow-300 mt-2">FASTEST (+0.00s)</div>
+        `;
+        btnCorrect.disabled = false;
+        btnWrong.disabled = false;
+        btnResume.disabled = false;
+
+        queueEl.innerHTML = buzzes.slice(1).map((b, i) => {
+          const diff = Math.max(0, (b.timestamp - first.timestamp) / 1000).toFixed(2);
+          return `
+            <div class="flex items-center justify-between bg-[#060816] border border-slate-800 px-3.5 py-2 rounded-xl text-xs">
+              <div class="flex items-center gap-2 font-bold">
+                <span class="font-cyber text-slate-400">${i + 2}ND</span>
+                <span>${b.icon || '⚡'}</span>
+                <span class="text-slate-200">${escapeHtml(b.name)}</span>
+              </div>
+              <span class="font-cyber text-pink-400 font-bold">+${diff}s</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        stage.className = 'rounded-xl border border-dashed border-pink-500/35 bg-[#050510]/75 p-6 text-center min-h-[125px] flex flex-col items-center justify-center';
+        stage.innerHTML = `
+          <p class="text-slate-400 font-bold text-sm sm:text-base">早押し待機中…</p>
+          <p class="text-xs text-slate-500 mt-1">誰かが押すと文字送りが「／」で停止し、1位回答者がここにカットイン表示されます</p>
+        `;
+        queueEl.innerHTML = '';
+        btnCorrect.disabled = true;
+        btnWrong.disabled = true;
+        btnResume.disabled = true;
+      }
+
+      // リアルタイムスコアボード（手動調整・削除付き）
+      const players = Object.values(r.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+      document.getElementById('host-player-count').textContent = players.length;
+      const sb = document.getElementById('host-scoreboard-list');
+      if (players.length === 0) {
+        sb.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">QRコードから参加者を待っています…</p>';
+      } else {
+        sb.innerHTML = players.map((p, idx) => {
+          const isTopBuzz = buzzes.length > 0 && buzzes[0].playerId === p.id;
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isTopBuzz ? 'border-yellow-400 bg-yellow-400/10' : 'border-slate-800 bg-[#060816]'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-cyber font-black text-xs w-5 text-slate-400 shrink-0">${idx + 1}</span>
+                <span class="text-base shrink-0">${p.icon || '⚡'}</span>
+                <span class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</span>
+                ${p.lockedOut ? '<span class="text-[9px] font-bold bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded shrink-0">LOCK</span>' : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="adjustPlayerScore('${p.id}', -5)" title="-5pt" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer">-</button>
+                <span class="font-cyber font-black text-sm neon-text-yellow w-11 text-center">${p.score || 0}</span>
+                <button onclick="adjustPlayerScore('${p.id}', 5)" title="+5pt" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer">+</button>
+                <button onclick="removePlayer('${p.id}')" title="削除" class="ml-1 text-slate-500 hover:text-rose-400 text-xs cursor-pointer">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // デモ子機ステータス
+      ['sim_player_a', 'sim_player_b'].forEach((sid, i) => {
+        const p = r.players[sid];
+        const stEl = document.getElementById(`sim-status-${i + 1}`);
+        const bEl = document.getElementById(`sim-btn-${i + 1}`);
+        if (!stEl || !bEl) return;
+        const bIdx = buzzes.findIndex(b => b.playerId === sid);
+        if (p && p.lockedOut) {
+          stEl.textContent = '❌ 誤答ロック中';
+          bEl.disabled = true;
+        } else if (bIdx === 0) {
+          stEl.textContent = '👑 1位！回答権獲得';
+          bEl.disabled = true;
+        } else if (bIdx > 0) {
+          stEl.textContent = `${bIdx + 1}位で待機中`;
+          bEl.disabled = true;
+        } else {
+          stEl.textContent = `スコア: ${p ? p.score : 0}pt / 押せます`;
+          bEl.disabled = false;
+        }
+      });
+    }
+
+    function renderPlayerUI() {
+      if (!state.joinedRoom) return;
+      const r = state.room;
+      const buzzes = getSortedBuzzes();
+      const me = r.players[state.myPlayerId];
+
+      document.getElementById('player-my-icon').textContent = state.myIcon;
+      document.getElementById('player-my-name-display').textContent = state.myName;
+      document.getElementById('player-q-num').textContent = (r.currentQuestionIndex || 0) + 1;
+      document.getElementById('player-connected-room').textContent = state.roomId;
+
+      const sortedPlayers = Object.values(r.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+      const myRank = sortedPlayers.findIndex(p => p.id === state.myPlayerId) + 1;
+      document.getElementById('player-my-score').textContent = me ? (me.score || 0) : 0;
+      document.getElementById('player-my-rank').textContent = myRank > 0 ? `現在 ${myRank} 位 / ${sortedPlayers.length}人` : '参加中';
+
+      const btn = document.getElementById('player-buzz-btn');
+      const label = document.getElementById('player-buzz-label');
+      const sub = document.getElementById('player-buzz-sub');
+      const banner = document.getElementById('player-status-banner');
+      btn.classList.remove('winner-state', 'locked-state');
+
+      const myBuzzIdx = buzzes.findIndex(b => b.playerId === state.myPlayerId);
+
+      if (me && me.lockedOut) {
+        btn.disabled = true;
+        btn.classList.add('locked-state');
+        label.textContent = 'LOCKED';
+        sub.textContent = '次の問題まで待機';
+        banner.className = 'w-full text-center py-3 px-4 rounded-2xl font-black text-sm mb-7 bg-rose-950/85 text-rose-300 border border-rose-500/60';
+        banner.textContent = '❌ 誤答ロック中（次の問題まで押せません）';
+      } else if (myBuzzIdx === 0) {
+        btn.disabled = true;
+        btn.classList.add('winner-state');
+        label.textContent = '1ST!';
+        sub.textContent = '回答してください！';
+        banner.className = 'w-full text-center py-3.5 px-4 rounded-2xl font-black text-base mb-7 bg-[#00ff66] text-[#050510] shadow-[0_0_25px_rgba(0,255,102,0.65)] animate-cutin';
+        banner.textContent = '👑 回答権獲得！（1位）';
+      } else if (myBuzzIdx > 0) {
+        const diff = Math.max(0, (buzzes[myBuzzIdx].timestamp - buzzes[0].timestamp) / 1000).toFixed(2);
+        btn.disabled = true;
+        label.textContent = `${myBuzzIdx + 1}ND`;
+        sub.textContent = `+${diff}s 差`;
+        banner.className = 'w-full text-center py-3 px-4 rounded-2xl font-bold text-sm mb-7 bg-slate-900 text-pink-300 border border-pink-500/50';
+        banner.textContent = `惜しい！ ${myBuzzIdx + 1}位 (+${diff}s)`;
+      } else if (r.status === 'waiting' || r.status === 'revealed') {
+        btn.disabled = true;
+        label.textContent = 'WAIT';
+        sub.textContent = '出題待機中';
+        banner.className = 'w-full text-center py-3 px-4 rounded-2xl font-bold text-sm mb-7 bg-slate-900 text-slate-400 border border-slate-700';
+        banner.textContent = '次の問題を待っています…';
+      } else {
+        btn.disabled = false;
+        label.textContent = 'PUSH!';
+        sub.textContent = '早押しボタン';
+        banner.className = 'w-full text-center py-3 px-4 rounded-2xl font-black text-sm mb-7 bg-cyan-950/70 text-cyan-300 border border-cyan-400/60 shadow-[0_0_15px_rgba(0,243,255,0.25)]';
+        banner.textContent = buzzes.length > 0 ? `${buzzes[0].name} さんが回答中（次を狙えます）` : '⚡ 出題中！今すぐ早押し！';
+      }
+    }
+
+    // =========================================================
+    // 11. QRコード生成・拡大モーダル・URLコピー
+    // =========================================================
+    function getJoinUrl() {
+      const u = new URL(window.location.href);
+      u.searchParams.set('room', state.roomId);
+      return u.toString();
+    }
+
+    function renderQRCode() {
+      const container = document.getElementById('host-qrcode');
+      container.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(container, {
+          text: getJoinUrl(),
+          width: 148,
+          height: 148,
+          colorDark: '#050510',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function openQrModal() {
+      document.getElementById('qr-modal-room').textContent = state.roomId;
+      const box = document.getElementById('qr-modal-code');
+      box.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(box, {
+          text: getJoinUrl(),
+          width: 260,
+          height: 260,
+          colorDark: '#050510',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+      document.getElementById('qr-modal').classList.remove('hidden');
+    }
+
+    function closeQrModal() {
+      document.getElementById('qr-modal').classList.add('hidden');
+    }
+
+    function copyRoomUrl() {
+      const url = getJoinUrl();
+      const input = document.createElement('input');
+      input.value = url;
+      document.body.appendChild(input);
+      input.select();
+      try {
+        document.execCommand('copy');
+        showToast('参加用URLをコピーしました！', 'cyan');
+      } catch {
+        showToast('URL: ' + url, 'cyan');
+      }
+      document.body.removeChild(input);
+    }
+
+    // =========================================================
+    // 12. 問題エディタ（追加・編集・削除・並替・一括・JSON・localStorage）
+    // =========================================================
+    function openEditorModal() {
+      document.getElementById('editor-modal').classList.remove('hidden');
+      renderEditorList();
+    }
+    function closeEditorModal() {
+      document.getElementById('editor-modal').classList.add('hidden');
+    }
+
+    function switchEditorTab(tab) {
+      const isList = tab === 'list';
+      document.getElementById('ed-panel-list').classList.toggle('hidden', !isList);
+      document.getElementById('ed-panel-bulk').classList.toggle('hidden', isList);
+      document.getElementById('ed-tab-list').className = isList
+        ? 'px-4 py-2 text-xs font-black border-b-2 border-cyan-400 text-cyan-300 cursor-pointer'
+        : 'px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white cursor-pointer';
+      document.getElementById('ed-tab-bulk').className = !isList
+        ? 'px-4 py-2 text-xs font-black border-b-2 border-cyan-400 text-cyan-300 cursor-pointer'
+        : 'px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white cursor-pointer';
+    }
+
+    function renderEditorList() {
+      const kw = (document.getElementById('editor-search-input').value || '').toLowerCase();
+      document.getElementById('editor-q-count').textContent = state.questions.length;
+      const container = document.getElementById('editor-question-list');
+
+      const filtered = state.questions.map((q, idx) => ({ q, idx })).filter(({ q }) =>
+        (q.text || '').toLowerCase().includes(kw) ||
+        (q.genre || '').toLowerCase().includes(kw) ||
+        (q.answer || '').toLowerCase().includes(kw)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">該当する問題がありません</p>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(({ q, idx }) => `
+        <div class="bg-[#04050d] border border-slate-800 hover:border-cyan-500/40 rounded-xl p-3 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1 cursor-pointer" onclick="editQuestionByIndex(${idx})">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="font-cyber text-[10px] font-bold text-cyan-400">Q.${idx + 1}</span>
+                <span class="text-[10px] font-bold bg-pink-500/20 text-pink-300 px-1.5 py-0.5 rounded">${escapeHtml(q.genre || '一般')}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-100 line-clamp-2">${escapeHtml(q.text)}</p>
+              <p class="text-[11px] text-emerald-400 font-bold mt-1">答: ${escapeHtml(q.answer)}</p>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              <div class="flex gap-1">
+                <button onclick="moveQuestion(${idx}, -1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 cursor-pointer">▲</button>
+                <button onclick="moveQuestion(${idx}, 1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 cursor-pointer">▼</button>
+              </div>
+              <button onclick="deleteQuestion(${idx})" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-800 text-[10px] text-rose-300 cursor-pointer">削除</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editQuestionByIndex(idx) {
+      const q = state.questions[idx];
+      if (!q) return;
+      document.getElementById('ed-id').value = q.id;
+      document.getElementById('ed-genre').value = q.genre || '';
+      document.getElementById('ed-text').value = q.text || '';
+      document.getElementById('ed-answer').value = q.answer || '';
+      document.getElementById('editor-form-title').textContent = `Q.${idx + 1} を編集中`;
+    }
+
+    function resetEditorForm() {
+      document.getElementById('ed-id').value = '';
+      document.getElementById('ed-genre').value = '';
+      document.getElementById('ed-text').value = '';
+      document.getElementById('ed-answer').value = '';
+      document.getElementById('editor-form-title').textContent = '新規問題を追加';
+    }
+
+    function saveEditorQuestion() {
+      const id = document.getElementById('ed-id').value;
+      const genre = document.getElementById('ed-genre').value.trim() || '一般';
+      const text = document.getElementById('ed-text').value.trim();
+      const answer = document.getElementById('ed-answer').value.trim();
+
+      if (!text || !answer) {
+        showToast('「問題文」と「正解」は必須です', 'yellow');
+        return;
+      }
+
+      if (id) {
+        const idx = state.questions.findIndex(q => q.id === id);
+        if (idx >= 0) state.questions[idx] = { id, genre, text, answer };
+      } else {
+        state.questions.push({ id: 'q_' + Date.now(), genre, text, answer });
+      }
+
+      saveLocalQuestions(state.questions);
+      renderEditorList();
+      resetEditorForm();
+      renderHostUI();
+      showToast('問題を保存しました！', 'green');
+    }
+
+    function moveQuestion(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.questions.length) return;
+      [state.questions[idx], state.questions[target]] = [state.questions[target], state.questions[idx]];
+      saveLocalQuestions(state.questions);
+      renderEditorList();
+      renderHostUI();
+    }
+
+    function deleteQuestion(idx) {
+      if (state.questions.length <= 1) {
+        showToast('最低1問は残してください', 'yellow');
+        return;
+      }
+      state.questions.splice(idx, 1);
+      saveLocalQuestions(state.questions);
+      renderEditorList();
+      renderHostUI();
+      showToast('問題を削除しました', 'pink');
+    }
+
+    function importBulkText(replaceAll) {
+      const raw = document.getElementById('ed-bulk-textarea').value.trim();
+      if (!raw) {
+        showToast('テキストを入力してください', 'yellow');
+        return;
+      }
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach((line, i) => {
+        const parts = line.split('|').map(p => p.trim());
+        if (parts.length >= 2 && parts[0] && parts[1]) {
+          parsed.push({
+            id: `q_bulk_${Date.now()}_${i}`,
+            text: parts[0],
+            answer: parts[1],
+            genre: parts[2] || '一般'
+          });
+        }
+      });
+
+      if (parsed.length === 0) {
+        showToast('「問題文 | 正解」の形式で入力してください', 'yellow');
+        return;
+      }
+
+      state.questions = replaceAll ? parsed : [...state.questions, ...parsed];
+      saveLocalQuestions(state.questions);
+      document.getElementById('ed-bulk-textarea').value = '';
+      switchEditorTab('list');
+      renderEditorList();
+      renderHostUI();
+      showToast(`${parsed.length}問を一括登録しました！`, 'green');
+    }
+
+    function exportQuestionsJSON() {
+      const blob = new Blob([JSON.stringify(state.questions, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `neon-quiz-questions-${state.roomId}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSONファイルを書き出しました', 'cyan');
+    }
+
+    function importQuestionsJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].text) {
+            state.questions = parsed;
+            saveLocalQuestions(state.questions);
+            renderEditorList();
+            renderHostUI();
+            showToast(`${parsed.length}問をJSONから読み込みました！`, 'green');
+          } else {
+            showToast('JSONの形式が正しくありません', 'pink');
+          }
+        } catch {
+          showToast('JSONファイルの読み込みに失敗しました', 'pink');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // =========================================================
+    // 13. モード切替・UIトグル・初期化
+    // =========================================================
+    function switchMode(targetMode) {
+      state.mode = targetMode;
+      const isHost = targetMode === 'host';
+      document.getElementById('host-view').classList.toggle('hidden', !isHost);
+      document.getElementById('player-view').classList.toggle('hidden', isHost);
+      document.getElementById('header-copy-btn').classList.toggle('hidden', !isHost);
+      document.getElementById('header-editor-btn').classList.toggle('hidden', !isHost);
+      document.getElementById('header-sim-btn').classList.toggle('hidden', !isHost);
+
+      document.getElementById('nav-host-btn').className = isHost
+        ? 'px-2.5 py-1 rounded-lg transition cursor-pointer bg-cyan-500/20 text-cyan-300 border border-cyan-400/50'
+        : 'px-2.5 py-1 rounded-lg transition cursor-pointer text-slate-400 hover:text-white border border-transparent';
+
+      document.getElementById('nav-player-btn').className = !isHost
+        ? 'px-2.5 py-1 rounded-lg transition cursor-pointer bg-pink-500/20 text-pink-300 border border-pink-400/50'
+        : 'px-2.5 py-1 rounded-lg transition cursor-pointer text-slate-400 hover:text-white border border-transparent';
+
+      if (isHost) {
+        renderQRCode();
+        subscribeRoom(state.roomId);
+        renderHostUI();
+      } else {
+        document.getElementById('player-room-input').value = state.roomId;
+        renderPlayerUI();
+      }
+    }
+
+    function toggleSimDrawer() {
+      state.simDrawerOpen = !state.simDrawerOpen;
+      document.getElementById('sim-drawer').classList.toggle('hidden', !state.simDrawerOpen);
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+    }
+
+    function toggleTypeSound() {
+      state.typeSoundEnabled = !state.typeSoundEnabled;
+      document.getElementById('type-sound-label').textContent = state.typeSoundEnabled ? 'ON' : 'OFF';
+    }
+
+    function toggleHostAnswerPeek() {
+      state.hostAnswerPeek = !state.hostAnswerPeek;
+      document.getElementById('answer-peek-toggle-text').textContent = state.hostAnswerPeek ? '司会者プレビューを隠す' : '司会者プレビューを表示';
+      renderHostUI();
+    }
+
+    function initPickers() {
+      document.getElementById('player-icon-picker').innerHTML = PLAYER_ICONS.map((ic, i) => `
+        <button type="button" onclick="selectIcon('${ic}', this)"
+          class="icon-opt h-10 rounded-xl border text-lg flex items-center justify-center transition cursor-pointer ${i === 0 ? 'border-cyan-400 bg-cyan-500/20 scale-105' : 'border-slate-700 bg-slate-900 hover:border-slate-500'}">
+          ${ic}
+        </button>
+      `).join('');
+
+      document.getElementById('player-color-picker').innerHTML = NEON_COLORS.map((c, i) => `
+        <button type="button" onclick="selectColor('${c}', this)"
+          class="color-opt h-9 rounded-xl border-2 transition cursor-pointer ${i === 0 ? 'border-white scale-105' : 'border-transparent opacity-70 hover:opacity-100'}"
+          style="background:${c}; box-shadow: 0 0 10px ${c}80;"></button>
+      `).join('');
+    }
+
+    function selectIcon(ic, el) {
+      state.myIcon = ic;
+      document.querySelectorAll('.icon-opt').forEach(b => b.className = 'icon-opt h-10 rounded-xl border text-lg flex items-center justify-center transition cursor-pointer border-slate-700 bg-slate-900 hover:border-slate-500');
+      el.className = 'icon-opt h-10 rounded-xl border text-lg flex items-center justify-center transition cursor-pointer border-cyan-400 bg-cyan-500/20 scale-105';
+    }
+
+    function selectColor(c, el) {
+      state.myColor = c;
+      document.querySelectorAll('.color-opt').forEach(b => {
+        b.classList.remove('border-white', 'scale-105');
+        b.classList.add('border-transparent', 'opacity-70');
+      });
+      el.classList.remove('border-transparent', 'opacity-70');
+      el.classList.add('border-white', 'scale-105');
+    }
+
+    // キーボードショートカット
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (state.mode === 'host' && state.simDrawerOpen) {
+        if (e.key.toLowerCase() === 'a') triggerSimBuzz('sim_player_a', 'プレイヤーA', '#00f3ff', '🤖');
+        if (e.key.toLowerCase() === 'l') triggerSimBuzz('sim_player_b', 'プレイヤーB', '#ff007f', '🦊');
+      } else if (state.mode === 'player' && state.joinedRoom) {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          pressPlayerBuzzer();
+        }
+      }
+    });
+
+    window.addEventListener('load', () => {
+      initPickers();
+      switchMode(state.mode);
+    });
+  </script>
+</body>
+</html>
