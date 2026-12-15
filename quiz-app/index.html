@@ -46,7 +46,7 @@
       z-index: 1;
       max-width: 600px;
       margin: 0 auto;
-      background: rgba(12, 18, 32, 0.88);
+      background: rgba(12, 18, 32, 0.9);
       backdrop-filter: blur(10px);
       padding: 22px;
       border-radius: 18px;
@@ -132,7 +132,6 @@
     .choice-btn:active { transform: scale(0.95); }
     .choice-btn:disabled { opacity: 0.28; cursor: not-allowed; box-shadow: none !important; }
 
-    /* 各ボタンのネオンカラー */
     .btn-A {
       color: #ff4d79;
       border: 2.5px solid #ff2a5f;
@@ -158,7 +157,6 @@
       text-shadow: 0 0 10px #00ff88;
     }
 
-    /* 選択中のボタンは強く発光 */
     .choice-btn.selected {
       opacity: 1 !important;
       transform: scale(1.04);
@@ -218,6 +216,16 @@
       text-shadow: 0 0 6px #00e5ff;
       box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
     }
+    /* 最終発表用の特別ボタン */
+    .action-btn.finale {
+      background: linear-gradient(135deg, rgba(255, 215, 0, 0.35), rgba(255, 42, 95, 0.35));
+      border: 2px solid #ffd700;
+      color: #fff;
+      font-size: 17px;
+      text-shadow: 0 0 10px #ffd700, 0 0 18px #ff2a5f;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.65);
+      margin-top: 8px;
+    }
     .action-btn.danger {
       background: rgba(220, 38, 38, 0.15);
       border: 1px solid #ef4444;
@@ -228,7 +236,7 @@
       margin-top: 24px;
     }
 
-    /* テーブル・QR（QRは読み取り精度のため白背景プレート） */
+    /* テーブル・QR */
     table { width: 100%; border-collapse: collapse; margin-top: 12px; }
     th, td { border-bottom: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 6px; text-align: left; }
     th { color: #ffd700; font-size: 13px; }
@@ -258,10 +266,143 @@
       border-radius: 20px;
       font-weight: bold;
     }
-    .hidden { display: none; }
+
+    /* ==================== 最終結果・表彰台スタイル ==================== */
+    .final-banner {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffd700;
+      text-shadow: 0 0 10px #ffd700, 0 0 22px #ff2a5f, 0 0 35px #ff8c00;
+      margin: 6px 0 14px;
+      animation: titleFlash 1.4s infinite alternate;
+    }
+    @keyframes titleFlash {
+      from { transform: scale(0.98); text-shadow: 0 0 10px #ffd700, 0 0 20px #ff2a5f; }
+      to { transform: scale(1.03); text-shadow: 0 0 16px #fff, 0 0 28px #ffd700, 0 0 40px #00ff88; }
+    }
+
+    /* 自分のチーム最終結果ハイライト */
+    .my-final-card {
+      background: linear-gradient(135deg, rgba(255, 215, 0, 0.18), rgba(0, 255, 136, 0.15));
+      border: 2px solid #ffd700;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 18px;
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.45);
+    }
+
+    /* 3段表彰台ステージ */
+    .podium-stage {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 8px;
+      margin: 24px 0 20px;
+      padding: 10px 4px 0;
+      min-height: 220px;
+    }
+    .podium-col {
+      flex: 1;
+      max-width: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      animation: podiumRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes podiumRise {
+      from { transform: translateY(35px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    /* 配置順：左に2位、中央に1位、右に3位 */
+    .pos-2 { order: 1; animation-delay: 0.2s; }
+    .pos-1 { order: 2; animation-delay: 0.45s; }
+    .pos-3 { order: 3; animation-delay: 0.1s; }
+
+    .podium-crown {
+      font-size: 28px;
+      margin-bottom: 2px;
+      filter: drop-shadow(0 0 8px #ffd700);
+    }
+    .podium-team {
+      font-weight: 900;
+      font-size: 14px;
+      text-align: center;
+      word-break: break-word;
+      margin-bottom: 6px;
+      padding: 0 2px;
+      line-height: 1.25;
+    }
+    .podium-block {
+      width: 100%;
+      border-radius: 12px 12px 4px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      font-weight: 900;
+    }
+    /* 1位の台座（ゴールドネオン） */
+    .pos-1 .podium-team { color: #ffd700; font-size: 16px; text-shadow: 0 0 10px #ffd700; }
+    .pos-1 .podium-block {
+      height: 132px;
+      background: linear-gradient(180deg, rgba(255, 215, 0, 0.42), rgba(255, 140, 0, 0.15));
+      border: 2.5px solid #ffd700;
+      box-shadow: 0 0 25px rgba(255, 215, 0, 0.75), inset 0 0 15px rgba(255, 215, 0, 0.4);
+      color: #fff;
+    }
+    /* 2位の台座（シアンシルバーネオン） */
+    .pos-2 .podium-team { color: #7dd3fc; text-shadow: 0 0 8px #00e5ff; }
+    .pos-2 .podium-block {
+      height: 98px;
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.32), rgba(15, 23, 42, 0.4));
+      border: 2px solid #00e5ff;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.55), inset 0 0 10px rgba(0, 229, 255, 0.3);
+      color: #e0f2fe;
+    }
+    /* 3位の台座（ネオンピンクブロンズ） */
+    .pos-3 .podium-team { color: #fda4af; text-shadow: 0 0 8px #ff2a5f; }
+    .pos-3 .podium-block {
+      height: 74px;
+      background: linear-gradient(180deg, rgba(255, 42, 95, 0.32), rgba(15, 23, 42, 0.4));
+      border: 2px solid #ff2a5f;
+      box-shadow: 0 0 16px rgba(255, 42, 95, 0.5), inset 0 0 10px rgba(255, 42, 95, 0.3);
+      color: #ffe4e6;
+    }
+    .podium-rank-num { font-size: 20px; letter-spacing: 1px; }
+    .podium-pt { font-size: 13px; margin-top: 4px; opacity: 0.95; }
+
+    /* 紙吹雪パーティクル */
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 99;
+      overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 16px;
+      border-radius: 3px;
+      animation: confettiDrop linear infinite;
+    }
+    @keyframes confettiDrop {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0.2; }
+    }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
+
+  <!-- 紙吹雪エフェクト用レイヤー -->
+  <div id="confetti-layer" class="confetti-layer hidden"></div>
 
   <!-- ==================== 参加者画面 ==================== -->
   <div id="player-view" class="container hidden">
@@ -275,7 +416,7 @@
       <button class="action-btn green" id="register-btn">✨ クイズに参加する ✨</button>
     </div>
 
-    <!-- チーム登録後 -->
+    <!-- 通常クイズ画面 -->
     <div id="quiz-box" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <strong id="display-team-name" style="font-size:18px; color:#fff; text-shadow:0 0 8px #00e5ff;"></strong>
@@ -296,6 +437,31 @@
 
       <div id="player-message" class="result-box">
         スライドに問題が表示されるまでお待ちください 🎁
+      </div>
+    </div>
+
+    <!-- 最終結果・表彰台画面 -->
+    <div id="final-box" class="hidden">
+      <div class="final-banner">🏆 FINAL RESULTS 🏆</div>
+
+      <div id="my-final-summary" class="my-final-card"></div>
+
+      <!-- 1位〜3位の表彰台 -->
+      <div id="podium-container" class="podium-stage"></div>
+
+      <!-- 全チーム最終順位表 -->
+      <div style="margin-top: 16px;">
+        <h3 style="font-size:15px; margin-bottom:6px;">✨ 全チーム最終ランキング ✨</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>順位</th>
+              <th>チーム名</th>
+              <th>最終スコア</th>
+            </tr>
+          </thead>
+          <tbody id="player-final-table"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -334,6 +500,7 @@
     </div>
 
     <button class="action-btn gray" id="btn-next">④ 次の問題へ進む 🛷</button>
+    <button class="action-btn finale" id="btn-final">🏆 最終結果・表彰台を発表する 🎉</button>
 
     <hr style="border:none; border-top:1px solid rgba(255,255,255,0.15); margin:20px 0;" />
 
@@ -359,15 +526,15 @@
     import { getDatabase, ref, set, update, onValue, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     // ★ここにあなたのfirebaseConfigを貼り付け★
-const firebaseConfig = {
-  apiKey: "AIzaSyChi4GMXKd2jLRPRl-o0dtgrLUwwQqrTrs",
-  authDomain: "quiz-app-ddcca.firebaseapp.com",
-  projectId: "quiz-app-ddcca",
-  storageBucket: "quiz-app-ddcca.firebasestorage.app",
-  messagingSenderId: "1004674599417",
-  appId: "1:1004674599417:web:afa11bb19f2b35323d1528",
-  measurementId: "G-MD5GKRT3BK"
-};    };
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -384,6 +551,20 @@ const firebaseConfig = {
         set(gameRef, currentGame);
       }
     });
+
+    // ランキング計算ヘルパー（同点順位対応）
+    function getRankedTeams(teamsObj) {
+      const list = Object.entries(teamsObj || {}).map(([id, data]) => ({ id, ...data }));
+      list.sort((a, b) => (b.score || 0) - (a.score || 0));
+      let currentRank = 1;
+      list.forEach((t, i) => {
+        if (i > 0 && (t.score || 0) < (list[i - 1].score || 0)) {
+          currentRank = i + 1;
+        }
+        t.rank = currentRank;
+      });
+      return list;
+    }
 
     if (isAdmin) {
       // ==================== 主催者モード ====================
@@ -428,6 +609,12 @@ const firebaseConfig = {
         await update(ref(db), updates);
       };
 
+      document.getElementById("btn-final").onclick = async () => {
+        if (confirm("全問終了として、参加者のスマホ画面に最終順位（表彰台）を表示しますか？")) {
+          await update(gameRef, { status: "final" });
+        }
+      };
+
       document.getElementById("btn-reset").onclick = async () => {
         if (confirm("全チームのスコアと問題番号をリセットしますか？")) {
           await remove(teamsRef);
@@ -444,10 +631,12 @@ const firebaseConfig = {
           waiting: ["準備中（待機）", "bg-wait"],
           open: ["🔔 回答受付中！", "bg-open"],
           closed: ["🛑 回答締め切り", "bg-closed"],
-          result: [`✨ 正解発表：${currentGame.correctAnswer}`, "bg-result"]
+          result: [`✨ 正解発表：${currentGame.correctAnswer}`, "bg-result"],
+          final: ["🏆 最終結果・表彰台表示中！", "bg-result"]
         };
-        badge.textContent = statusMap[currentGame.status][0];
-        badge.className = "badge " + statusMap[currentGame.status][1];
+        const info = statusMap[currentGame.status] || statusMap.waiting;
+        badge.textContent = info[0];
+        badge.className = "badge " + info[1];
         renderAdminTable();
       });
 
@@ -457,18 +646,16 @@ const firebaseConfig = {
       });
 
       function renderAdminTable() {
-        const list = Object.entries(allTeams).map(([id, data]) => ({ id, ...data }));
-        list.sort((a, b) => (b.score || 0) - (a.score || 0));
-
+        const list = getRankedTeams(allTeams);
         const answeredCount = list.filter((t) => t.answer).length;
         document.getElementById("answer-progress").textContent = `回答状況：${answeredCount} / ${list.length} チーム`;
 
         const tbody = document.getElementById("team-table-body");
         tbody.innerHTML = "";
-        list.forEach((t, index) => {
+        list.forEach((t) => {
           const tr = document.createElement("tr");
           const ansDisplay = t.answer ? (currentGame.status === "open" ? "✅ 済" : t.answer) : "-";
-          const rankIcon = index === 0 ? "👑 1位" : index === 1 ? "🥈 2位" : index === 2 ? "🥉 3位" : `${index + 1}位`;
+          const rankIcon = t.rank === 1 ? "👑 1位" : t.rank === 2 ? "🥈 2位" : t.rank === 3 ? "🥉 3位" : `${t.rank}位`;
           tr.innerHTML = `
             <td>${rankIcon}</td>
             <td><strong>${escapeHtml(t.name)}</strong></td>
@@ -485,6 +672,8 @@ const firebaseConfig = {
 
       let teamId = localStorage.getItem("quiz_team_id");
       let teamName = localStorage.getItem("quiz_team_name");
+      let myData = { name: teamName || "", score: 0, answer: "" };
+      let confettiSpawned = false;
 
       if (teamId && teamName) {
         initPlayerSession(teamId, teamName);
@@ -512,8 +701,6 @@ const firebaseConfig = {
           }
         });
 
-        let myData = { name, score: 0, answer: "" };
-
         document.querySelectorAll(".choice-btn").forEach((btn) => {
           btn.onclick = () => {
             if (currentGame.status !== "open") return;
@@ -529,17 +716,46 @@ const firebaseConfig = {
           }
           myData = snap.val();
           document.getElementById("display-team-score").textContent = `${myData.score || 0} pt`;
-          updatePlayerUI(myData);
+          updatePlayerUI();
+        });
+
+        onValue(teamsRef, (snap) => {
+          allTeams = snap.val() || {};
+          if (currentGame.status === "final") {
+            renderFinalPodium();
+          }
         });
 
         onValue(gameRef, (snap) => {
           if (!snap.exists()) return;
           currentGame = snap.val();
-          updatePlayerUI(myData);
+          updatePlayerUI();
         });
       }
 
-      function updatePlayerUI(myData) {
+      function updatePlayerUI() {
+        const quizBox = document.getElementById("quiz-box");
+        const finalBox = document.getElementById("final-box");
+        const confettiLayer = document.getElementById("confetti-layer");
+
+        // 最終結果発表モードなら表彰台画面へ切り替え
+        if (currentGame.status === "final") {
+          quizBox.classList.add("hidden");
+          finalBox.classList.remove("hidden");
+          confettiLayer.classList.remove("hidden");
+          if (!confettiSpawned) {
+            spawnConfetti();
+            confettiSpawned = true;
+          }
+          renderFinalPodium();
+          return;
+        } else {
+          finalBox.classList.add("hidden");
+          quizBox.classList.remove("hidden");
+          confettiLayer.classList.add("hidden");
+          confettiSpawned = false;
+        }
+
         document.getElementById("player-q-title").textContent = `🎄 第 ${currentGame.questionNum} 問 🎄`;
         const badge = document.getElementById("player-status-badge");
         const msg = document.getElementById("player-message");
@@ -571,6 +787,82 @@ const firebaseConfig = {
           msg.innerHTML = isCorrect
             ? `<div style="font-size:24px; color:#00ff88; text-shadow:0 0 12px #00ff88; font-weight:bold;">🎉 MERRY CORRECT! 🎉</div><div style="margin-top:6px;">正解は <strong>${currentGame.correctAnswer}</strong>（+10pt 獲得！）</div>`
             : `<div style="font-size:22px; color:#ff4d79; text-shadow:0 0 10px #ff2a5f; font-weight:bold;">❄️ 残念…！ ❄️</div><div style="margin-top:6px;">正解は <strong style="color:#ffd700;">${currentGame.correctAnswer}</strong>（あなたの回答：${myData.answer || "未回答"}）</div>`;
+        }
+      }
+
+      function renderFinalPodium() {
+        const list = getRankedTeams(allTeams);
+        const myTeam = list.find((t) => t.id === teamId);
+
+        // 自分のチームの最終成績カード
+        const mySummary = document.getElementById("my-final-summary");
+        if (myTeam) {
+          const badgeMsg = myTeam.rank === 1
+            ? "👑 優勝おめでとうございます！！ 👑"
+            : myTeam.rank <= 3
+            ? "🎉 表彰台入賞おめでとうございます！ 🎉"
+            : "🎄 ご参加ありがとうございました！ 🎄";
+          mySummary.innerHTML = `
+            <div style="font-size:13px; color:#fde047; font-weight:bold;">${badgeMsg}</div>
+            <div style="font-size:20px; font-weight:900; margin:4px 0; color:#fff;">${escapeHtml(myTeam.name)}</div>
+            <div style="font-size:26px; font-weight:900; color:#00ff88; text-shadow:0 0 12px #00ff88;">
+              第 ${myTeam.rank} 位 <span style="font-size:18px; color:#ffd700;">（${myTeam.score || 0} pt）</span>
+            </div>
+          `;
+        }
+
+        // 上位3チームの表彰台を生成（中央：1位、左：2位、右：3位）
+        const podiumContainer = document.getElementById("podium-container");
+        podiumContainer.innerHTML = "";
+        const top3 = list.slice(0, 3);
+
+        top3.forEach((t, idx) => {
+          const slotPos = idx + 1; // 1, 2, 3の配置スロット
+          const crown = t.rank === 1 ? "👑" : t.rank === 2 ? "🥈" : "🥉";
+          const col = document.createElement("div");
+          col.className = `podium-col pos-${slotPos}`;
+          col.innerHTML = `
+            <div class="podium-crown">${crown}</div>
+            <div class="podium-team">${escapeHtml(t.name)}</div>
+            <div class="podium-block">
+              <div class="podium-rank-num">${t.rank}位</div>
+              <div class="podium-pt">${t.score || 0} pt</div>
+            </div>
+          `;
+          podiumContainer.appendChild(col);
+        });
+
+        // 全チーム一覧テーブル
+        const tbody = document.getElementById("player-final-table");
+        tbody.innerHTML = "";
+        list.forEach((t) => {
+          const tr = document.createElement("tr");
+          if (t.id === teamId) {
+            tr.style.background = "rgba(255, 215, 0, 0.16)";
+          }
+          const rankIcon = t.rank === 1 ? "👑 1位" : t.rank === 2 ? "🥈 2位" : t.rank === 3 ? "🥉 3位" : `${t.rank}位`;
+          tr.innerHTML = `
+            <td><strong>${rankIcon}</strong></td>
+            <td><strong>${escapeHtml(t.name)}</strong> ${t.id === teamId ? "<span style='color:#00ff88; font-size:12px;'>(あなた)</span>" : ""}</td>
+            <td style="color:#ffd700;"><strong>${t.score || 0} pt</strong></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function spawnConfetti() {
+        const layer = document.getElementById("confetti-layer");
+        layer.innerHTML = "";
+        const colors = ["#ffd700", "#ff2a5f", "#00ff88", "#00e5ff", "#ffffff"];
+        for (let i = 0; i < 45; i++) {
+          const piece = document.createElement("div");
+          piece.className = "confetti-piece";
+          piece.style.left = Math.random() * 100 + "vw";
+          piece.style.backgroundColor = colors[i % colors.length];
+          piece.style.boxShadow = `0 0 8px ${colors[i % colors.length]}`;
+          piece.style.animationDuration = (2.5 + Math.random() * 2.5) + "s";
+          piece.style.animationDelay = (Math.random() * 1.5) + "s";
+          layer.appendChild(piece);
         }
       }
     }
