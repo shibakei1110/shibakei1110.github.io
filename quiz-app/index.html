@@ -3,51 +3,261 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>4択クイズリモコン</title>
-  <!-- QRコード自動生成ライブラリ -->
+  <title>🎄 XMAS NEON QUIZ 🎄</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px; background: #f4f6f9; color: #222; }
-    .container { max-width: 600px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-    h1, h2, h3 { margin-top: 0; text-align: center; }
-    .badge { display: inline-block; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-bottom: 12px; }
-    .bg-wait { background: #e2e8f0; color: #475569; }
-    .bg-open { background: #dcfce7; color: #166534; }
-    .bg-closed { background: #fef3c7; color: #92400e; }
-    .bg-result { background: #dbeafe; color: #1e40af; }
+    * { box-sizing: border-box; font-family: "Hiragino Kaku Gothic ProN", "Meiryo", -apple-system, sans-serif; }
+    
+    body {
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #132a1c 0%, #090d16 55%, #1a0912 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+      position: relative;
+    }
 
-    /* 参加者用4択ボタン */
-    .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+    /* 背景のキラキラ＆雪アニメーション */
+    body::before {
+      content: "❄ ✦ ❅ ✧ ❄ ✦ ❅ ✧ ❄ ✦";
+      position: fixed;
+      top: -10%;
+      left: 0;
+      width: 100%;
+      font-size: 22px;
+      letter-spacing: 8vw;
+      color: rgba(255, 255, 255, 0.18);
+      text-shadow: 0 0 8px #00ff88, 0 0 14px #ff2a5f;
+      animation: snowfall 14s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes snowfall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(115vh) rotate(20deg); opacity: 0; }
+    }
+
+    /* メインカード（ネオン枠） */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+      margin: 0 auto;
+      background: rgba(12, 18, 32, 0.88);
+      backdrop-filter: blur(10px);
+      padding: 22px;
+      border-radius: 18px;
+      border: 2px solid #00ff88;
+      box-shadow: 0 0 18px rgba(0, 255, 136, 0.35), inset 0 0 18px rgba(255, 42, 95, 0.2);
+    }
+
+    /* クリスマスネオン見出し */
+    .neon-header {
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: #ffd700;
+      text-shadow: 0 0 8px #ffd700, 0 0 16px #ff8c00;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    h2 {
+      margin-top: 0;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 0 8px #ff2a5f, 0 0 18px #ff2a5f;
+      letter-spacing: 1px;
+    }
+    h3 {
+      color: #00ff88;
+      text-shadow: 0 0 8px rgba(0, 255, 136, 0.6);
+      text-align: center;
+    }
+
+    /* ステータスバッジ */
+    .badge {
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 30px;
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+    .bg-wait {
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+      border: 1.5px solid #94a3b8;
+      box-shadow: 0 0 10px rgba(148, 163, 184, 0.4);
+    }
+    .bg-open {
+      background: rgba(0, 255, 136, 0.15);
+      color: #00ff88;
+      border: 1.5px solid #00ff88;
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.7);
+      animation: pulseGlow 1.5s infinite alternate;
+    }
+    .bg-closed {
+      background: rgba(255, 42, 95, 0.15);
+      color: #ff5c8a;
+      border: 1.5px solid #ff2a5f;
+      box-shadow: 0 0 12px rgba(255, 42, 95, 0.6);
+    }
+    .bg-result {
+      background: rgba(255, 215, 0, 0.18);
+      color: #ffd700;
+      border: 1.5px solid #ffd700;
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.75);
+    }
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 8px rgba(0, 255, 136, 0.5); }
+      to { box-shadow: 0 0 20px rgba(0, 255, 136, 1); }
+    }
+
+    /* 参加者用4択ネオンボタン */
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
     .choice-btn {
-      padding: 28px 10px; font-size: 32px; font-weight: bold; border: none; border-radius: 12px;
-      color: #fff; cursor: pointer; transition: transform 0.1s, opacity 0.2s;
+      padding: 28px 10px;
+      font-size: 34px;
+      font-weight: 900;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.9);
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.2s, background 0.2s;
+      position: relative;
     }
-    .choice-btn:active { transform: scale(0.96); }
-    .choice-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .choice-btn.selected { outline: 5px solid #111; transform: scale(1.02); opacity: 1 !important; }
-    .btn-A { background: #ef4444; }
-    .btn-B { background: #3b82f6; }
-    .btn-C { background: #eab308; color: #111; }
-    .btn-D { background: #22c55e; }
+    .choice-btn:active { transform: scale(0.95); }
+    .choice-btn:disabled { opacity: 0.28; cursor: not-allowed; box-shadow: none !important; }
 
-    /* フォーム・管理ボタン */
-    input[type="text"] { width: 100%; padding: 14px; font-size: 18px; border: 2px solid #cbd5e1; border-radius: 8px; margin-bottom: 12px; }
+    /* 各ボタンのネオンカラー */
+    .btn-A {
+      color: #ff4d79;
+      border: 2.5px solid #ff2a5f;
+      box-shadow: 0 0 14px rgba(255, 42, 95, 0.55), inset 0 0 10px rgba(255, 42, 95, 0.3);
+      text-shadow: 0 0 10px #ff2a5f;
+    }
+    .btn-B {
+      color: #38bdf8;
+      border: 2.5px solid #00e5ff;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.55), inset 0 0 10px rgba(0, 229, 255, 0.3);
+      text-shadow: 0 0 10px #00e5ff;
+    }
+    .btn-C {
+      color: #fde047;
+      border: 2.5px solid #ffd700;
+      box-shadow: 0 0 14px rgba(255, 215, 0, 0.55), inset 0 0 10px rgba(255, 215, 0, 0.3);
+      text-shadow: 0 0 10px #ffd700;
+    }
+    .btn-D {
+      color: #4ade80;
+      border: 2.5px solid #00ff88;
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.55), inset 0 0 10px rgba(0, 255, 136, 0.3);
+      text-shadow: 0 0 10px #00ff88;
+    }
+
+    /* 選択中のボタンは強く発光 */
+    .choice-btn.selected {
+      opacity: 1 !important;
+      transform: scale(1.04);
+      color: #fff !important;
+    }
+    .btn-A.selected { background: #ff2a5f; box-shadow: 0 0 28px #ff2a5f; }
+    .btn-B.selected { background: #0284c7; box-shadow: 0 0 28px #00e5ff; }
+    .btn-C.selected { background: #ca8a04; box-shadow: 0 0 28px #ffd700; }
+    .btn-D.selected { background: #16a34a; box-shadow: 0 0 28px #00ff88; }
+
+    /* 入力欄・管理ボタン */
+    input[type="text"] {
+      width: 100%;
+      padding: 14px;
+      font-size: 18px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      border: 2px solid #ffd700;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+    }
+    input[type="text"]::placeholder { color: #94a3b8; }
+
     .action-btn {
-      width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 8px;
-      background: #2563eb; color: #fff; cursor: pointer; margin-bottom: 10px;
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 10px;
+      background: rgba(255, 42, 95, 0.2);
+      border: 2px solid #ff2a5f;
+      color: #fff;
+      text-shadow: 0 0 6px #ff2a5f;
+      box-shadow: 0 0 12px rgba(255, 42, 95, 0.45);
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: 0.15s;
     }
-    .action-btn.green { background: #16a34a; }
-    .action-btn.orange { background: #d97706; }
-    .action-btn.gray { background: #64748b; }
-    .action-btn.danger { background: #dc2626; font-size: 13px; padding: 10px; margin-top: 24px; }
+    .action-btn:hover { background: rgba(255, 42, 95, 0.4); }
+    .action-btn.green {
+      background: rgba(0, 255, 136, 0.18);
+      border-color: #00ff88;
+      text-shadow: 0 0 6px #00ff88;
+      box-shadow: 0 0 12px rgba(0, 255, 136, 0.45);
+    }
+    .action-btn.orange {
+      background: rgba(255, 215, 0, 0.18);
+      border-color: #ffd700;
+      color: #fef08a;
+      text-shadow: 0 0 6px #ffd700;
+      box-shadow: 0 0 12px rgba(255, 215, 0, 0.45);
+    }
+    .action-btn.gray {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: #00e5ff;
+      text-shadow: 0 0 6px #00e5ff;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+    }
+    .action-btn.danger {
+      background: rgba(220, 38, 38, 0.15);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      box-shadow: none;
+      font-size: 13px;
+      padding: 10px;
+      margin-top: 24px;
+    }
 
-    /* テーブル・QR */
+    /* テーブル・QR（QRは読み取り精度のため白背景プレート） */
     table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 6px; text-align: left; }
-    th { background: #f8fafc; font-size: 13px; color: #64748b; }
-    #qrcode { display: flex; justify-content: center; margin: 16px 0; }
-    .result-box { text-align: center; padding: 20px; border-radius: 10px; background: #f8fafc; margin: 16px 0; }
+    th, td { border-bottom: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 6px; text-align: left; }
+    th { color: #ffd700; font-size: 13px; }
+    .qr-plate {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 12px;
+      display: inline-block;
+      margin: 12px auto;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.6);
+    }
+    .result-box {
+      text-align: center;
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 215, 0, 0.35);
+      margin: 16px 0;
+      line-height: 1.6;
+    }
+    .score-pill {
+      background: rgba(255, 215, 0, 0.15);
+      border: 1.5px solid #ffd700;
+      color: #ffd700;
+      text-shadow: 0 0 8px #ffd700;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+    }
     .hidden { display: none; }
   </style>
 </head>
@@ -55,24 +265,26 @@
 
   <!-- ==================== 参加者画面 ==================== -->
   <div id="player-view" class="container hidden">
+    <div class="neon-header">🎄 CHRISTMAS NEON QUIZ 🎄</div>
+
     <!-- チーム登録前 -->
     <div id="register-box">
-      <h2>チーム登録</h2>
-      <p style="text-align:center; color:#666;">参加するチーム名を入力してください</p>
-      <input type="text" id="team-name-input" placeholder="例：チームA" maxlength="15" />
-      <button class="action-btn" id="register-btn">参加する</button>
+      <h2>🎅 チームエントリー</h2>
+      <p style="text-align:center; color:#cbd5e1;">参加するチーム名を入力してください</p>
+      <input type="text" id="team-name-input" placeholder="例：トナカイチーム" maxlength="15" />
+      <button class="action-btn green" id="register-btn">✨ クイズに参加する ✨</button>
     </div>
 
     <!-- チーム登録後 -->
     <div id="quiz-box" class="hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong id="display-team-name" style="font-size:18px;"></strong>
-        <span id="display-team-score" style="background:#1e293b; color:#fff; padding:4px 12px; border-radius:16px; font-weight:bold;">0 pt</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong id="display-team-name" style="font-size:18px; color:#fff; text-shadow:0 0 8px #00e5ff;"></strong>
+        <span id="display-team-score" class="score-pill">0 pt</span>
       </div>
 
       <div style="text-align:center;">
         <span id="player-status-badge" class="badge bg-wait">待機中</span>
-        <h2 id="player-q-title">第 1 問</h2>
+        <h2 id="player-q-title">🎄 第 1 問 🎄</h2>
       </div>
 
       <div class="grid-4">
@@ -83,46 +295,49 @@
       </div>
 
       <div id="player-message" class="result-box">
-        スライドに問題が表示されるまでお待ちください。
+        スライドに問題が表示されるまでお待ちください 🎁
       </div>
     </div>
   </div>
 
   <!-- ==================== 主催者画面 (?admin=1) ==================== -->
   <div id="admin-view" class="container hidden">
-    <h2>主催者コントロール画面</h2>
+    <div class="neon-header">🎄 HOST CONTROL PANEL 🎄</div>
+    <h2>🎅 主催者コントロール画面</h2>
     
-    <details style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:16px;">
-      <summary style="cursor:pointer; font-weight:bold;">📱 参加者用QRコードを表示（タップで開閉）</summary>
-      <div id="qrcode"></div>
-      <p id="share-url" style="font-size:12px; word-break:break-all; text-align:center; color:#475569;"></p>
+    <details style="background:rgba(255,255,255,0.06); border:1px solid rgba(0,255,136,0.4); padding:12px; border-radius:10px; margin-bottom:16px; text-align:center;">
+      <summary style="cursor:pointer; font-weight:bold; color:#00ff88;">📱 参加者用QRコードを表示（タップで開閉）</summary>
+      <div class="qr-plate">
+        <div id="qrcode"></div>
+      </div>
+      <p id="share-url" style="font-size:12px; word-break:break-all; color:#cbd5e1; margin:0;"></p>
     </details>
 
     <div style="text-align:center; margin-bottom:16px;">
       <span id="admin-status-badge" class="badge bg-wait">待機中</span>
-      <h2 id="admin-q-title" style="margin-bottom:4px;">第 1 問</h2>
-      <p id="answer-progress" style="margin:0; font-weight:bold; color:#2563eb;">回答状況：0 / 0 チーム</p>
+      <h2 id="admin-q-title" style="margin-bottom:4px;">🎄 第 1 問 🎄</h2>
+      <p id="answer-progress" style="margin:0; font-weight:bold; color:#00e5ff; text-shadow:0 0 8px rgba(0,229,255,0.6);">回答状況：0 / 0 チーム</p>
     </div>
 
     <!-- 進行ボタン -->
-    <button class="action-btn green" id="btn-open">① 回答受付スタート</button>
-    <button class="action-btn orange" id="btn-close">② 回答を締め切る</button>
+    <button class="action-btn green" id="btn-open">① 回答受付スタート 🔔</button>
+    <button class="action-btn orange" id="btn-close">② 回答を締め切る 🛑</button>
 
-    <div style="background:#f1f5f9; padding:12px; border-radius:8px; margin:12px 0;">
-      <p style="margin:0 0 8px 0; font-weight:bold; font-size:14px;">③ 正解を発表して採点する（10点加算）：</p>
+    <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,215,0,0.4); padding:12px; border-radius:10px; margin:12px 0;">
+      <p style="margin:0 0 10px 0; font-weight:bold; font-size:14px; color:#ffd700;">③ 正解を発表して採点する（10点加算）：</p>
       <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
-        <button class="action-btn" style="background:#ef4444; margin:0;" onclick="announceResult('A')">正解 A</button>
-        <button class="action-btn" style="background:#3b82f6; margin:0;" onclick="announceResult('B')">正解 B</button>
-        <button class="action-btn" style="background:#eab308; color:#111; margin:0;" onclick="announceResult('C')">正解 C</button>
-        <button class="action-btn" style="background:#22c55e; margin:0;" onclick="announceResult('D')">正解 D</button>
+        <button class="action-btn" style="border-color:#ff2a5f; margin:0;" onclick="announceResult('A')">正解 A</button>
+        <button class="action-btn" style="border-color:#00e5ff; margin:0;" onclick="announceResult('B')">正解 B</button>
+        <button class="action-btn" style="border-color:#ffd700; margin:0;" onclick="announceResult('C')">正解 C</button>
+        <button class="action-btn" style="border-color:#00ff88; margin:0;" onclick="announceResult('D')">正解 D</button>
       </div>
     </div>
 
-    <button class="action-btn gray" id="btn-next">④ 次の問題へ進む</button>
+    <button class="action-btn gray" id="btn-next">④ 次の問題へ進む 🛷</button>
 
-    <hr style="border:none; border-top:1px solid #e2e8f0; margin:20px 0;" />
+    <hr style="border:none; border-top:1px solid rgba(255,255,255,0.15); margin:20px 0;" />
 
-    <h3>参加チーム一覧・ランキング</h3>
+    <h3>🏆 参加チーム一覧・ランキング</h3>
     <table>
       <thead>
         <tr>
@@ -143,7 +358,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, update, onValue, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // ★ここにステップ1でコピーしたfirebaseConfigの中身を貼り付け★
+    // ★ここにあなたのfirebaseConfigを貼り付け★
 const firebaseConfig = {
   apiKey: "AIzaSyChi4GMXKd2jLRPRl-o0dtgrLUwwQqrTrs",
   authDomain: "quiz-app-ddcca.firebaseapp.com",
@@ -164,7 +379,6 @@ const firebaseConfig = {
     let currentGame = { questionNum: 1, status: "waiting", correctAnswer: "" };
     let allTeams = {};
 
-    // 初期ゲームデータが存在しなければ作成
     get(gameRef).then((snap) => {
       if (!snap.exists()) {
         set(gameRef, currentGame);
@@ -175,7 +389,6 @@ const firebaseConfig = {
       // ==================== 主催者モード ====================
       document.getElementById("admin-view").classList.remove("hidden");
 
-      // QRコード生成（?admin=1 を除いたURL）
       const playerUrl = window.location.origin + window.location.pathname;
       document.getElementById("share-url").textContent = playerUrl;
       new QRCode(document.getElementById("qrcode"), { text: playerUrl, width: 180, height: 180 });
@@ -190,7 +403,6 @@ const firebaseConfig = {
 
         Object.keys(teams).forEach((id) => {
           const t = teams[id];
-          // 二重採点防止
           if (t.answer === correctChoice && t.lastScoredQ !== currentGame.questionNum) {
             updates[`teams/${id}/score`] = (t.score || 0) + 10;
             updates[`teams/${id}/lastScoredQ`] = currentGame.questionNum;
@@ -223,17 +435,16 @@ const firebaseConfig = {
         }
       };
 
-      // リアルタイム監視（主催者）
       onValue(gameRef, (snap) => {
         if (!snap.exists()) return;
         currentGame = snap.val();
-        document.getElementById("admin-q-title").textContent = `第 ${currentGame.questionNum} 問`;
+        document.getElementById("admin-q-title").textContent = `🎄 第 ${currentGame.questionNum} 問 🎄`;
         const badge = document.getElementById("admin-status-badge");
         const statusMap = {
           waiting: ["準備中（待機）", "bg-wait"],
-          open: ["回答受付中！", "bg-open"],
-          closed: ["回答締め切り", "bg-closed"],
-          result: [`正解発表：${currentGame.correctAnswer}`, "bg-result"]
+          open: ["🔔 回答受付中！", "bg-open"],
+          closed: ["🛑 回答締め切り", "bg-closed"],
+          result: [`✨ 正解発表：${currentGame.correctAnswer}`, "bg-result"]
         };
         badge.textContent = statusMap[currentGame.status][0];
         badge.className = "badge " + statusMap[currentGame.status][1];
@@ -256,12 +467,13 @@ const firebaseConfig = {
         tbody.innerHTML = "";
         list.forEach((t, index) => {
           const tr = document.createElement("tr");
-          const ansDisplay = t.answer ? (currentGame.status === "open" ? "回答済" : t.answer) : "-";
+          const ansDisplay = t.answer ? (currentGame.status === "open" ? "✅ 済" : t.answer) : "-";
+          const rankIcon = index === 0 ? "👑 1位" : index === 1 ? "🥈 2位" : index === 2 ? "🥉 3位" : `${index + 1}位`;
           tr.innerHTML = `
-            <td>${index + 1}位</td>
+            <td>${rankIcon}</td>
             <td><strong>${escapeHtml(t.name)}</strong></td>
             <td>${ansDisplay}</td>
-            <td><strong>${t.score || 0} pt</strong></td>
+            <td style="color:#ffd700;"><strong>${t.score || 0} pt</strong></td>
           `;
           tbody.appendChild(tr);
         });
@@ -291,10 +503,9 @@ const firebaseConfig = {
       function initPlayerSession(id, name) {
         document.getElementById("register-box").classList.add("hidden");
         document.getElementById("quiz-box").classList.remove("hidden");
-        document.getElementById("display-team-name").textContent = name;
+        document.getElementById("display-team-name").textContent = "🎅 " + name;
 
         const myTeamRef = ref(db, `teams/${id}`);
-        // DB上にデータがなければ登録（リセット後の自動復旧も兼ねる）
         get(myTeamRef).then((snap) => {
           if (!snap.exists()) {
             set(myTeamRef, { name, score: 0, answer: "", lastScoredQ: 0 });
@@ -313,7 +524,6 @@ const firebaseConfig = {
 
         onValue(myTeamRef, (snap) => {
           if (!snap.exists()) {
-            // 主催者がリセットした場合に自動再登録
             set(myTeamRef, { name, score: 0, answer: "", lastScoredQ: 0 });
             return;
           }
@@ -330,7 +540,7 @@ const firebaseConfig = {
       }
 
       function updatePlayerUI(myData) {
-        document.getElementById("player-q-title").textContent = `第 ${currentGame.questionNum} 問`;
+        document.getElementById("player-q-title").textContent = `🎄 第 ${currentGame.questionNum} 問 🎄`;
         const badge = document.getElementById("player-status-badge");
         const msg = document.getElementById("player-message");
         const buttons = document.querySelectorAll(".choice-btn");
@@ -343,24 +553,24 @@ const firebaseConfig = {
         if (currentGame.status === "waiting") {
           badge.textContent = "準備中";
           badge.className = "badge bg-wait";
-          msg.innerHTML = "スライドに問題が表示されるまでお待ちください。";
+          msg.innerHTML = "スライドに問題が表示されるまでお待ちください 🎁";
         } else if (currentGame.status === "open") {
-          badge.textContent = "回答受付中！";
+          badge.textContent = "🔔 回答受付中！";
           badge.className = "badge bg-open";
           msg.innerHTML = myData.answer
-            ? `現在 <strong>「${myData.answer}」</strong> を選択中（締切まで変更できます）`
+            ? `現在 <strong style="color:#ffd700; font-size:20px;">「${myData.answer}」</strong> を選択中<br><span style="font-size:13px; color:#94a3b8;">（締め切りまで変更できます）</span>`
             : "A・B・C・D のいずれかをタップしてください！";
         } else if (currentGame.status === "closed") {
-          badge.textContent = "回答締め切り";
+          badge.textContent = "🛑 回答締め切り";
           badge.className = "badge bg-closed";
-          msg.innerHTML = `回答を締め切りました。<br>あなたの回答：<strong>${myData.answer || "未回答"}</strong>`;
+          msg.innerHTML = `回答を締め切りました！<br>あなたの回答：<strong style="color:#00e5ff; font-size:18px;">${myData.answer || "未回答"}</strong>`;
         } else if (currentGame.status === "result") {
-          badge.textContent = "正解発表";
+          badge.textContent = "✨ 正解発表 ✨";
           badge.className = "badge bg-result";
           const isCorrect = myData.answer === currentGame.correctAnswer;
           msg.innerHTML = isCorrect
-            ? `<div style="font-size:22px; color:#16a34a; font-weight:bold;">🎉 正解！（正解：${currentGame.correctAnswer}）</div>`
-            : `<div style="font-size:20px; color:#dc2626; font-weight:bold;">😢 残念…（正解：${currentGame.correctAnswer}）</div>あなたの回答：${myData.answer || "未回答"}`;
+            ? `<div style="font-size:24px; color:#00ff88; text-shadow:0 0 12px #00ff88; font-weight:bold;">🎉 MERRY CORRECT! 🎉</div><div style="margin-top:6px;">正解は <strong>${currentGame.correctAnswer}</strong>（+10pt 獲得！）</div>`
+            : `<div style="font-size:22px; color:#ff4d79; text-shadow:0 0 10px #ff2a5f; font-weight:bold;">❄️ 残念…！ ❄️</div><div style="margin-top:6px;">正解は <strong style="color:#ffd700;">${currentGame.correctAnswer}</strong>（あなたの回答：${myData.answer || "未回答"}）</div>`;
         }
       }
     }
