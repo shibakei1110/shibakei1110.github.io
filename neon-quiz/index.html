@@ -152,6 +152,60 @@
     }
     .animate-podium { animation: podiumRise 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 
+    /* 結果発表用：スポットライト・順位ドーン・優勝バーン・ドラムロール鼓動 */
+    @keyframes spotlightSweepL {
+      0%, 100% { transform: rotate(-28deg); opacity: 0.45; }
+      50% { transform: rotate(18deg); opacity: 0.75; }
+    }
+    @keyframes spotlightSweepR {
+      0%, 100% { transform: rotate(28deg); opacity: 0.45; }
+      50% { transform: rotate(-18deg); opacity: 0.75; }
+    }
+    .spotlight-beam-l {
+      position: absolute;
+      top: -15%;
+      left: 5%;
+      width: 34vw;
+      height: 140vh;
+      background: linear-gradient(180deg, rgba(0, 243, 255, 0.28) 0%, rgba(0, 243, 255, 0.04) 65%, transparent 100%);
+      clip-path: polygon(35% 0%, 65% 0%, 100% 100%, 0% 100%);
+      transform-origin: top center;
+      pointer-events: none;
+      animation: spotlightSweepL 5.5s ease-in-out infinite;
+    }
+    .spotlight-beam-r {
+      position: absolute;
+      top: -15%;
+      right: 5%;
+      width: 34vw;
+      height: 140vh;
+      background: linear-gradient(180deg, rgba(255, 215, 0, 0.28) 0%, rgba(255, 0, 127, 0.06) 65%, transparent 100%);
+      clip-path: polygon(35% 0%, 65% 0%, 100% 100%, 0% 100%);
+      transform-origin: top center;
+      pointer-events: none;
+      animation: spotlightSweepR 5.5s ease-in-out infinite;
+    }
+
+    @keyframes rankRevealPop {
+      0% { transform: scale(0.35) translateY(40px); opacity: 0; filter: brightness(2.2); }
+      65% { transform: scale(1.08) translateY(-6px); opacity: 1; filter: brightness(1.3); }
+      100% { transform: scale(1) translateY(0); opacity: 1; filter: brightness(1); }
+    }
+    .animate-rank-reveal { animation: rankRevealPop 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+    @keyframes drumrollPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(255, 215, 0, 0.5), inset 0 0 25px rgba(255, 215, 0, 0.3); }
+      50% { transform: scale(1.04); box-shadow: 0 0 70px rgba(255, 215, 0, 0.95), inset 0 0 45px rgba(255, 238, 0, 0.6); }
+    }
+    .drumroll-active-box { animation: drumrollPulse 0.28s ease-in-out infinite; }
+
+    @keyframes championPop {
+      0% { transform: scale(0.2) rotate(-5deg); opacity: 0; }
+      60% { transform: scale(1.08) rotate(1.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-champion { animation: championPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
     /* 紙吹雪 */
     @keyframes confettiFall {
       0% { transform: translateY(-15vh) rotate(0deg); opacity: 1; }
@@ -310,24 +364,67 @@
       </div>
 
       <!-- 🏆 司会者用：最終結果ダッシュボード（結果発表中のみ表示） -->
-      <div id="host-results-panel" class="hidden neon-card rounded-3xl p-6 border-amber-400/70 shadow-[0_0_40px_rgba(255,215,0,0.2)] space-y-5">
+      <div id="host-results-panel" class="hidden neon-card rounded-3xl p-5 sm:p-6 border-amber-400/70 shadow-[0_0_40px_rgba(255,215,0,0.2)] space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/30 pb-4">
           <div>
-            <div class="font-cyber text-xs font-black neon-text-gold tracking-widest">FINAL RESULTS DASHBOARD</div>
-            <h2 class="text-2xl font-black text-white mt-0.5">🏆 最終結果発表（プロジェクター＆子機に同期中）</h2>
+            <div class="font-cyber text-xs font-black neon-text-gold tracking-widest">FINAL RESULTS CONTROLLER</div>
+            <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">🏆 最終結果発表コントロール（プロジェクター連動）</h2>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="closeFinalResults()"
-              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs sm:text-sm font-bold cursor-pointer">
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs sm:text-sm font-bold cursor-pointer">
               ↩ 結果画面を閉じる
             </button>
             <button onclick="restartQuizFromFirst()"
-              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00f3ff] to-[#00ff88] text-[#050510] text-xs sm:text-sm font-black cursor-pointer">
-              🔄 スコアをリセットして第1問からやり直す
+              class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#00f3ff] to-[#00ff88] text-[#050510] text-xs sm:text-sm font-black cursor-pointer">
+              🔄 スコアをリセットして第1問から
             </button>
           </div>
         </div>
-        <div id="host-results-table" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+
+        <!-- ステップ発表ボタン群 -->
+        <div class="bg-[#04050d] border border-amber-400/40 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-black text-amber-300">🎬 順番に発表して盛り上げよう！（光っているボタンが次のステップです）</span>
+            <span id="host-results-step-badge" class="font-cyber text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/50">STANDBY</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button id="btn-res-3rd" onclick="revealResultStep('third')"
+              class="py-3.5 px-3 rounded-xl font-black text-sm bg-pink-600/25 hover:bg-pink-600/45 text-pink-200 border border-pink-500/60 cursor-pointer transition">
+              🥉 3位を発表！
+            </button>
+            <button id="btn-res-2nd" onclick="revealResultStep('second')"
+              class="py-3.5 px-3 rounded-xl font-black text-sm bg-cyan-600/25 hover:bg-cyan-600/45 text-cyan-200 border border-cyan-400/60 cursor-pointer transition">
+              🥈 2位を発表！
+            </button>
+            <button id="btn-res-drum" onclick="toggleDrumroll()"
+              class="py-3.5 px-3 rounded-xl font-black text-sm bg-amber-600/25 hover:bg-amber-600/45 text-amber-200 border border-amber-400/60 cursor-pointer transition">
+              🥁 ドラムロール再生
+            </button>
+            <button id="btn-res-1st" onclick="revealResultStep('first')"
+              class="py-3.5 px-3 rounded-xl font-black text-sm text-[#050510] bg-gradient-to-r from-[#ffd700] to-[#ffee00] hover:brightness-110 shadow-[0_0_20px_rgba(255,215,0,0.5)] cursor-pointer transition">
+              👑 1位を発表!!
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button id="btn-res-auto" onclick="startAutoRevealSequence()"
+              class="py-3 px-4 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-purple-600 to-pink-600 hover:brightness-110 text-white shadow-[0_0_18px_rgba(255,0,127,0.4)] cursor-pointer">
+              🎬 自動で順番に発表（3位 → 2位 → ドラムロール → 1位!!）
+            </button>
+            <button id="btn-res-all" onclick="revealResultStep('all')"
+              class="py-3 px-4 rounded-xl font-black text-xs sm:text-sm bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200 border border-emerald-400/60 cursor-pointer">
+              ✨ 全員まとめて表示（4位以降もオープン）
+            </button>
+          </div>
+        </div>
+
+        <!-- 司会者カンペ：全参加者の最終順位一覧 -->
+        <div>
+          <div class="text-xs font-bold text-emerald-300 mb-2">🤫 司会者カンペ：確定ランキング一覧</div>
+          <div id="host-results-table" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+        </div>
       </div>
 
       <!-- 通常司会進行エリア -->
@@ -439,40 +536,50 @@
           </div>
         </div>
 
-        <!-- 右サイドバー（4列） -->
+        <!-- 右サイドカラム（4列：QRコード参加 ＆ スコアボード） -->
         <div class="lg:col-span-4 flex flex-col gap-5">
-          <!-- QRコード -->
-          <div class="neon-card rounded-2xl p-5">
+
+          <!-- QRコード参加パネル -->
+          <div class="neon-card rounded-2xl p-5 text-center">
             <div class="flex items-center justify-between mb-3">
-              <span class="font-cyber text-xs font-bold neon-text-cyan">JOIN VIA QR</span>
-              <span class="font-cyber text-xs font-bold bg-slate-900 border border-cyan-500/40 px-2.5 py-1 rounded-lg">
-                ROOM: <strong id="host-room-code" class="neon-text-yellow tracking-widest">----</strong>
+              <span class="font-cyber text-xs font-black neon-text-cyan tracking-wider">📱 QR JOIN</span>
+              <span class="font-cyber text-xs font-black text-yellow-300 bg-yellow-500/15 border border-yellow-400/40 px-2.5 py-0.5 rounded-lg">
+                ROOM: <span id="host-room-code">----</span>
               </span>
             </div>
-            <div class="flex flex-col items-center bg-[#04050d] rounded-xl p-4 border border-cyan-500/20">
-              <div onclick="openQrModal()" title="クリックで拡大" class="bg-white p-2.5 rounded-xl cursor-pointer hover:scale-105 transition">
-                <div id="host-qrcode"></div>
-              </div>
-              <div class="mt-3 w-full grid grid-cols-2 gap-2">
-                <button onclick="openQrModal()" class="py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/50 text-xs font-bold cursor-pointer">🔍 拡大</button>
-                <button onclick="copyRoomUrl()" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold cursor-pointer">📋 URLコピー</button>
-              </div>
+
+            <div onclick="openQrModal()" title="クリックで拡大表示"
+              class="inline-block bg-white p-3 rounded-2xl shadow-[0_0_24px_rgba(0,243,255,0.35)] cursor-pointer hover:scale-[1.03] transition">
+              <div id="host-qrcode"></div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-2">QRクリックで会場向けに拡大表示</p>
+
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <button onclick="openQrModal()"
+                class="py-2 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/50 text-xs font-bold cursor-pointer">
+                🔍 QR拡大
+              </button>
+              <button onclick="copyRoomUrl()"
+                class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold cursor-pointer">
+                🔗 URLコピー
+              </button>
             </div>
           </div>
 
-          <!-- スコアボード -->
+          <!-- スコアボードパネル -->
           <div class="neon-card rounded-2xl p-5 flex-1 flex flex-col">
-            <div class="flex items-center justify-between mb-3 pb-2 border-b border-cyan-500/20">
-              <h3 class="font-cyber text-xs font-black neon-text-yellow flex items-center gap-2">
-                🏆 SCOREBOARD
-                <span id="host-player-count" class="bg-yellow-400/20 text-yellow-300 px-2 py-0.5 rounded-full text-[11px]">0</span>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-cyber text-xs font-black neon-text-yellow tracking-wider">
+                🏆 SCOREBOARD (<span id="host-player-count">0</span>)
               </h3>
-              <button onclick="resetAllScores()" class="text-[11px] text-slate-400 hover:text-rose-400 font-bold cursor-pointer">リセット</button>
+              <button onclick="resetAllScores()"
+                class="text-[11px] font-bold text-slate-400 hover:text-rose-400 cursor-pointer">
+                スコア初期化
+              </button>
             </div>
-            <div id="host-scoreboard-list" class="space-y-2 flex-1 overflow-y-auto max-h-[380px] pr-1">
-              <p class="text-xs text-slate-500 text-center py-6">QRコードから参加者を待っています…</p>
-            </div>
+            <div id="host-scoreboard-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1 flex-1"></div>
           </div>
+
         </div>
       </div>
     </section>
@@ -547,18 +654,45 @@
         </div>
       </div>
 
-      <!-- 🏆 最終結果発表オーバーレイ（TOP3立体表彰台＆4位以降） -->
-      <div id="proj-results-overlay" class="hidden fixed inset-0 z-50 bg-[#050510]/96 backdrop-blur-lg flex flex-col items-center justify-between p-6 sm:p-10 overflow-y-auto">
-        <div class="text-center">
-          <div class="font-cyber text-sm sm:text-lg font-black neon-text-cyan tracking-[0.3em]">GRAND FINALE</div>
-          <h2 class="text-4xl sm:text-6xl font-black neon-text-gold mt-1">🏆 最終結果発表 🏆</h2>
+      <!-- 🏆 最終結果発表オーバーレイ（超特大フォント＆ステップ発表演出） -->
+      <div id="proj-results-overlay" class="hidden fixed inset-0 z-50 bg-[#050510]/97 backdrop-blur-xl flex flex-col items-center justify-between p-5 sm:p-8 overflow-y-auto overflow-x-hidden">
+        <!-- スポットライト演出 -->
+        <div class="spotlight-beam-l"></div>
+        <div class="spotlight-beam-r"></div>
+
+        <!-- 画面上部：超巨大ネオン見出し -->
+        <div class="relative z-10 text-center w-full pt-1">
+          <div class="font-cyber text-base sm:text-2xl font-black neon-text-cyan tracking-[0.35em]">FINAL RESULTS</div>
+          <h2 class="font-black neon-text-gold mt-1 leading-tight" style="font-size: clamp(2.2rem, 5.2vw, 4.8rem);">
+            🏆 最終結果発表 🏆
+          </h2>
+          <div id="proj-results-subtitle" class="mt-2 font-black text-xl sm:text-3xl neon-text-yellow tracking-wider">
+            🥁 まもなく結果発表…！
+          </div>
         </div>
 
-        <!-- TOP3 立体ネオン表彰台 -->
-        <div id="proj-podium" class="w-full max-w-4xl flex items-end justify-center gap-3 sm:gap-6 my-6 min-h-[280px]"></div>
+        <!-- TOP3 超特大立体ネオン表彰台 -->
+        <div id="proj-podium" class="relative z-10 w-full max-w-6xl flex items-end justify-center gap-3 sm:gap-6 my-4 min-h-[320px] sm:min-h-[380px]"></div>
 
-        <!-- 4位以降ランキング -->
-        <div id="proj-results-rest" class="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-4"></div>
+        <!-- 4位以降 大きめネオンカード -->
+        <div id="proj-results-rest" class="relative z-10 w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 gap-3 pb-4"></div>
+
+        <!-- 👑 1位優勝バーン！特大スポットライト・バナー -->
+        <div id="proj-champion-banner" class="hidden fixed inset-0 z-[60] bg-[#050510]/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center overflow-hidden">
+          <div id="proj-champ-shockwaves" class="absolute inset-0 flex items-center justify-center pointer-events-none"></div>
+          <div class="relative z-10 animate-champion max-w-6xl w-full">
+            <div class="font-cyber font-black neon-text-gold tracking-[0.2em] mb-3" style="font-size: clamp(2rem, 4.5vw, 4.2rem);">
+              👑 優勝 / 1ST PLACE 👑
+            </div>
+            <div id="proj-champ-name" class="font-black text-white leading-tight break-words px-8 py-8 rounded-[2rem] bg-gradient-to-b from-amber-900/75 via-yellow-950/80 to-slate-950/90 border-4 border-[#ffd700] shadow-[0_0_90px_rgba(255,215,0,0.75)]"
+              style="font-size: clamp(3rem, 7.5vw, 7rem);">
+              ---
+            </div>
+            <div id="proj-champ-score" class="mt-6 font-cyber font-black neon-text-yellow" style="font-size: clamp(2.5rem, 5.5vw, 5rem);">
+              0 PT
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -626,11 +760,12 @@
         <div class="text-center">
           <div class="font-cyber text-xs font-black neon-text-gold tracking-widest">FINAL RESULT</div>
           <h2 class="text-2xl font-black text-white mt-1">🏆 最終結果発表 🏆</h2>
+          <p id="player-res-live-msg" class="text-sm font-black neon-text-cyan mt-2">🥁 結果発表中…スクリーンに注目！</p>
         </div>
 
         <div class="bg-[#04050d] border border-amber-400/50 rounded-2xl p-5 text-center">
           <div class="text-xs font-bold text-slate-400">あなたの最終順位</div>
-          <div id="player-res-rank" class="font-cyber text-5xl font-black neon-text-gold my-2">- 位</div>
+          <div id="player-res-rank" class="font-cyber text-5xl font-black neon-text-gold my-2">？？？</div>
           <div id="player-res-score" class="font-cyber text-2xl font-black neon-text-yellow">0 PT</div>
           <div id="player-res-stats" class="mt-2 text-xs font-bold text-slate-300">⭕ 正解 0回 / ❌ 誤答 0回</div>
         </div>
@@ -820,6 +955,13 @@
         revealInfo: null,
         wrongInfo: null,
         resultsTimestamp: 0,
+        resultsState: {
+          revealedRanks: [],
+          drumrollActive: false,
+          lastAction: 'init',
+          actionTimestamp: 0,
+          showChampionBanner: false
+        },
         players: {},
         buzzes: {}
       }
@@ -830,6 +972,8 @@
     let typewriterTimer = null;
     let typewriterRaf = null;
     let wrongResumeTimer = null;
+    let autoRevealTimers = [];
+    let championBannerTimer = null;
     let lastBuzzCount = 0;
     let lastRenderedSessionId = null;
     let lastRenderedChars = -1;
@@ -837,10 +981,12 @@
     let lastRevealTs = 0;
     let lastWrongTs = 0;
     let lastResultsTs = 0;
+    let lastResultsActionTs = 0;
 
     // 4. Web Audio API 効果音エンジン
     const SoundFX = {
       ctx: null,
+      drumrollInterval: null,
       init() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -879,14 +1025,45 @@
         this.tone(146.83, 'sawtooth', 0.2, 0, 0.26);
         this.tone(130.81, 'sawtooth', 0.42, 0.22, 0.28);
       },
-      fanfare() {
-        // ドラムロール風連打 → 和音ファンファーレ
-        for (let i = 0; i < 12; i++) {
-          this.tone(120 + (i % 2) * 25, 'triangle', 0.05, i * 0.06, 0.16);
+      jajan() {
+        // ジャジャン！（3位・2位発表用）
+        this.tone(261.63, 'sawtooth', 0.16, 0, 0.22);
+        this.tone(329.63, 'sawtooth', 0.16, 0, 0.18);
+        this.tone(392.0, 'sawtooth', 0.55, 0.16, 0.28);
+        this.tone(523.25, 'triangle', 0.6, 0.16, 0.26);
+      },
+      startDrumroll() {
+        this.stopDrumroll();
+        if (!state.soundEnabled) return;
+        this.init();
+        let step = 0;
+        this.drumrollInterval = setInterval(() => {
+          if (!state.soundEnabled) { this.stopDrumroll(); return; }
+          this.tone(115 + (step % 2) * 28, 'triangle', 0.048, 0, 0.2);
+          this.tone(240 + (step % 3) * 18, 'sawtooth', 0.03, 0, 0.06);
+          step++;
+        }, 62);
+      },
+      stopDrumroll() {
+        if (this.drumrollInterval) {
+          clearInterval(this.drumrollInterval);
+          this.drumrollInterval = null;
         }
-        const base = 0.78;
-        [523.25, 659.25, 783.99].forEach(f => this.tone(f, 'triangle', 0.25, base, 0.22));
-        [523.25, 659.25, 783.99, 1046.5].forEach(f => this.tone(f, 'sawtooth', 0.85, base + 0.24, 0.18));
+      },
+      fanfare() {
+        this.stopDrumroll();
+        // 豪華な優勝ファンファーレ
+        const notes = [
+          { f: 523.25, t: 0.0, d: 0.18 },
+          { f: 659.25, t: 0.16, d: 0.18 },
+          { f: 783.99, t: 0.32, d: 0.18 },
+          { f: 1046.5, t: 0.48, d: 0.95 },
+          { f: 783.99, t: 0.48, d: 0.95 },
+          { f: 659.25, t: 0.48, d: 0.95 },
+          { f: 523.25, t: 0.48, d: 0.95 }
+        ];
+        notes.forEach(n => this.tone(n.f, 'sawtooth', n.d, n.t, 0.18));
+        notes.forEach(n => this.tone(n.f, 'triangle', n.d, n.t, 0.2));
       }
     };
 
@@ -935,15 +1112,15 @@
       }
     }
 
-    function spawnShockwaves() {
-      const container = document.getElementById('proj-shockwave-container');
+    function spawnShockwaves(targetId = 'proj-shockwave-container') {
+      const container = document.getElementById(targetId);
       if (!container) return;
       container.innerHTML = '';
-      ['#00ff88', '#00f3ff', '#ffee00'].forEach((col, i) => {
+      ['#ffd700', '#00f3ff', '#ff007f', '#00ff88'].forEach((col, i) => {
         const ring = document.createElement('div');
         ring.className = 'shockwave';
         ring.style.borderColor = col;
-        ring.style.animationDelay = (i * 0.14) + 's';
+        ring.style.animationDelay = (i * 0.12) + 's';
         container.appendChild(ring);
       });
     }
@@ -1091,6 +1268,13 @@
         revealInfo: data.revealInfo || null,
         wrongInfo: data.wrongInfo || null,
         resultsTimestamp: data.resultsTimestamp || 0,
+        resultsState: data.resultsState || {
+          revealedRanks: [],
+          drumrollActive: false,
+          lastAction: 'init',
+          actionTimestamp: 0,
+          showChampionBanner: false
+        },
         players: data.players || {},
         buzzes: data.buzzes || {}
       };
@@ -1132,13 +1316,31 @@
         if (state.mode === 'projector') SoundFX.wrong();
       }
 
-      // 最終結果発表トリガー
-      if (state.room.status === 'results' && state.room.resultsTimestamp !== lastResultsTs) {
-        lastResultsTs = state.room.resultsTimestamp;
-        if (state.mode === 'projector' || state.mode === 'host') {
-          SoundFX.fanfare();
-          spawnConfetti(70);
+      // 最終結果ステップ発表トリガー
+      const rs = state.room.resultsState;
+      if (state.room.status === 'results' && rs && rs.actionTimestamp && rs.actionTimestamp !== lastResultsActionTs) {
+        lastResultsActionTs = rs.actionTimestamp;
+        const shouldPlayAudio = state.mode === 'projector' || state.mode === 'host';
+        if (rs.drumrollActive) {
+          if (shouldPlayAudio) SoundFX.startDrumroll();
+        } else {
+          SoundFX.stopDrumroll();
+          if (rs.lastAction === 'third' || rs.lastAction === 'second') {
+            if (shouldPlayAudio) SoundFX.jajan();
+            if (state.mode === 'projector') spawnConfetti(28);
+          } else if (rs.lastAction === 'first') {
+            if (shouldPlayAudio) SoundFX.fanfare();
+            if (state.mode === 'projector') {
+              spawnShockwaves('proj-champ-shockwaves');
+              spawnConfetti(90);
+            }
+          } else if (rs.lastAction === 'all') {
+            if (shouldPlayAudio) SoundFX.fanfare();
+            if (state.mode === 'projector') spawnConfetti(70);
+          }
         }
+      } else if (state.room.status !== 'results') {
+        SoundFX.stopDrumroll();
       }
 
       if (state.room.status === 'reading') startTypewriter();
@@ -1394,17 +1596,110 @@
 
     function showFinalResults() {
       if (wrongResumeTimer) { clearTimeout(wrongResumeTimer); wrongResumeTimer = null; }
+      stopAutoRevealSequence();
       writeRoomPatch({
         status: 'results',
         startedAt: null,
         buzzes: null,
         revealInfo: null,
         wrongInfo: null,
-        resultsTimestamp: Date.now()
+        resultsTimestamp: Date.now(),
+        resultsState: {
+          revealedRanks: [],
+          drumrollActive: false,
+          lastAction: 'init',
+          actionTimestamp: Date.now(),
+          showChampionBanner: false
+        }
       });
     }
 
+    function stopAutoRevealSequence() {
+      autoRevealTimers.forEach(t => clearTimeout(t));
+      autoRevealTimers = [];
+      if (championBannerTimer) { clearTimeout(championBannerTimer); championBannerTimer = null; }
+    }
+
+    function revealResultStep(step) {
+      if (state.room.status !== 'results') return;
+      const cur = state.room.resultsState || { revealedRanks: [] };
+      const revealed = Array.isArray(cur.revealedRanks) ? [...cur.revealedRanks] : [];
+
+      if (step === 'third' && !revealed.includes(3)) revealed.push(3);
+      if (step === 'second' && !revealed.includes(2)) revealed.push(2);
+      if (step === 'first' && !revealed.includes(1)) revealed.push(1);
+      if (step === 'all') {
+        [3, 2, 1, 'all'].forEach(v => { if (!revealed.includes(v)) revealed.push(v); });
+      }
+
+      const showChamp = step === 'first';
+      writeRoomPatch({
+        resultsState: {
+          revealedRanks: revealed,
+          drumrollActive: false,
+          lastAction: step,
+          actionTimestamp: Date.now(),
+          showChampionBanner: showChamp
+        }
+      });
+
+      if (showChamp) {
+        if (championBannerTimer) clearTimeout(championBannerTimer);
+        championBannerTimer = setTimeout(() => {
+          if (state.room.status === 'results' && state.room.resultsState && state.room.resultsState.showChampionBanner) {
+            writeRoomPatch({
+              resultsState: {
+                ...state.room.resultsState,
+                showChampionBanner: false
+              }
+            });
+          }
+        }, 3800);
+      }
+    }
+
+    function toggleDrumroll() {
+      if (state.room.status !== 'results') return;
+      const cur = state.room.resultsState || { revealedRanks: [], drumrollActive: false };
+      const nextDrum = !cur.drumrollActive;
+      writeRoomPatch({
+        resultsState: {
+          revealedRanks: Array.isArray(cur.revealedRanks) ? cur.revealedRanks : [],
+          drumrollActive: nextDrum,
+          lastAction: nextDrum ? 'drumroll' : 'drumroll_stop',
+          actionTimestamp: Date.now(),
+          showChampionBanner: false
+        }
+      });
+    }
+
+    function startAutoRevealSequence() {
+      if (state.room.status !== 'results') return;
+      stopAutoRevealSequence();
+      const ranked = getRankedPlayers();
+      let delay = 0;
+
+      if (ranked.length >= 3) {
+        autoRevealTimers.push(setTimeout(() => revealResultStep('third'), delay));
+        delay += 2200;
+      }
+      if (ranked.length >= 2) {
+        autoRevealTimers.push(setTimeout(() => revealResultStep('second'), delay));
+        delay += 2200;
+      }
+      autoRevealTimers.push(setTimeout(() => {
+        if (!state.room.resultsState.drumrollActive) toggleDrumroll();
+      }, delay));
+      delay += 2400;
+      autoRevealTimers.push(setTimeout(() => revealResultStep('first'), delay));
+      delay += 4200;
+      autoRevealTimers.push(setTimeout(() => revealResultStep('all'), delay));
+      showToast('🎬 オート発表シーケンスを開始しました！', 'pink');
+    }
+
     function closeFinalResults() {
+      stopAutoRevealSequence();
+      SoundFX.stopDrumroll();
       writeRoomPatch({ status: 'waiting' });
     }
 
@@ -1521,9 +1816,44 @@
       const ranked = getRankedPlayers();
 
       if (isResults) {
+        const rs = r.resultsState || { revealedRanks: [], drumrollActive: false };
+        const rev = Array.isArray(rs.revealedRanks) ? rs.revealedRanks : [];
+        const has3 = rev.includes(3) || rev.includes('all');
+        const has2 = rev.includes(2) || rev.includes('all');
+        const has1 = rev.includes(1) || rev.includes('all');
+        const hasAll = rev.includes('all');
+
+        // ドラムロールボタン表記切替
+        const btnDrum = document.getElementById('btn-res-drum');
+        if (btnDrum) {
+          btnDrum.textContent = rs.drumrollActive ? '⏹ ドラムロール停止' : '🥁 ドラムロール再生';
+          btnDrum.className = rs.drumrollActive
+            ? 'py-3.5 px-3 rounded-xl font-black text-sm bg-amber-400 text-[#050510] shadow-[0_0_25px_rgba(255,215,0,0.85)] animate-pulse cursor-pointer transition'
+            : 'py-3.5 px-3 rounded-xl font-black text-sm bg-amber-600/25 hover:bg-amber-600/45 text-amber-200 border border-amber-400/60 cursor-pointer transition';
+        }
+
+        // 次に押すべきボタンをハイライト
+        const nextHighlight = 'ring-4 ring-white/80 animate-pulse';
+        const btn3 = document.getElementById('btn-res-3rd');
+        const btn2 = document.getElementById('btn-res-2nd');
+        const btn1 = document.getElementById('btn-res-1st');
+        [btn3, btn2, btn1].forEach(b => b && b.classList.remove('ring-4', 'ring-white/80', 'animate-pulse', 'opacity-50'));
+        if (has3) btn3.classList.add('opacity-50');
+        if (has2) btn2.classList.add('opacity-50');
+        if (has1) btn1.classList.add('opacity-50');
+
+        if (!has3 && ranked.length >= 3) btn3.classList.add(...nextHighlight.split(' '));
+        else if (!has2 && ranked.length >= 2) btn2.classList.add(...nextHighlight.split(' '));
+        else if (!has1 && ranked.length >= 1) btn1.classList.add(...nextHighlight.split(' '));
+
+        const stepBadge = document.getElementById('host-results-step-badge');
+        if (stepBadge) {
+          stepBadge.textContent = rs.drumrollActive ? '🥁 DRUMROLL...' : (hasAll ? '✨ ALL OPEN' : (has1 ? '👑 1ST REVEALED' : (has2 ? '🥈 2ND REVEALED' : (has3 ? '🥉 3RD REVEALED' : 'STANDBY'))));
+        }
+
         const table = document.getElementById('host-results-table');
         table.innerHTML = ranked.length === 0
-          ? '<p class="text-sm text-slate-400 text-center py-6">参加者がいません</p>'
+          ? '<p class="text-sm text-slate-400 text-center py-6">参加者がいません（デモ子機やスマホから参加してください）</p>'
           : ranked.map(p => `
             <div class="flex items-center justify-between bg-[#04050d] border ${p.rank === 1 ? 'border-amber-400' : 'border-slate-800'} rounded-xl px-4 py-3">
               <div class="flex items-center gap-3">
@@ -1540,31 +1870,43 @@
         return;
       }
 
+      // 通常司会進行UIの更新
       const q = getHostQuestion(0);
       const nextQ = getHostQuestion(1);
       const buzzes = getSortedBuzzes();
-      const isLastQ = (r.currentQuestionIndex || 0) >= state.questions.length - 1;
+      const qIdx = r.currentQuestionIndex || 0;
+      const isLastQuestion = qIdx >= state.questions.length - 1;
 
-      document.getElementById('host-q-num').textContent = (r.currentQuestionIndex || 0) + 1;
+      document.getElementById('host-q-num').textContent = qIdx + 1;
       document.getElementById('host-q-total').textContent = state.questions.length;
-      document.getElementById('host-q-genre').textContent = q ? q.genre : '-';
+      document.getElementById('host-q-genre').textContent = q ? (q.genre || '一般') : '-';
       document.getElementById('host-kanpe-full').textContent = q ? q.text : '---';
       document.getElementById('host-kanpe-answer').textContent = q ? q.answer : '---';
-      document.getElementById('host-kanpe-next').textContent = isLastQ ? '（最終問題）' : (nextQ ? nextQ.text.slice(0, 22) + '…' : '---');
+      document.getElementById('host-kanpe-next').textContent = isLastQuestion ? '（最終問題）' : (nextQ ? nextQ.text : '---');
 
-      const badge = document.getElementById('host-phase-badge');
-      badge.textContent = r.status.toUpperCase();
+      const phaseBadge = document.getElementById('host-phase-badge');
+      const phaseMap = {
+        waiting: ['STANDBY', 'bg-slate-800 text-slate-300 border-slate-600'],
+        reading: ['READING', 'bg-cyan-500/20 text-cyan-300 border-cyan-400/60'],
+        paused: ['PAUSED', 'bg-yellow-500/20 text-yellow-300 border-yellow-400/60'],
+        buzzed: ['BUZZED!', 'bg-pink-500/25 text-pink-300 border-pink-500/70 animate-pulse'],
+        wrong_flash: ['WRONG', 'bg-rose-600/25 text-rose-300 border-rose-500/70'],
+        revealed: ['ANSWER OPEN', 'bg-emerald-500/25 text-emerald-300 border-emerald-400/60']
+      };
+      const [pLabel, pCls] = phaseMap[r.status] || phaseMap.waiting;
+      phaseBadge.textContent = pLabel;
+      phaseBadge.className = `font-cyber text-xs font-bold px-3 py-0.5 rounded-full border ${pCls}`;
 
-      document.getElementById('btn-start-resume').textContent = r.status === 'paused' ? '▶ 再開' : '▶ 問題スタート';
+      const btnStart = document.getElementById('btn-start-resume');
+      btnStart.textContent = (r.status === 'paused' && q && r.revealedChars < q.text.length) ? '▶ 続きから再開' : '▶ 問題スタート';
 
-      // 最終問題で正解/オープン後 → 「🏆 結果発表！」ボタンへ変化
-      const nextBtn = document.getElementById('btn-next-question');
-      if (isLastQ && r.status === 'revealed') {
-        nextBtn.textContent = '🏆 結果発表！';
-        nextBtn.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm text-[#050510] bg-gradient-to-r from-[#ffd700] to-[#ffee00] shadow-[0_0_22px_rgba(255,215,0,0.75)] animate-pulse cursor-pointer';
+      const btnNext = document.getElementById('btn-next-question');
+      if (isLastQuestion && r.status === 'revealed') {
+        btnNext.textContent = '🏆 結果発表！';
+        btnNext.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm text-[#050510] bg-gradient-to-r from-[#ffd700] to-[#ffee00] shadow-[0_0_20px_rgba(255,215,0,0.6)] animate-pulse cursor-pointer';
       } else {
-        nextBtn.textContent = '⏭ 次の問題へ';
-        nextBtn.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 cursor-pointer';
+        btnNext.textContent = '⏭ 次の問題へ';
+        btnNext.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 cursor-pointer';
       }
 
       if (r.status === 'waiting') {
@@ -1684,47 +2026,112 @@
         wrongOverlay.classList.add('hidden');
       }
 
-      // 最終結果オーバーレイ
+      // 最終結果オーバーレイ（超特大フォント＆ステップ発表）
       const resOverlay = document.getElementById('proj-results-overlay');
+      const champBanner = document.getElementById('proj-champion-banner');
       if (r.status === 'results') {
         resOverlay.classList.remove('hidden');
-        const podiumOrder = [ranked[1], ranked[0], ranked[2]]; // 左2位・中央1位・右3位
-        const styles = [
-          { h: 'h-40 sm:h-48', border: 'border-[#00f3ff]', bg: 'from-cyan-950/90 to-slate-950', text: 'neon-text-cyan', medal: '🥈', delay: '0.2s' },
-          { h: 'h-52 sm:h-64', border: 'border-[#ffd700]', bg: 'from-amber-900/90 to-slate-950', text: 'neon-text-gold', medal: '👑', delay: '0.05s' },
-          { h: 'h-32 sm:h-40', border: 'border-[#ff007f]', bg: 'from-pink-950/90 to-slate-950', text: 'neon-text-pink', medal: '🥉', delay: '0.35s' }
+        const rs = r.resultsState || { revealedRanks: [], drumrollActive: false, showChampionBanner: false };
+        const rev = Array.isArray(rs.revealedRanks) ? rs.revealedRanks : [];
+        const isAll = rev.includes('all');
+        const showRank = (rk) => isAll || rev.includes(rk);
+
+        // サブタイトル演出
+        const subEl = document.getElementById('proj-results-subtitle');
+        if (rs.drumrollActive) {
+          subEl.textContent = '🥁 栄えある第1位は…！？ 🥁';
+          subEl.className = 'mt-2 font-black text-2xl sm:text-4xl neon-text-gold animate-pulse tracking-wider';
+        } else if (showRank(1)) {
+          subEl.textContent = '✨ すべての順位が確定しました！おめでとうございます！ ✨';
+          subEl.className = 'mt-2 font-black text-xl sm:text-3xl neon-text-green tracking-wider';
+        } else if (showRank(2)) {
+          subEl.textContent = '🔥 いよいよ残すは第1位のみ…！ 🔥';
+          subEl.className = 'mt-2 font-black text-xl sm:text-3xl neon-text-pink tracking-wider';
+        } else if (showRank(3)) {
+          subEl.textContent = '⚡ 続いて第2位の発表です！ ⚡';
+          subEl.className = 'mt-2 font-black text-xl sm:text-3xl neon-text-cyan tracking-wider';
+        } else {
+          subEl.textContent = '🥁 まもなく結果発表…スクリーンに注目！';
+          subEl.className = 'mt-2 font-black text-xl sm:text-3xl neon-text-yellow tracking-wider';
+        }
+
+        // 1位優勝バーン！バナー
+        if (rs.showChampionBanner && ranked[0]) {
+          champBanner.classList.remove('hidden');
+          document.getElementById('proj-champ-name').textContent = ranked[0].name;
+          document.getElementById('proj-champ-score').textContent = `${ranked[0].score || 0} PT`;
+        } else {
+          champBanner.classList.add('hidden');
+        }
+
+        // TOP3 立体ネオン表彰台（左2位・中央1位・右3位）
+        const slots = [
+          { player: ranked[1], slotRank: 2, h: 'h-48 sm:h-60', border: 'border-[#00f3ff]', bg: 'from-cyan-950/90 to-slate-950', text: 'neon-text-cyan', medal: '🥈', nameClamp: 'clamp(1.6rem, 3.2vw, 3.2rem)', scoreClamp: 'clamp(1.8rem, 3.4vw, 3.2rem)' },
+          { player: ranked[0], slotRank: 1, h: 'h-60 sm:h-76', border: 'border-[#ffd700]', bg: 'from-amber-900/90 to-slate-950', text: 'neon-text-gold', medal: '👑', nameClamp: 'clamp(2.1rem, 4.4vw, 4.2rem)', scoreClamp: 'clamp(2.2rem, 4.2vw, 3.8rem)' },
+          { player: ranked[2], slotRank: 3, h: 'h-40 sm:h-48', border: 'border-[#ff007f]', bg: 'from-pink-950/90 to-slate-950', text: 'neon-text-pink', medal: '🥉', nameClamp: 'clamp(1.5rem, 2.8vw, 2.8rem)', scoreClamp: 'clamp(1.6rem, 3vw, 2.8rem)' }
         ];
-        document.getElementById('proj-podium').innerHTML = podiumOrder.map((p, idx) => {
-          if (!p) return '<div class="flex-1 max-w-[260px]"></div>';
-          const st = styles[idx];
+
+        document.getElementById('proj-podium').innerHTML = slots.map((st) => {
+          const p = st.player;
+          if (!p) return '<div class="flex-1 max-w-[340px]"></div>';
+          const isOpen = showRank(st.slotRank);
+          const isDrumTarget = st.slotRank === 1 && rs.drumrollActive && !isOpen;
+
+          if (!isOpen) {
+            return `
+              <div class="flex-1 max-w-[340px] flex flex-col items-center">
+                <div class="text-5xl sm:text-6xl mb-2 opacity-60">${st.medal}</div>
+                <div class="font-cyber font-black text-slate-400 mb-3" style="font-size: ${st.nameClamp};">？？？</div>
+                <div class="w-full ${st.h} rounded-t-3xl border-t-4 border-x-2 ${isDrumTarget ? 'border-[#ffd700] drumroll-active-box' : 'border-slate-700'} bg-gradient-to-b from-slate-900/90 to-[#050510] flex flex-col items-center justify-center p-4">
+                  <div class="font-cyber text-4xl sm:text-6xl font-black ${isDrumTarget ? 'neon-text-gold' : 'text-slate-600'}">${st.slotRank}位</div>
+                  ${isDrumTarget ? '<div class="mt-3 text-lg sm:text-2xl font-black neon-text-yellow">🥁 DRUMROLL...</div>' : ''}
+                </div>
+              </div>
+            `;
+          }
+
           return `
-            <div class="flex-1 max-w-[260px] flex flex-col items-center animate-podium" style="animation-delay:${st.delay}">
-              <div class="text-4xl sm:text-5xl mb-1">${st.medal}</div>
-              <div class="font-black text-xl sm:text-3xl text-white truncate max-w-full px-2">${escapeHtml(p.name)}</div>
-              <div class="font-cyber font-black text-2xl sm:text-3xl ${st.text} mb-2">${p.score || 0}<span class="text-xs ml-1">pt</span></div>
-              <div class="w-full ${st.h} rounded-t-3xl border-t-4 border-x-2 ${st.border} bg-gradient-to-b ${st.bg} flex flex-col items-center justify-center p-3 shadow-[0_0_30px_rgba(0,0,0,0.6)]">
-                <div class="font-cyber text-3xl sm:text-5xl font-black ${st.text}">${p.rank}位</div>
-                <div class="text-xs sm:text-sm font-bold text-slate-300 mt-2">⭕ ${p.correctCount || 0} / ❌ ${p.wrongCount || 0}</div>
+            <div class="flex-1 max-w-[340px] flex flex-col items-center animate-rank-reveal">
+              <div class="text-5xl sm:text-7xl mb-1">${st.medal}</div>
+              <div class="font-black text-white text-center leading-tight truncate max-w-full px-2" style="font-size: ${st.nameClamp};">
+                ${escapeHtml(p.name)}
+              </div>
+              <div class="font-cyber font-black ${st.text} my-1.5" style="font-size: ${st.scoreClamp};">
+                ${p.score || 0}<span class="text-base sm:text-xl ml-1">pt</span>
+              </div>
+              <div class="w-full ${st.h} rounded-t-3xl border-t-4 border-x-2 ${st.border} bg-gradient-to-b ${st.bg} flex flex-col items-center justify-center p-4 shadow-[0_0_40px_rgba(0,0,0,0.75)]">
+                <div class="font-cyber text-4xl sm:text-6xl font-black ${st.text}">${p.rank}位</div>
+                <div class="mt-3 flex items-center gap-3 text-base sm:text-xl font-black bg-[#050510]/65 px-4 py-1.5 rounded-full border border-white/15">
+                  <span class="text-emerald-400">⭕ ${p.correctCount || 0}</span>
+                  <span class="text-rose-400">❌ ${p.wrongCount || 0}</span>
+                </div>
               </div>
             </div>
           `;
         }).join('');
 
-        document.getElementById('proj-results-rest').innerHTML = ranked.slice(3).map(p => `
-          <div class="flex items-center justify-between bg-[#090c1e]/90 border border-slate-700 rounded-2xl px-5 py-3">
-            <div class="flex items-center gap-3">
-              <span class="font-cyber font-black text-lg text-slate-400">${p.rank}位</span>
-              <span class="font-black text-lg text-white">${escapeHtml(p.name)}</span>
+        // 4位以降（全員オープン時に大きく表示）
+        const restEl = document.getElementById('proj-results-rest');
+        if (isAll && ranked.length > 3) {
+          restEl.innerHTML = ranked.slice(3).map(p => `
+            <div class="flex items-center justify-between bg-[#090c1e]/95 border-2 border-cyan-500/40 rounded-2xl px-6 py-4 shadow-[0_0_20px_rgba(0,243,255,0.12)] animate-rank-reveal">
+              <div class="flex items-center gap-4 min-w-0">
+                <span class="font-cyber font-black text-2xl sm:text-3xl text-cyan-300 shrink-0">${p.rank}位</span>
+                <span class="font-black text-2xl sm:text-3xl text-white truncate">${escapeHtml(p.name)}</span>
+              </div>
+              <div class="flex items-center gap-4 text-base sm:text-xl font-black shrink-0">
+                <span class="text-emerald-400">⭕ ${p.correctCount || 0}</span>
+                <span class="text-rose-400">❌ ${p.wrongCount || 0}</span>
+                <span class="font-cyber font-black text-2xl sm:text-3xl neon-text-yellow ml-1">${p.score || 0}pt</span>
+              </div>
             </div>
-            <div class="flex items-center gap-3 text-sm font-bold">
-              <span class="text-emerald-400">⭕ ${p.correctCount || 0}</span>
-              <span class="text-rose-400">❌ ${p.wrongCount || 0}</span>
-              <span class="font-cyber font-black text-xl neon-text-yellow">${p.score || 0}pt</span>
-            </div>
-          </div>
-        `).join('');
+          `).join('');
+        } else {
+          restEl.innerHTML = '';
+        }
       } else {
         resOverlay.classList.add('hidden');
+        champBanner.classList.add('hidden');
       }
 
       // 下部スコアボード
@@ -1751,15 +2158,35 @@
       document.getElementById('player-results-panel').classList.toggle('hidden', !isResults);
 
       if (isResults) {
-        document.getElementById('player-res-rank').textContent = me ? `${me.rank} 位` : '- 位';
+        const rs = r.resultsState || { revealedRanks: [], drumrollActive: false };
+        const rev = Array.isArray(rs.revealedRanks) ? rs.revealedRanks : [];
+        const isAll = rev.includes('all');
+        const myRank = me ? me.rank : null;
+        const myRevealed = isAll || (myRank && rev.includes(myRank));
+
+        const msgEl = document.getElementById('player-res-live-msg');
+        if (rs.drumrollActive) {
+          msgEl.textContent = '🥁 ドラムロール中…栄えある1位は！？';
+        } else if (myRevealed && myRank === 1) {
+          msgEl.textContent = '👑 おめでとう！優勝（1位）！！ 🎉';
+        } else if (myRevealed) {
+          msgEl.textContent = `✨ お疲れさまでした！あなたは ${myRank} 位！`;
+        } else {
+          msgEl.textContent = '🥁 結果発表中…スクリーンに注目！';
+        }
+
+        document.getElementById('player-res-rank').textContent = myRevealed ? `${myRank} 位` : '？？？';
         document.getElementById('player-res-score').textContent = `${me ? (me.score || 0) : 0} PT`;
         document.getElementById('player-res-stats').textContent = `⭕ 正解 ${me ? (me.correctCount || 0) : 0}回 / ❌ 誤答 ${me ? (me.wrongCount || 0) : 0}回`;
-        document.getElementById('player-res-top3').innerHTML = ranked.slice(0, 3).map(p => `
-          <div class="flex items-center justify-between bg-[#04050d] border border-slate-800 rounded-xl px-4 py-2.5">
-            <span class="font-cyber font-black text-sm ${p.rank === 1 ? 'neon-text-gold' : 'text-cyan-300'}">${p.rank}位 ${escapeHtml(p.name)}</span>
-            <span class="font-cyber font-black text-sm neon-text-yellow">${p.score || 0}pt</span>
-          </div>
-        `).join('');
+        document.getElementById('player-res-top3').innerHTML = ranked.slice(0, 3).map((p, idx) => {
+          const open = isAll || rev.includes(idx + 1);
+          return `
+            <div class="flex items-center justify-between bg-[#04050d] border border-slate-800 rounded-xl px-4 py-2.5">
+              <span class="font-cyber font-black text-sm ${p.rank === 1 ? 'neon-text-gold' : 'text-cyan-300'}">${idx + 1}位 ${open ? escapeHtml(p.name) : '？？？'}</span>
+              <span class="font-cyber font-black text-sm neon-text-yellow">${open ? (p.score || 0) + 'pt' : '---'}</span>
+            </div>
+          `;
+        }).join('');
         return;
       }
 
