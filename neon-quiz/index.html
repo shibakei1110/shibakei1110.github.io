@@ -587,10 +587,50 @@
     <!-- #######################################################
          2. 📺 プロジェクター専用画面
          ####################################################### -->
-    <section id="projector-view" class="hidden fixed inset-0 z-30 bg-[#050510] flex flex-col justify-between p-5 sm:p-8 overflow-hidden">
+    <section id="projector-view" class="hidden fixed inset-0 z-30 bg-[#050510] flex flex-col justify-between p-3 sm:p-5 overflow-hidden">
       <!-- 背景グリッド -->
       <div class="pointer-events-none absolute inset-0 opacity-45"
         style="background-image: radial-gradient(circle at 20% 20%, rgba(0,243,255,0.14) 0%, transparent 45%), radial-gradient(circle at 80% 80%, rgba(255,0,127,0.14) 0%, transparent 45%), linear-gradient(rgba(0,243,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,243,255,0.06) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;">
+      </div>
+
+      <!-- 上部バー -->
+      <div class="relative z-10 flex items-center justify-between gap-4 shrink-0">
+        <div class="flex items-center gap-3 sm:gap-4">
+          <div class="font-cyber font-black text-xl sm:text-3xl tracking-wider">
+            <span class="neon-text-cyan">NEON</span> <span class="neon-text-pink">BUZZER</span>
+          </div>
+          <span class="font-cyber font-black text-lg sm:text-2xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 px-4 py-1 rounded-xl">
+            Q.<span id="proj-q-num">1</span>
+          </span>
+          <span id="proj-q-genre" class="text-sm sm:text-xl font-bold bg-pink-500/20 text-pink-300 border border-pink-500/50 px-3.5 py-1 rounded-xl">
+            ジャンル
+          </span>
+        </div>
+
+        <!-- 待機中QRコード（隅に表示） -->
+        <div id="proj-qr-wrapper" class="bg-white p-1.5 rounded-xl shadow-[0_0_20px_rgba(0,243,255,0.4)] flex flex-col items-center">
+          <div id="proj-qrcode"></div>
+          <div class="font-cyber text-[10px] font-black text-[#050510] mt-0.5">ROOM: <span id="proj-room-code">----</span></div>
+        </div>
+      </div>
+
+      <!-- 中央：早押しバナー ＆ 問題文（画面いっぱいに拡張） -->
+      <div class="relative z-10 flex-1 min-h-0 w-full flex flex-col items-center justify-center my-2 sm:my-3">
+        <div id="proj-buzz-banner" class="hidden mb-3 w-full rounded-2xl border-2 border-[#ffee00] bg-gradient-to-r from-[#2b1f00]/95 via-[#2a051d]/95 to-[#00222b]/95 px-6 py-3 text-center shadow-[0_0_45px_rgba(255,238,0,0.45)] animate-cutin shrink-0">
+          <div class="font-cyber text-xs sm:text-sm font-black text-[#ffee00] tracking-widest mb-0.5">⚡ 1ST BUZZER ⚡</div>
+          <div id="proj-buzz-winner-text" class="text-3xl sm:text-5xl font-black text-white"></div>
+        </div>
+
+        <div class="w-full flex-1 min-h-0 neon-card rounded-3xl px-6 py-6 sm:px-12 sm:py-10 lg:px-16 lg:py-12 border-2 border-cyan-400/60 shadow-[0_0_60px_rgba(0,243,255,0.2)] flex items-center justify-center overflow-hidden">
+          <p id="proj-question-display" class="w-full font-black leading-[1.35] tracking-wide text-white text-center break-words" style="font-size: clamp(2.6rem, 5.8vw, 6.8rem);">
+            <span class="font-cyber text-3xl sm:text-5xl neon-text-cyan opacity-85">STANDBY FOR NEXT QUESTION...</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- 下部スコアボード -->
+      <div class="relative z-10 w-full shrink-0">
+        <div id="proj-scoreboard" class="flex items-center justify-center flex-wrap gap-2"></div>
       </div>
 
       <!-- 上部バー -->
@@ -1415,9 +1455,17 @@
       });
       if (limit > prev) html += `<span>${escapeHtml(text.slice(prev, limit))}</span>`;
       if (!isFull && state.room.status === 'reading') {
-        html += `<span class="inline-block w-2.5 h-7 bg-[#00f3ff] ml-1 align-middle animate-pulse"></span>`;
+        html += `<span class="inline-block w-[0.25em] h-[0.95em] bg-[#00f3ff] ml-1.5 align-middle animate-pulse rounded-sm"></span>`;
       }
       return html;
+    }
+
+    // 問題文の文字数に応じてプロジェクター側の特大フォントサイズを自動調整
+    function getProjectorFontSize(textLen) {
+      if (textLen <= 28) return 'clamp(3.2rem, 6.8vw, 7.6rem)';
+      if (textLen <= 48) return 'clamp(2.8rem, 5.8vw, 6.4rem)';
+      if (textLen <= 75) return 'clamp(2.3rem, 4.7vw, 5.2rem)';
+      return 'clamp(1.9rem, 3.8vw, 4.2rem)';
     }
 
     function renderQuestionTextOnly(chars) {
@@ -1427,7 +1475,12 @@
       const hostEl = document.getElementById('host-question-display');
       if (hostEl) hostEl.innerHTML = html;
       const projEl = document.getElementById('proj-question-display');
-      if (projEl) projEl.innerHTML = html;
+      if (projEl) {
+        projEl.style.fontSize = getProjectorFontSize(q.text.length);
+        projEl.classList.remove('text-center');
+        projEl.classList.add('text-left');
+        projEl.innerHTML = html;
+      }
       const prog = document.getElementById('host-question-progress');
       if (prog) prog.style.width = `${Math.min(100, (chars / Math.max(1, q.text.length)) * 100)}%`;
     }
@@ -1992,7 +2045,11 @@
       document.getElementById('proj-qr-wrapper').classList.toggle('hidden', r.status !== 'waiting');
 
       if (r.status === 'waiting') {
-        document.getElementById('proj-question-display').innerHTML = '<span class="font-cyber text-2xl sm:text-4xl neon-text-cyan opacity-80">STANDBY FOR NEXT QUESTION...</span>';
+        const projEl = document.getElementById('proj-question-display');
+        projEl.style.fontSize = '';
+        projEl.classList.remove('text-left');
+        projEl.classList.add('text-center');
+        projEl.innerHTML = '<span class="font-cyber text-3xl sm:text-5xl neon-text-cyan opacity-85">STANDBY FOR NEXT QUESTION...</span>';
       } else {
         renderQuestionTextOnly(computeRevealedChars());
       }
