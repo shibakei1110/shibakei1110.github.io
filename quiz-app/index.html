@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4択クイズリモコン</title>
+  <!-- QRコード自動生成ライブラリ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f4f6f9; color: #222; }
+    .container { max-width: 600px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    h1, h2, h3 { margin-top: 0; text-align: center; }
+    .badge { display: inline-block; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-bottom: 12px; }
+    .bg-wait { background: #e2e8f0; color: #475569; }
+    .bg-open { background: #dcfce7; color: #166534; }
+    .bg-closed { background: #fef3c7; color: #92400e; }
+    .bg-result { background: #dbeafe; color: #1e40af; }
+
+    /* 参加者用4択ボタン */
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+    .choice-btn {
+      padding: 28px 10px; font-size: 32px; font-weight: bold; border: none; border-radius: 12px;
+      color: #fff; cursor: pointer; transition: transform 0.1s, opacity 0.2s;
+    }
+    .choice-btn:active { transform: scale(0.96); }
+    .choice-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .choice-btn.selected { outline: 5px solid #111; transform: scale(1.02); opacity: 1 !important; }
+    .btn-A { background: #ef4444; }
+    .btn-B { background: #3b82f6; }
+    .btn-C { background: #eab308; color: #111; }
+    .btn-D { background: #22c55e; }
+
+    /* フォーム・管理ボタン */
+    input[type="text"] { width: 100%; padding: 14px; font-size: 18px; border: 2px solid #cbd5e1; border-radius: 8px; margin-bottom: 12px; }
+    .action-btn {
+      width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 8px;
+      background: #2563eb; color: #fff; cursor: pointer; margin-bottom: 10px;
+    }
+    .action-btn.green { background: #16a34a; }
+    .action-btn.orange { background: #d97706; }
+    .action-btn.gray { background: #64748b; }
+    .action-btn.danger { background: #dc2626; font-size: 13px; padding: 10px; margin-top: 24px; }
+
+    /* テーブル・QR */
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 6px; text-align: left; }
+    th { background: #f8fafc; font-size: 13px; color: #64748b; }
+    #qrcode { display: flex; justify-content: center; margin: 16px 0; }
+    .result-box { text-align: center; padding: 20px; border-radius: 10px; background: #f8fafc; margin: 16px 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 参加者画面 ==================== -->
+  <div id="player-view" class="container hidden">
+    <!-- チーム登録前 -->
+    <div id="register-box">
+      <h2>チーム登録</h2>
+      <p style="text-align:center; color:#666;">参加するチーム名を入力してください</p>
+      <input type="text" id="team-name-input" placeholder="例：チームA" maxlength="15" />
+      <button class="action-btn" id="register-btn">参加する</button>
+    </div>
+
+    <!-- チーム登録後 -->
+    <div id="quiz-box" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong id="display-team-name" style="font-size:18px;"></strong>
+        <span id="display-team-score" style="background:#1e293b; color:#fff; padding:4px 12px; border-radius:16px; font-weight:bold;">0 pt</span>
+      </div>
+
+      <div style="text-align:center;">
+        <span id="player-status-badge" class="badge bg-wait">待機中</span>
+        <h2 id="player-q-title">第 1 問</h2>
+      </div>
+
+      <div class="grid-4">
+        <button class="choice-btn btn-A" data-choice="A">A</button>
+        <button class="choice-btn btn-B" data-choice="B">B</button>
+        <button class="choice-btn btn-C" data-choice="C">C</button>
+        <button class="choice-btn btn-D" data-choice="D">D</button>
+      </div>
+
+      <div id="player-message" class="result-box">
+        スライドに問題が表示されるまでお待ちください。
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 主催者画面 (?admin=1) ==================== -->
+  <div id="admin-view" class="container hidden">
+    <h2>主催者コントロール画面</h2>
+    
+    <details style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:16px;">
+      <summary style="cursor:pointer; font-weight:bold;">📱 参加者用QRコードを表示（タップで開閉）</summary>
+      <div id="qrcode"></div>
+      <p id="share-url" style="font-size:12px; word-break:break-all; text-align:center; color:#475569;"></p>
+    </details>
+
+    <div style="text-align:center; margin-bottom:16px;">
+      <span id="admin-status-badge" class="badge bg-wait">待機中</span>
+      <h2 id="admin-q-title" style="margin-bottom:4px;">第 1 問</h2>
+      <p id="answer-progress" style="margin:0; font-weight:bold; color:#2563eb;">回答状況：0 / 0 チーム</p>
+    </div>
+
+    <!-- 進行ボタン -->
+    <button class="action-btn green" id="btn-open">① 回答受付スタート</button>
+    <button class="action-btn orange" id="btn-close">② 回答を締め切る</button>
+
+    <div style="background:#f1f5f9; padding:12px; border-radius:8px; margin:12px 0;">
+      <p style="margin:0 0 8px 0; font-weight:bold; font-size:14px;">③ 正解を発表して採点する（10点加算）：</p>
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+        <button class="action-btn" style="background:#ef4444; margin:0;" onclick="announceResult('A')">正解 A</button>
+        <button class="action-btn" style="background:#3b82f6; margin:0;" onclick="announceResult('B')">正解 B</button>
+        <button class="action-btn" style="background:#eab308; color:#111; margin:0;" onclick="announceResult('C')">正解 C</button>
+        <button class="action-btn" style="background:#22c55e; margin:0;" onclick="announceResult('D')">正解 D</button>
+      </div>
+    </div>
+
+    <button class="action-btn gray" id="btn-next">④ 次の問題へ進む</button>
+
+    <hr style="border:none; border-top:1px solid #e2e8f0; margin:20px 0;" />
+
+    <h3>参加チーム一覧・ランキング</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>順位</th>
+          <th>チーム名</th>
+          <th>回答</th>
+          <th>スコア</th>
+        </tr>
+      </thead>
+      <tbody id="team-table-body"></tbody>
+    </table>
+
+    <button class="action-btn danger" id="btn-reset">⚠️ 全データリセット（新しいイベント開始時）</button>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, update, onValue, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // ★ここにステップ1でコピーしたfirebaseConfigの中身を貼り付け★
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const isAdmin = new URLSearchParams(window.location.search).get("admin") === "1";
+    const gameRef = ref(db, "game");
+    const teamsRef = ref(db, "teams");
+
+    let currentGame = { questionNum: 1, status: "waiting", correctAnswer: "" };
+    let allTeams = {};
+
+    // 初期ゲームデータが存在しなければ作成
+    get(gameRef).then((snap) => {
+      if (!snap.exists()) {
+        set(gameRef, currentGame);
+      }
+    });
+
+    if (isAdmin) {
+      // ==================== 主催者モード ====================
+      document.getElementById("admin-view").classList.remove("hidden");
+
+      // QRコード生成（?admin=1 を除いたURL）
+      const playerUrl = window.location.origin + window.location.pathname;
+      document.getElementById("share-url").textContent = playerUrl;
+      new QRCode(document.getElementById("qrcode"), { text: playerUrl, width: 180, height: 180 });
+
+      document.getElementById("btn-open").onclick = () => update(gameRef, { status: "open", correctAnswer: "" });
+      document.getElementById("btn-close").onclick = () => update(gameRef, { status: "closed" });
+
+      window.announceResult = async (correctChoice) => {
+        const snap = await get(teamsRef);
+        const teams = snap.val() || {};
+        const updates = {};
+
+        Object.keys(teams).forEach((id) => {
+          const t = teams[id];
+          // 二重採点防止
+          if (t.answer === correctChoice && t.lastScoredQ !== currentGame.questionNum) {
+            updates[`teams/${id}/score`] = (t.score || 0) + 10;
+            updates[`teams/${id}/lastScoredQ`] = currentGame.questionNum;
+          }
+        });
+
+        updates["game/status"] = "result";
+        updates["game/correctAnswer"] = correctChoice;
+        await update(ref(db), updates);
+      };
+
+      document.getElementById("btn-next").onclick = async () => {
+        const snap = await get(teamsRef);
+        const teams = snap.val() || {};
+        const updates = {};
+
+        Object.keys(teams).forEach((id) => {
+          updates[`teams/${id}/answer`] = "";
+        });
+        updates["game/questionNum"] = (currentGame.questionNum || 1) + 1;
+        updates["game/status"] = "waiting";
+        updates["game/correctAnswer"] = "";
+        await update(ref(db), updates);
+      };
+
+      document.getElementById("btn-reset").onclick = async () => {
+        if (confirm("全チームのスコアと問題番号をリセットしますか？")) {
+          await remove(teamsRef);
+          await set(gameRef, { questionNum: 1, status: "waiting", correctAnswer: "" });
+        }
+      };
+
+      // リアルタイム監視（主催者）
+      onValue(gameRef, (snap) => {
+        if (!snap.exists()) return;
+        currentGame = snap.val();
+        document.getElementById("admin-q-title").textContent = `第 ${currentGame.questionNum} 問`;
+        const badge = document.getElementById("admin-status-badge");
+        const statusMap = {
+          waiting: ["準備中（待機）", "bg-wait"],
+          open: ["回答受付中！", "bg-open"],
+          closed: ["回答締め切り", "bg-closed"],
+          result: [`正解発表：${currentGame.correctAnswer}`, "bg-result"]
+        };
+        badge.textContent = statusMap[currentGame.status][0];
+        badge.className = "badge " + statusMap[currentGame.status][1];
+        renderAdminTable();
+      });
+
+      onValue(teamsRef, (snap) => {
+        allTeams = snap.val() || {};
+        renderAdminTable();
+      });
+
+      function renderAdminTable() {
+        const list = Object.entries(allTeams).map(([id, data]) => ({ id, ...data }));
+        list.sort((a, b) => (b.score || 0) - (a.score || 0));
+
+        const answeredCount = list.filter((t) => t.answer).length;
+        document.getElementById("answer-progress").textContent = `回答状況：${answeredCount} / ${list.length} チーム`;
+
+        const tbody = document.getElementById("team-table-body");
+        tbody.innerHTML = "";
+        list.forEach((t, index) => {
+          const tr = document.createElement("tr");
+          const ansDisplay = t.answer ? (currentGame.status === "open" ? "回答済" : t.answer) : "-";
+          tr.innerHTML = `
+            <td>${index + 1}位</td>
+            <td><strong>${escapeHtml(t.name)}</strong></td>
+            <td>${ansDisplay}</td>
+            <td><strong>${t.score || 0} pt</strong></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+    } else {
+      // ==================== 参加者モード ====================
+      document.getElementById("player-view").classList.remove("hidden");
+
+      let teamId = localStorage.getItem("quiz_team_id");
+      let teamName = localStorage.getItem("quiz_team_name");
+
+      if (teamId && teamName) {
+        initPlayerSession(teamId, teamName);
+      }
+
+      document.getElementById("register-btn").onclick = () => {
+        const inputName = document.getElementById("team-name-input").value.trim();
+        if (!inputName) return alert("チーム名を入力してください");
+        teamId = "team_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        teamName = inputName;
+        localStorage.setItem("quiz_team_id", teamId);
+        localStorage.setItem("quiz_team_name", teamName);
+        initPlayerSession(teamId, teamName);
+      };
+
+      function initPlayerSession(id, name) {
+        document.getElementById("register-box").classList.add("hidden");
+        document.getElementById("quiz-box").classList.remove("hidden");
+        document.getElementById("display-team-name").textContent = name;
+
+        const myTeamRef = ref(db, `teams/${id}`);
+        // DB上にデータがなければ登録（リセット後の自動復旧も兼ねる）
+        get(myTeamRef).then((snap) => {
+          if (!snap.exists()) {
+            set(myTeamRef, { name, score: 0, answer: "", lastScoredQ: 0 });
+          }
+        });
+
+        let myData = { name, score: 0, answer: "" };
+
+        document.querySelectorAll(".choice-btn").forEach((btn) => {
+          btn.onclick = () => {
+            if (currentGame.status !== "open") return;
+            const choice = btn.dataset.choice;
+            update(myTeamRef, { answer: choice });
+          };
+        });
+
+        onValue(myTeamRef, (snap) => {
+          if (!snap.exists()) {
+            // 主催者がリセットした場合に自動再登録
+            set(myTeamRef, { name, score: 0, answer: "", lastScoredQ: 0 });
+            return;
+          }
+          myData = snap.val();
+          document.getElementById("display-team-score").textContent = `${myData.score || 0} pt`;
+          updatePlayerUI(myData);
+        });
+
+        onValue(gameRef, (snap) => {
+          if (!snap.exists()) return;
+          currentGame = snap.val();
+          updatePlayerUI(myData);
+        });
+      }
+
+      function updatePlayerUI(myData) {
+        document.getElementById("player-q-title").textContent = `第 ${currentGame.questionNum} 問`;
+        const badge = document.getElementById("player-status-badge");
+        const msg = document.getElementById("player-message");
+        const buttons = document.querySelectorAll(".choice-btn");
+
+        buttons.forEach((btn) => {
+          btn.disabled = currentGame.status !== "open";
+          btn.classList.toggle("selected", btn.dataset.choice === myData.answer);
+        });
+
+        if (currentGame.status === "waiting") {
+          badge.textContent = "準備中";
+          badge.className = "badge bg-wait";
+          msg.innerHTML = "スライドに問題が表示されるまでお待ちください。";
+        } else if (currentGame.status === "open") {
+          badge.textContent = "回答受付中！";
+          badge.className = "badge bg-open";
+          msg.innerHTML = myData.answer
+            ? `現在 <strong>「${myData.answer}」</strong> を選択中（締切まで変更できます）`
+            : "A・B・C・D のいずれかをタップしてください！";
+        } else if (currentGame.status === "closed") {
+          badge.textContent = "回答締め切り";
+          badge.className = "badge bg-closed";
+          msg.innerHTML = `回答を締め切りました。<br>あなたの回答：<strong>${myData.answer || "未回答"}</strong>`;
+        } else if (currentGame.status === "result") {
+          badge.textContent = "正解発表";
+          badge.className = "badge bg-result";
+          const isCorrect = myData.answer === currentGame.correctAnswer;
+          msg.innerHTML = isCorrect
+            ? `<div style="font-size:22px; color:#16a34a; font-weight:bold;">🎉 正解！（正解：${currentGame.correctAnswer}）</div>`
+            : `<div style="font-size:20px; color:#dc2626; font-weight:bold;">😢 残念…（正解：${currentGame.correctAnswer}）</div>あなたの回答：${myData.answer || "未回答"}`;
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+  </script>
+</body>
+</html>
