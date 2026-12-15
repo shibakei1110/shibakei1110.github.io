@@ -445,10 +445,10 @@
                 <!-- 進行速度 4段階 -->
                 <div class="flex items-center gap-1 bg-[#050510] p-1 rounded-xl border border-slate-800">
                   <span class="text-[10px] font-bold text-slate-400 px-1">速度:</span>
-                  <button onclick="setReadSpeed(140)" data-speed="140" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">ゆっくり</button>
+                  <button onclick="setReadSpeed(160)" data-speed="160" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">ゆっくり</button>
+                  <button onclick="setReadSpeed(120)" data-speed="120" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">やや遅</button>
                   <button onclick="setReadSpeed(85)" data-speed="85" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/50 cursor-pointer">標準</button>
-                  <button onclick="setReadSpeed(50)" data-speed="50" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">高速</button>
-                  <button onclick="setReadSpeed(25)" data-speed="25" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">超高速</button>
+                  <button onclick="setReadSpeed(55)" data-speed="55" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer">高速</button>
                 </div>
               </div>
             </div>
@@ -1004,6 +1004,8 @@
         speedMs: 85,
         readingStartedAt: null,
         baseChars: 0,
+        readingSessionId: null,
+        updatedAt: 0,
         revealInfo: null, // { type: 'correct'|'open', answer, winnerName, winnerIcon, timestamp }
         wrongInfo: null,  // { name, timestamp }
         players: {},
@@ -1014,9 +1016,12 @@
     let roomRef = null;
     let bcChannel = null;
     let typewriterTimer = null;
+    let typewriterRaf = null;
     let wrongResumeTimer = null;
     let lastBuzzCount = 0;
-    let lastTickedChar = 0;
+    let lastRenderedSessionId = null;
+    let lastRenderedChars = -1;
+    let lastAppliedUpdatedAt = 0;
     let lastRevealTs = 0;
     let lastWrongTs = 0;
 
@@ -1170,17 +1175,18 @@
     // 6. 状態同期（Firebase Realtime Database ＋ BroadcastChannel）
     // =========================================================
     function writeRoomPatch(patch) {
+      const stampedPatch = { ...patch, updatedAt: Date.now() };
       // ローカル状態を即時更新
-      applyLocalPatch(patch);
-      // Firebaseへ書き込み
+      applyLocalPatch(stampedPatch);
+      // Firebaseへ書き込み（イベント発生時のみ1回だけ送信）
       if (db && roomRef && isFirebaseLive) {
         try {
-          roomRef.update(patch);
+          roomRef.update(stampedPatch);
         } catch (e) {
           console.warn('Firebase update error:', e);
         }
       }
-      // 同一ブラウザタブ間同期（プロジェクター別ウィンドウやオフライン時用）
+      // 同一PC内の別ウィンドウ（プロジェクター等）へラグ0msで即時同期
       if (bcChannel) {
         try {
           bcChannel.postMessage({ type: 'ROOM_STATE', room: state.room });
@@ -1223,13 +1229,13 @@
       if (hostRoom) hostRoom.textContent = roomId;
       if (projRoom) projRoom.textContent = roomId;
 
-      // BroadcastChannel セットアップ
+      // BroadcastChannel セットアップ（同一PC内のプロジェクター画面とラグ0ms同期）
       if (typeof BroadcastChannel !== 'undefined') {
         bcChannel = new BroadcastChannel('neon_quiz_sync_' + roomId);
         bcChannel.onmessage = (ev) => {
           const msg = ev.data;
           if (!msg) return;
-          if (msg.type === 'ROOM_STATE' && !isFirebaseLive) {
+          if (msg.type === 'ROOM_STATE' && state.mode !== 'host') {
             handleRoomStateUpdated(msg.room);
           } else if (msg.type === 'PLAYER_BUZZ' && state.mode === 'host' && !isFirebaseLive) {
             registerBuzzLocal(msg.player, msg.buzz);
@@ -1287,6 +1293,13 @@
     }
 
     function handleRoomStateUpdated(data) {
+      if (!data) return;
+      // 古いタイムスタンプによる状態巻き戻りを防止
+      if (data.updatedAt && lastAppliedUpdatedAt && data.updatedAt < lastAppliedUpdatedAt) {
+        return;
+      }
+      if (data.updatedAt) lastAppliedUpdatedAt = data.updatedAt;
+
       state.room = {
         status: data.status || 'waiting',
         currentQuestionIndex: data.currentQuestionIndex || 0,
@@ -1296,11 +1309,19 @@
         speedMs: data.speedMs || 85,
         readingStartedAt: data.readingStartedAt || null,
         baseChars: data.baseChars || 0,
+        readingSessionId: data.readingSessionId || null,
+        updatedAt: data.updatedAt || 0,
         revealInfo: data.revealInfo || null,
         wrongInfo: data.wrongInfo || null,
         players: data.players || {},
         buzzes: data.buzzes || {}
       };
+
+      // 新しい読み上げセッションまたは待機状態になったら文字数キャッシュを必ずリセット
+      if (state.room.readingSessionId !== lastRenderedSessionId || state.room.status === 'waiting') {
+        lastRenderedSessionId = state.room.readingSessionId;
+        lastRenderedChars = -1;
+      }
 
       const buzzes = getSortedBuzzes();
 
@@ -1355,7 +1376,7 @@
     }
 
     // =========================================================
-    // 7. 徐々に文字が出る問題文エンジン（タイプライター）
+    // 7. 徐々に文字が出る問題文エンジン（ハイブリッド描画）
     // =========================================================
     function computeRevealedChars() {
       const q = getActiveQuestion();
@@ -1368,37 +1389,60 @@
       return state.room.revealedChars || 0;
     }
 
-    function startTypewriter() {
-      if (typewriterTimer) return;
-      typewriterTimer = setInterval(() => {
-        const q = getActiveQuestion();
-        if (!q || state.room.status !== 'reading') {
-          stopTypewriter();
-          return;
-        }
-        const chars = computeRevealedChars();
-        if (chars > lastTickedChar) {
+    function renderTypewriterTick() {
+      const q = getActiveQuestion();
+      if (!q || state.room.status !== 'reading') {
+        stopTypewriter();
+        return;
+      }
+      const chars = computeRevealedChars();
+      // 文字数が変化したときだけDOM更新（無駄な再描画を防止）
+      if (chars !== lastRenderedChars) {
+        if (chars > lastRenderedChars && lastRenderedChars >= 0) {
           if (state.mode === 'host' || state.mode === 'projector') SoundFX.typeTick();
-          lastTickedChar = chars;
-          renderQuestionTextOnly(chars);
         }
-        if (chars >= q.text.length) {
-          stopTypewriter();
-          if (state.mode === 'host') {
-            writeRoomPatch({
-              status: 'paused',
-              revealedChars: q.text.length,
-              readingStartedAt: null
-            });
+        lastRenderedChars = chars;
+        renderQuestionTextOnly(chars);
+      }
+      if (chars >= q.text.length) {
+        stopTypewriter();
+        if (state.mode === 'host') {
+          writeRoomPatch({
+            status: 'paused',
+            revealedChars: q.text.length,
+            readingStartedAt: null
+          });
+        }
+      }
+    }
+
+    function startTypewriter() {
+      // 拡張ディスプレイ（非アクティブウィンドウ）でも止まらないよう rAF + setInterval(33ms) のハイブリッド方式
+      if (!typewriterTimer) {
+        typewriterTimer = setInterval(renderTypewriterTick, 33);
+      }
+      if (!typewriterRaf) {
+        const rafLoop = () => {
+          if (state.room.status !== 'reading') {
+            typewriterRaf = null;
+            return;
           }
-        }
-      }, 25);
+          renderTypewriterTick();
+          typewriterRaf = requestAnimationFrame(rafLoop);
+        };
+        typewriterRaf = requestAnimationFrame(rafLoop);
+      }
+      renderTypewriterTick();
     }
 
     function stopTypewriter() {
       if (typewriterTimer) {
         clearInterval(typewriterTimer);
         typewriterTimer = null;
+      }
+      if (typewriterRaf) {
+        cancelAnimationFrame(typewriterRaf);
+        typewriterRaf = null;
       }
     }
 
@@ -1450,7 +1494,9 @@
       const q = getHostQuestion(0);
       if (!q) return;
       SoundFX.startQuestion();
-      lastTickedChar = 0;
+      const now = Date.now();
+      lastRenderedSessionId = now;
+      lastRenderedChars = -1;
 
       const patch = {
         status: 'reading',
@@ -1458,7 +1504,8 @@
         revealedChars: 0,
         baseChars: 0,
         slashIndices: [],
-        readingStartedAt: Date.now(),
+        readingStartedAt: now,
+        readingSessionId: now,
         revealInfo: null,
         wrongInfo: null,
         buzzes: null
@@ -1478,8 +1525,10 @@
         const q = getHostQuestion(0);
         const chars = state.room.revealedChars || 0;
         if (chars >= q.text.length) return;
-        lastTickedChar = chars;
-        writeRoomPatch({ status: 'reading', baseChars: chars, readingStartedAt: Date.now() });
+        const now = Date.now();
+        lastRenderedSessionId = now;
+        lastRenderedChars = -1;
+        writeRoomPatch({ status: 'reading', baseChars: chars, readingStartedAt: now, readingSessionId: now });
       }
     }
 
@@ -1553,9 +1602,10 @@
     function setReadSpeed(ms) {
       const isReading = state.room.status === 'reading';
       const chars = computeRevealedChars();
+      const now = Date.now();
       writeRoomPatch({
         speedMs: ms,
-        ...(isReading ? { baseChars: chars, readingStartedAt: Date.now() } : {})
+        ...(isReading ? { baseChars: chars, readingStartedAt: now, readingSessionId: now } : {})
       });
     }
 
@@ -1608,13 +1658,16 @@
           if (state.room.status !== 'wrong_flash') return;
           const currentQ = getHostQuestion(0);
           const hasMoreChars = currentQ && stoppedChars < currentQ.text.length;
-          lastTickedChar = stoppedChars;
+          const now = Date.now();
+          lastRenderedSessionId = now;
+          lastRenderedChars = -1;
 
           writeRoomPatch({
             status: hasMoreChars ? 'reading' : 'paused',
             baseChars: stoppedChars,
             revealedChars: stoppedChars,
-            readingStartedAt: hasMoreChars ? Date.now() : null,
+            readingStartedAt: hasMoreChars ? now : null,
+            readingSessionId: now,
             wrongInfo: null
           });
         }, 1200);
