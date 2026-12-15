@@ -1,1804 +1,2040 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NEON MEKURI BOARD - プロジェクター用めくり表示アプリ</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON BUZZER QUIZ | QRコード接続・早押しクイズ</title>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: 太ゴシック / 明朝 / ポップ / サイバー欧文 -->
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Firebase v9 compat CDN -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&family=Noto+Sans+JP:wght@700;900&family=Noto+Serif+JP:wght@700;900&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --bg-base: #04060d;
-      --neon-primary: #00f3ff;
-      --neon-secondary: #ff00e5;
-      --neon-text: #eefcff;
-      --neon-answer: #fff0fc;
-      --seal-bg-1: #ff00e5;
-      --seal-bg-2: #8a00ff;
-      --seal-border: #ff8ef5;
-      --grid-color: rgba(0, 243, 255, 0.08);
-      --glow-mult: 1;
-      --font-main: 'Noto Sans JP', sans-serif;
-    }
-
-    /* カラーテーマ定義 */
-    body[data-theme="cyan-magenta"] {
-      --neon-primary: #00f3ff;
-      --neon-secondary: #ff00e5;
-      --neon-text: #f0fdff;
-      --neon-answer: #ffe6fc;
-      --seal-bg-1: #ff00cc;
-      --seal-bg-2: #6e00ff;
-      --seal-border: #ff99f0;
-      --grid-color: rgba(0, 243, 255, 0.08);
-    }
-    body[data-theme="lime-yellow"] {
-      --neon-primary: #39ff14;
-      --neon-secondary: #ffe600;
-      --neon-text: #f3fff0;
-      --neon-answer: #fffde6;
-      --seal-bg-1: #ffcc00;
-      --seal-bg-2: #ff6600;
-      --seal-border: #fff399;
-      --grid-color: rgba(57, 255, 20, 0.08);
-    }
-    body[data-theme="pink-blue"] {
-      --neon-primary: #ff2a85;
-      --neon-secondary: #00b7ff;
-      --neon-text: #fff0f6;
-      --neon-answer: #e6f8ff;
-      --seal-bg-1: #0099ff;
-      --seal-bg-2: #3b00ff;
-      --seal-border: #99e2ff;
-      --grid-color: rgba(255, 42, 133, 0.08);
-    }
-    body[data-theme="amber-red"] {
-      --neon-primary: #ff9d00;
-      --neon-secondary: #ff1e42;
-      --neon-text: #fff8eb;
-      --neon-answer: #ffe8ec;
-      --seal-bg-1: #ff1e42;
-      --seal-bg-2: #990024;
-      --seal-border: #ff99a8;
-      --grid-color: rgba(255, 157, 0, 0.08);
-    }
-
-    /* 発光強度 */
-    body[data-glow="high"] {
-      --glow-mult: 1.35;
-    }
-    body[data-glow="medium"] {
-      --glow-mult: 0.85;
-    }
-    body[data-glow="crisp"] {
-      --glow-mult: 0.25;
-    }
-
-    /* フォント切替 */
-    body[data-font="gothic"] {
-      --font-main: 'Noto Sans JP', sans-serif;
-    }
-    body[data-font="mincho"] {
-      --font-main: 'Noto Serif JP', serif;
-    }
-    body[data-font="pop"] {
-      --font-main: 'M PLUS Rounded 1c', sans-serif;
+      --bg-dark: #050510;
+      --neon-cyan: #00f3ff;
+      --neon-pink: #ff007f;
+      --neon-yellow: #ffee00;
+      --neon-green: #00ff88;
+      --neon-gold: #ffd700;
     }
 
     * {
       box-sizing: border-box;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(0, 243, 255, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(255, 0, 127, 0.1) 0%, transparent 45%),
+        linear-gradient(rgba(0, 243, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 243, 255, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      background-attachment: fixed;
+    }
+
+    .font-cyber { font-family: 'Orbitron', sans-serif; }
+
+    /* ネオン発光テキスト */
+    .neon-text-cyan { color: var(--neon-cyan); text-shadow: 0 0 8px rgba(0,243,255,0.8), 0 0 20px rgba(0,243,255,0.4); }
+    .neon-text-pink { color: var(--neon-pink); text-shadow: 0 0 8px rgba(255,0,127,0.85), 0 0 22px rgba(255,0,127,0.45); }
+    .neon-text-yellow { color: var(--neon-yellow); text-shadow: 0 0 8px rgba(255,238,0,0.8), 0 0 20px rgba(255,238,0,0.4); }
+    .neon-text-green { color: var(--neon-green); text-shadow: 0 0 8px rgba(0,255,136,0.8), 0 0 20px rgba(0,255,136,0.4); }
+    .neon-text-gold { color: var(--neon-gold); text-shadow: 0 0 10px rgba(255,215,0,0.9), 0 0 26px rgba(255,215,0,0.5); }
+
+    /* ネオンカード */
+    .neon-card {
+      background: rgba(10, 12, 28, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      box-shadow: 0 0 22px rgba(0, 243, 255, 0.08);
+    }
+    .neon-card-pink {
+      background: rgba(20, 8, 26, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 0, 127, 0.45);
+      box-shadow: 0 0 24px rgba(255, 0, 127, 0.15);
+    }
+    .neon-card-green {
+      background: rgba(6, 22, 16, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 255, 136, 0.45);
+      box-shadow: 0 0 24px rgba(0, 255, 136, 0.14);
+    }
+
+    /* 早押しスラッシュ */
+    .quiz-slash {
+      display: inline-block;
+      color: var(--neon-pink);
+      font-weight: 900;
+      margin: 0 3px;
+      text-shadow: 0 0 10px #ff007f, 0 0 24px #ff007f;
+      animation: slashPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes slashPop {
+      0% { transform: scale(2.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 早押し画面枠フラッシュ */
+    #screen-flash-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      opacity: 0;
+      box-shadow: inset 0 0 90px 24px var(--neon-pink), inset 0 0 160px 40px var(--neon-cyan);
+    }
+    #screen-flash-overlay.flash-active {
+      animation: neonFlash 0.7s ease-out forwards;
+    }
+    @keyframes neonFlash {
+      0% { opacity: 1; }
+      35% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+
+    /* カットイン・バーン演出 */
+    @keyframes cutIn {
+      0% { opacity: 0; transform: translateX(-36px) scale(0.88); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .animate-cutin { animation: cutIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes boomPop {
+      0% { transform: scale(0.25) rotate(-4deg); opacity: 0; }
+      55% { transform: scale(1.08) rotate(1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-boom { animation: boomPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+    @keyframes shockwaveRing {
+      0% { transform: scale(0.2); opacity: 0.95; border-width: 14px; }
+      100% { transform: scale(3); opacity: 0; border-width: 2px; }
+    }
+    .shockwave {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 9999px;
+      border-style: solid;
+      pointer-events: none;
+      animation: shockwaveRing 0.9s ease-out forwards;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-16px); }
+      40% { transform: translateX(16px); }
+      60% { transform: translateX(-10px); }
+      80% { transform: translateX(10px); }
+    }
+    .animate-wrong-shake { animation: wrongShake 0.45s ease-in-out; }
+
+    /* 表彰台ポップアップ */
+    @keyframes podiumRise {
+      0% { transform: translateY(60px) scale(0.9); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .animate-podium { animation: podiumRise 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+    /* 紙吹雪 */
+    @keyframes confettiFall {
+      0% { transform: translateY(-15vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: 0;
+      pointer-events: none;
+      z-index: 90;
+      animation: confettiFall linear forwards;
+    }
+
+    /* 巨大ネオン早押しボタン */
+    .neon-buzzer-btn {
+      background: radial-gradient(circle at 35% 30%, #ff4da6, #ff007f 55%, #7a003d 100%);
+      border: 4px solid #ff99cc;
+      color: #ffffff;
+      box-shadow: 0 12px 0 #4d0026, 0 0 38px rgba(255, 0, 127, 0.75), inset 0 6px 14px rgba(255, 255, 255, 0.45);
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-
-    input, textarea {
-      user-select: text;
+    .neon-buzzer-btn:active:not(:disabled) {
+      transform: translateY(10px) scale(0.96);
+      box-shadow: 0 2px 0 #4d0026, 0 0 28px rgba(255, 0, 127, 0.9);
+    }
+    .neon-buzzer-btn:disabled {
+      background: radial-gradient(circle at 35% 30%, #334155, #1e293b 65%, #0f172a 100%);
+      border-color: #475569;
+      box-shadow: 0 8px 0 #020617;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .neon-buzzer-btn.winner-state {
+      background: radial-gradient(circle at 35% 30%, #80ffb3, #00ff88 55%, #008044 100%);
+      border-color: #ffee00;
+      color: #050510;
+      box-shadow: 0 10px 0 #004d26, 0 0 50px rgba(0, 255, 136, 0.95);
+    }
+    .neon-buzzer-btn.locked-state {
+      background: radial-gradient(circle at 35% 30%, #7f1d1d, #450a0a 70%, #1c0404 100%);
+      border-color: #ef4444;
+      color: #fca5a5;
+      box-shadow: 0 8px 0 #260303;
     }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: var(--bg-base);
-      color: var(--neon-text);
-      font-family: var(--font-main);
-    }
-
-    .font-cyber {
-      font-family: 'Orbitron', sans-serif;
-    }
-
-    /* サイバー背景グリッド＆スキャンライン */
-    .cyber-bg {
-      position: fixed;
-      inset: 0;
-      background:
-        radial-gradient(circle at 50% 45%, rgba(16, 28, 56, 0.72) 0%, rgba(4, 6, 13, 0.98) 78%),
-        linear-gradient(var(--grid-color) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
-      background-size: 100% 100%, 48px 48px, 48px 48px;
-      background-position: center center;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .scanlines {
-      position: fixed;
-      inset: 0;
-      background: repeating-linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, 0.018) 0px,
-        rgba(255, 255, 255, 0.018) 1px,
-        transparent 1px,
-        transparent 4px
-      );
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    /* メインネオンフレーム */
-    .neon-frame {
-      position: relative;
-      border: 2px solid var(--neon-primary);
-      box-shadow:
-        0 0 calc(14px * var(--glow-mult)) var(--neon-primary),
-        inset 0 0 calc(16px * var(--glow-mult)) rgba(0, 243, 255, 0.14);
-      background: rgba(5, 9, 20, 0.72);
-      backdrop-filter: blur(4px);
-      transition: border-color 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    /* 四隅のサイバー装飾 */
-    .corner-accent {
-      position: absolute;
-      width: 22px;
-      height: 22px;
-      border-color: var(--neon-secondary);
-      pointer-events: none;
-      filter: drop-shadow(0 0 6px var(--neon-secondary));
-    }
-    .corner-tl { top: -3px; left: -3px; border-top: 4px solid; border-left: 4px solid; border-top-left-radius: 10px; }
-    .corner-tr { top: -3px; right: -3px; border-top: 4px solid; border-right: 4px solid; border-top-right-radius: 10px; }
-    .corner-bl { bottom: -3px; left: -3px; border-bottom: 4px solid; border-left: 4px solid; border-bottom-left-radius: 10px; }
-    .corner-br { bottom: -3px; right: -3px; border-bottom: 4px solid; border-right: 4px solid; border-bottom-right-radius: 10px; }
-
-    /* 投影テキスト本体 */
-    #board-content {
-      font-weight: 900;
-      line-height: 1.42;
-      letter-spacing: 0.04em;
-      color: var(--neon-text);
-      text-shadow:
-        0 0 calc(4px * var(--glow-mult)) #ffffff,
-        0 0 calc(14px * var(--glow-mult)) var(--neon-primary),
-        0 0 calc(30px * var(--glow-mult)) var(--neon-primary);
-      transition: color 0.25s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.3em;
-      white-space: nowrap;
-    }
-
-    body[data-glow="crisp"] #board-content {
-      color: #ffffff;
-      text-shadow:
-        0 2px 0 rgba(0, 0, 0, 0.85),
-        0 0 8px var(--neon-primary);
-    }
-
-    /* 横書きモード */
-    #board-content.mode-horizontal {
-      writing-mode: horizontal-tb;
-    }
-
-    /* 縦書きモード */
-    #board-content.mode-vertical {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      flex-direction: column; /* vertical-rl内では行が右から左に並ぶ */
-      justify-content: center;
-      letter-spacing: 0.08em;
-      line-height: 1.5;
-    }
-
-    /* 揃え位置（横書き: 左/中央/右、縦書き: 上/中央/下） */
-    #board-content.align-start {
-      align-items: flex-start;
-      text-align: left;
-    }
-    #board-content.align-center {
-      align-items: center;
-      text-align: center;
-    }
-    #board-content.align-end {
-      align-items: flex-end;
-      text-align: right;
-    }
-
-    .board-line {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: nowrap;
-    }
-
-    #board-content.align-start .board-line {
-      justify-content: flex-start;
-    }
-    #board-content.align-center .board-line {
-      justify-content: center;
-    }
-    #board-content.align-end .board-line {
-      justify-content: flex-end;
-    }
-
-    /* めくり要素（隠しパーツ） */
-    .mekuri-wrapper {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0.04em 0.12em;
-      padding: 0.04em 0.18em;
-      border-radius: 0.16em;
-      cursor: pointer;
-      perspective: 1100px;
-      vertical-align: middle;
-      transition: transform 0.15s ease;
-    }
-
-    #board-content.mode-vertical .mekuri-wrapper {
-      margin: 0.12em 0.04em;
-      padding: 0.18em 0.06em;
-    }
-
-    .mekuri-wrapper:hover {
-      transform: scale(1.02);
-    }
-
-    /* 下に隠れている答えの文字 */
-    .mekuri-answer {
-      display: inline-block;
-      color: var(--neon-answer);
-      text-shadow:
-        0 0 calc(4px * var(--glow-mult)) #ffffff,
-        0 0 calc(14px * var(--glow-mult)) var(--neon-secondary),
-        0 0 calc(32px * var(--glow-mult)) var(--neon-secondary);
-      opacity: 0;
-      transform: scale(0.92);
-      transition: opacity 0.28s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      border-bottom: 0.07em solid transparent;
-    }
-
-    #board-content.mode-vertical .mekuri-answer {
-      border-bottom: none;
-      border-left: 0.07em solid transparent;
-    }
-
-    body[data-glow="crisp"] .mekuri-answer {
-      color: #ffffff;
-      text-shadow:
-        0 2px 0 rgba(0, 0, 0, 0.9),
-        0 0 10px var(--neon-secondary);
-    }
-
-    .mekuri-wrapper.is-revealed .mekuri-answer {
-      opacity: 1;
-      transform: scale(1);
-      border-bottom-color: var(--neon-secondary);
-    }
-
-    #board-content.mode-vertical .mekuri-wrapper.is-revealed .mekuri-answer {
-      border-bottom-color: transparent;
-      border-left-color: var(--neon-secondary);
-    }
-
-    /* 剥がれるサイバーめくりシール */
-    .mekuri-seal {
-      position: absolute;
-      inset: -0.05em -0.08em;
-      border-radius: 0.16em;
-      border: 2px solid var(--seal-border);
-      background:
-        repeating-linear-gradient(
-          -45deg,
-          rgba(255, 255, 255, 0.14) 0px,
-          rgba(255, 255, 255, 0.14) 10px,
-          transparent 10px,
-          transparent 22px
-        ),
-        linear-gradient(135deg, var(--seal-bg-1) 0%, var(--seal-bg-2) 100%);
-      box-shadow:
-        0 0 calc(16px * var(--glow-mult)) var(--neon-secondary),
-        0 6px 18px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      transform-origin: left center;
-      backface-visibility: hidden;
-      z-index: 5;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    #board-content.mode-vertical .mekuri-seal {
-      inset: -0.08em -0.05em;
-      transform-origin: top center;
-    }
-
-    .mekuri-wrapper:not(.is-revealed):hover .mekuri-seal {
-      filter: brightness(1.12);
-      box-shadow:
-        0 0 calc(24px * var(--glow-mult)) var(--neon-secondary),
-        0 8px 22px rgba(0, 0, 0, 0.75);
-    }
-
-    /* シールの端がペロッと少しめくれている立体演出 */
-    .mekuri-seal::after {
-      content: "";
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 0.42em;
-      height: 0.42em;
-      min-width: 14px;
-      min-height: 14px;
-      max-width: 34px;
-      max-height: 34px;
-      background: linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.45) 48%, rgba(0,0,0,0.45) 52%, transparent 54%);
-      border-top-left-radius: 4px;
-      box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.45);
-      pointer-events: none;
-    }
-
-    /* シール上の番号バッジ（小さくサイバーに） */
-    .seal-badge {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(12px, 0.28em, 26px);
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: #ffffff;
-      background: rgba(0, 0, 0, 0.48);
-      border: 1px solid rgba(255, 255, 255, 0.5);
-      padding: 0.1em 0.45em;
-      border-radius: 999px;
-      text-shadow: 0 0 8px #ffffff;
-      writing-mode: horizontal-tb;
-      pointer-events: none;
-    }
-
-    /* 横書き時の「ペロッ」と剥がれる3Dアニメーション */
-    @keyframes peelOffHorizontal {
-      0% {
-        transform: rotateY(0deg) rotateZ(0deg) translateX(0) scale(1);
-        opacity: 1;
-        filter: brightness(1);
-      }
-      28% {
-        transform: rotateY(-38deg) rotateZ(-4deg) translateX(-4%) translateY(-6%) scale(1.03);
-        opacity: 1;
-        filter: brightness(1.35);
-      }
-      65% {
-        transform: rotateY(-105deg) rotateZ(-14deg) translateX(-28%) translateY(12%) scale(0.96);
-        opacity: 0.72;
-      }
-      100% {
-        transform: rotateY(-145deg) rotateZ(-24deg) translateX(-55%) translateY(42%) scale(0.85);
-        opacity: 0;
-      }
-    }
-
-    /* 縦書き時の「ペロッ」と剥がれる3Dアニメーション */
-    @keyframes peelOffVertical {
-      0% {
-        transform: rotateX(0deg) rotateZ(0deg) translateY(0) scale(1);
-        opacity: 1;
-        filter: brightness(1);
-      }
-      28% {
-        transform: rotateX(38deg) rotateZ(3deg) translateY(-4%) translateX(6%) scale(1.03);
-        opacity: 1;
-        filter: brightness(1.35);
-      }
-      65% {
-        transform: rotateX(105deg) rotateZ(12deg) translateY(-25%) translateX(22%) scale(0.96);
-        opacity: 0.72;
-      }
-      100% {
-        transform: rotateX(145deg) rotateZ(20deg) translateY(-50%) translateX(42%) scale(0.85);
-        opacity: 0;
-      }
-    }
-
-    /* 再カバー時のアニメーション */
-    @keyframes coverBack {
-      0% {
-        transform: scale(1.12);
-        opacity: 0;
-      }
-      100% {
-        transform: scale(1);
-        opacity: 1;
-      }
-    }
-
-    .mekuri-wrapper.is-peeling .mekuri-seal {
-      pointer-events: none;
-      animation: peelOffHorizontal 0.56s cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
-    }
-
-    #board-content.mode-vertical .mekuri-wrapper.is-peeling .mekuri-seal {
-      animation: peelOffVertical 0.56s cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
-    }
-
-    .mekuri-wrapper.is-revealed:not(.is-peeling) .mekuri-seal {
-      display: none;
-    }
-
-    .mekuri-wrapper.is-covering .mekuri-seal {
-      animation: coverBack 0.24s ease-out forwards;
-    }
-
-    /* 剥がれた瞬間のフラッシュ演出 */
-    @keyframes answerFlash {
-      0% { filter: brightness(2.4); }
-      100% { filter: brightness(1); }
-    }
-    .mekuri-wrapper.just-revealed .mekuri-answer {
-      animation: answerFlash 0.45s ease-out;
-    }
-
-    /* HUD自動フェード */
-    #hud-bar {
-      transition: opacity 0.45s ease, transform 0.35s ease;
-    }
-    body.hud-dimmed #hud-bar:not(:hover) {
-      opacity: 0.22;
-    }
-
-    /* カスタムスクロールバー（編集ドロワー用） */
-    .cyber-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .cyber-scroll::-webkit-scrollbar-track {
-      background: rgba(255, 255, 255, 0.04);
-    }
-    .cyber-scroll::-webkit-scrollbar-thumb {
-      background: rgba(0, 243, 255, 0.35);
-      border-radius: 999px;
-    }
-    .cyber-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(0, 243, 255, 0.65);
-    }
+    /* スクロールバー */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0c1c; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 243, 255, 0.35); border-radius: 9999px; }
   </style>
 </head>
-<body data-theme="cyan-magenta" data-glow="high" data-font="gothic" class="relative w-full h-full overflow-hidden">
+<body class="min-h-screen flex flex-col">
 
-  <!-- サイバー背景 -->
-  <div class="cyber-bg"></div>
-  <div class="scanlines"></div>
+  <!-- 早押しネオンフラッシュ -->
+  <div id="screen-flash-overlay"></div>
 
-  <!-- メイン投影レイアウト -->
-  <div class="relative z-10 flex flex-col w-full h-full p-3 sm:p-5 md:p-6 gap-3">
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
 
-    <!-- 上部ステータス（スライド番号・残りめくり数） -->
-    <header class="flex items-center justify-between px-2 text-xs sm:text-sm tracking-wider opacity-85 shrink-0">
-      <div class="flex items-center gap-2 sm:gap-3">
-        <span class="font-cyber font-extrabold text-[var(--neon-primary)] drop-shadow-[0_0_8px_var(--neon-primary)]">NEON MEKURI</span>
-        <span class="hidden sm:inline text-slate-500">|</span>
-        <span id="header-slide-title" class="font-bold text-slate-200 truncate max-w-[180px] sm:max-w-xs">スライド 1</span>
-      </div>
-      <div class="flex items-center gap-3">
-        <span id="header-reveal-status" class="px-2.5 py-0.5 rounded-full bg-slate-900/80 border border-slate-700 text-slate-200 font-bold">
-          めくり: 0 / 0
-        </span>
-        <div class="hidden md:flex items-center gap-1.5 text-[11px] text-slate-400">
-          <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">Space</kbd>次
-          <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">R</kbd>隠す
-          <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">V</kbd>縦横
-          <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">E</kbd>編集
+  <!-- =========================================================
+       ヘッダー（プロジェクターモード時は非表示）
+       ========================================================= -->
+  <header id="main-header" class="sticky top-0 z-40 bg-[#050510]/90 backdrop-blur-md border-b border-cyan-500/35">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00f3ff] via-[#ff007f] to-[#ffee00] p-[2px] shrink-0">
+          <div class="w-full h-full bg-[#050510] rounded-[10px] flex items-center justify-center font-cyber font-black text-lg neon-text-cyan">Q</div>
         </div>
-      </div>
-    </header>
-
-    <!-- プロジェクター投影ステージ -->
-    <main id="stage-viewport" class="neon-frame relative flex-1 w-full rounded-2xl flex items-center justify-center overflow-hidden p-5 sm:p-8 md:p-10">
-      <div class="corner-accent corner-tl"></div>
-      <div class="corner-accent corner-tr"></div>
-      <div class="corner-accent corner-bl"></div>
-      <div class="corner-accent corner-br"></div>
-
-      <!-- 自動リサイズされるテキストコンテナ -->
-      <div id="board-content" class="mode-horizontal" aria-live="polite">
-        <!-- JSで動的に描画 -->
-      </div>
-    </main>
-
-    <!-- 下部サイバー操作バー（HUD） -->
-    <footer id="hud-bar" class="shrink-0 w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-950/85 border border-slate-800/90 shadow-2xl backdrop-blur-md">
-      <!-- 左側：スライド移動＆編集 -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="btn-toggle-drawer" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-500/40 text-cyan-300 font-bold text-xs sm:text-sm transition active:scale-95" title="編集パネルを開く (E)">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-          <span>編集</span>
-        </button>
-
-        <div class="flex items-center bg-slate-900/90 rounded-xl border border-slate-700/80 p-0.5">
-          <button id="btn-prev-slide" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 transition active:scale-95" title="前のスライド">◀</button>
-          <span id="hud-slide-counter" class="px-2 text-xs font-cyber font-bold text-slate-300">1/3</span>
-          <button id="btn-next-slide" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 transition active:scale-95" title="次のスライド">▶</button>
-        </div>
-
-        <button id="btn-toggle-direction" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-xs sm:text-sm transition active:scale-95" title="縦書き・横書き切替 (V)">
-          <span id="direction-label">横書き</span>
-        </button>
-
-        <!-- 揃え位置切替（HUD） -->
-        <div class="flex items-center bg-slate-900/90 rounded-xl border border-slate-700/80 p-0.5" role="group" aria-label="テキスト揃え位置">
-          <button data-set-align="start" class="hud-align-btn px-2 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 transition active:scale-95" title="左揃え">左</button>
-          <button data-set-align="center" class="hud-align-btn px-2 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 transition active:scale-95" title="中央揃え">中</button>
-          <button data-set-align="end" class="hud-align-btn px-2 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 transition active:scale-95" title="右揃え">右</button>
+        <div>
+          <h1 class="font-cyber font-black text-sm sm:text-lg tracking-wider leading-none flex items-center gap-1.5">
+            <span class="neon-text-cyan">NEON</span>
+            <span class="neon-text-pink">BUZZER</span>
+            <span class="hidden sm:inline text-white">QUIZ</span>
+          </h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span id="fb-status-badge" class="text-[10px] font-bold text-amber-300">🟡 ローカル同期</span>
+            <span class="hidden md:inline text-[10px] font-cyber text-slate-400">| ROOM: <strong id="header-room-id" class="text-yellow-300">----</strong></span>
+          </div>
         </div>
       </div>
 
-      <!-- 中央：メインのめくりアクション -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="btn-reveal-next" class="flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-cyan-500 hover:brightness-110 text-white font-black text-xs sm:text-sm shadow-[0_0_16px_rgba(255,0,229,0.45)] transition active:scale-95" title="次をめくる (Space / →)">
-          <span>⚡ 次をめくる</span>
-        </button>
-        <button id="btn-reveal-all" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs sm:text-sm transition active:scale-95" title="すべてめくる">
-          全部めくる
-        </button>
-        <button id="btn-hide-all" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs sm:text-sm transition active:scale-95" title="すべて隠す (R)">
-          全部隠す
-        </button>
-      </div>
+      <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+        <div class="bg-slate-900/90 border border-slate-700 p-1 rounded-xl flex items-center text-[11px] sm:text-xs font-bold">
+          <button id="nav-host-btn" onclick="switchMode('host')" class="px-2.5 py-1 rounded-lg cursor-pointer">🎛️ 司会者</button>
+          <button id="nav-projector-btn" onclick="switchMode('projector')" class="px-2.5 py-1 rounded-lg cursor-pointer">📺 投影</button>
+          <button id="nav-player-btn" onclick="switchMode('player')" class="px-2.5 py-1 rounded-lg cursor-pointer">📱 子機</button>
+        </div>
 
-      <!-- 右側：効果音＆全画面 -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="btn-toggle-sound" class="flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-bold text-xs sm:text-sm transition active:scale-95" title="効果音 ON/OFF">
+        <button id="header-open-proj-btn" onclick="openProjectorWindow()"
+          class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/60 text-xs font-black cursor-pointer">
+          📺 <span class="hidden md:inline">プロジェクター画面を開く</span>
+        </button>
+
+        <button id="header-editor-btn" onclick="openEditorModal()"
+          class="px-2.5 py-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/30 text-pink-300 border border-pink-500/50 text-xs font-bold cursor-pointer">
+          📝 <span class="hidden sm:inline">問題編集</span>
+        </button>
+
+        <button id="header-sim-btn" onclick="toggleSimDrawer()"
+          class="px-2.5 py-1.5 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/30 text-yellow-300 border border-yellow-400/50 text-xs font-bold cursor-pointer">
+          🧪 <span class="hidden sm:inline">デモ子機</span>
+        </button>
+
+        <button id="header-results-btn" onclick="showFinalResults()"
+          class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/60 text-xs font-black cursor-pointer">
+          🏆 <span class="hidden sm:inline">結果発表</span>
+        </button>
+
+        <button onclick="toggleSound()" title="効果音 ON/OFF"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 text-xs font-bold cursor-pointer">
           <span id="sound-icon">🔊</span>
-          <span class="hidden sm:inline">効果音</span>
-        </button>
-        <button id="btn-fullscreen" class="flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs sm:text-sm transition active:scale-95" title="全画面表示 (F)">
-          <span>⛶</span>
-          <span class="hidden sm:inline">全画面</span>
         </button>
       </div>
-    </footer>
-  </div>
-
-  <!-- 編集ドロワーの背景オーバーレイ -->
-  <div id="drawer-backdrop" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-30 hidden opacity-0 transition-opacity duration-300"></div>
-
-  <!-- 先生向け 編集・設定スライドインドロワー -->
-  <aside id="editor-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-slate-950/95 border-l border-cyan-500/40 shadow-[-10px_0_40px_rgba(0,0,0,0.85)] z-40 transform translate-x-full transition-transform duration-300 flex flex-col">
-    <!-- ドロワーヘッダー -->
-    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800 shrink-0">
-      <div>
-        <h2 class="text-base font-black text-cyan-300 tracking-wide">授業ボード編集・設定</h2>
-        <p class="text-[11px] text-slate-400">入力した内容は自動でブラウザに保存されます</p>
-      </div>
-      <button id="btn-close-drawer" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold transition">✕</button>
     </div>
+  </header>
 
-    <!-- ドロワー本体（スクロール可能） -->
-    <div class="flex-1 overflow-y-auto cyber-scroll p-5 space-y-6">
+  <!-- =========================================================
+       メインコンテンツ
+       ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5">
 
-      <!-- スライド管理 -->
-      <section class="space-y-2.5">
-        <div class="flex items-center justify-between">
-          <label class="text-xs font-bold text-slate-300 uppercase tracking-wider">スライド切替・管理</label>
-          <div class="flex items-center gap-1.5">
-            <button id="btn-add-slide" class="px-2.5 py-1 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-400/50 text-cyan-200 text-xs font-bold transition">+ 追加</button>
-            <button id="btn-delete-slide" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 text-xs font-bold transition">削除</button>
-          </div>
-        </div>
-        <div id="slide-tabs" class="flex flex-wrap gap-1.5">
-          <!-- JSで生成 -->
-        </div>
-        <input id="input-slide-title" type="text" placeholder="スライドのタイトル（例：歴史クイズ①）" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-cyan-400 focus:outline-none text-sm text-white font-bold">
-      </section>
+    <!-- #######################################################
+         1. 🎛️ 司会者コントローラー画面
+         ####################################################### -->
+    <section id="host-view" class="space-y-5">
 
-      <!-- テキスト行の編集 -->
-      <section class="space-y-3">
-        <div class="flex items-center justify-between">
-          <label class="text-xs font-bold text-slate-300 uppercase tracking-wider">表示テキスト（1〜8行）</label>
-          <button id="btn-add-line" class="px-2.5 py-1 rounded-lg bg-fuchsia-600/30 hover:bg-fuchsia-600/50 border border-fuchsia-400/50 text-fuchsia-200 text-xs font-bold transition">+ 行を追加</button>
-        </div>
-        <p class="text-[11px] text-slate-400 bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 leading-relaxed">
-          💡 隠したい言葉を <span class="text-fuchsia-300 font-bold">[言葉]</span> または <span class="text-fuchsia-300 font-bold">【言葉】</span> で囲むと、光るめくりシールで隠れます。文字を選んで下のボタンを押すと簡単です！
-        </p>
-
-        <div id="lines-editor-list" class="space-y-2.5">
-          <!-- JSで行入力欄を生成 -->
-        </div>
-      </section>
-
-      <!-- 表示スタイル・デザイン設定 -->
-      <section class="space-y-4 pt-3 border-t border-slate-800">
-        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">デザイン・視認性設定</h3>
-
-        <!-- 揃え位置設定（スライドごと） -->
-        <div class="space-y-1.5">
-          <span class="text-xs text-slate-300 font-bold block">テキスト揃え位置（このスライド）</span>
-          <div class="grid grid-cols-3 gap-2">
-            <button data-set-align="start" class="drawer-align-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">左揃え</button>
-            <button data-set-align="center" class="drawer-align-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">中央揃え</button>
-            <button data-set-align="end" class="drawer-align-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">右揃え</button>
-          </div>
-        </div>
-
-        <!-- 文字サイズ倍率 -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-slate-300 font-bold">文字サイズ倍率（自動最大からの微調整）</span>
-            <span id="scale-value-label" class="font-cyber text-cyan-300 font-bold">100%</span>
-          </div>
-          <input id="input-font-scale" type="range" min="70" max="110" step="2" value="100" class="w-full accent-cyan-400 cursor-pointer">
-        </div>
-
-        <!-- ネオンカラーテーマ -->
-        <div class="space-y-1.5">
-          <span class="text-xs text-slate-300 font-bold block">ネオンカラーテーマ</span>
-          <div class="grid grid-cols-2 gap-2">
-            <button data-set-theme="cyan-magenta" class="theme-btn px-3 py-2 rounded-xl border text-xs font-bold text-left flex items-center gap-2 bg-slate-900 border-slate-700 hover:border-cyan-400 transition">
-              <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-cyan-400 to-fuchsia-500"></span>シアン×マゼンタ
-            </button>
-            <button data-set-theme="lime-yellow" class="theme-btn px-3 py-2 rounded-xl border text-xs font-bold text-left flex items-center gap-2 bg-slate-900 border-slate-700 hover:border-lime-400 transition">
-              <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-lime-400 to-yellow-400"></span>ライム×イエロー
-            </button>
-            <button data-set-theme="pink-blue" class="theme-btn px-3 py-2 rounded-xl border text-xs font-bold text-left flex items-center gap-2 bg-slate-900 border-slate-700 hover:border-pink-400 transition">
-              <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-pink-500 to-sky-400"></span>ピンク×ブルー
-            </button>
-            <button data-set-theme="amber-red" class="theme-btn px-3 py-2 rounded-xl border text-xs font-bold text-left flex items-center gap-2 bg-slate-900 border-slate-700 hover:border-amber-400 transition">
-              <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-amber-400 to-rose-500"></span>アンバー×レッド
-            </button>
-          </div>
-        </div>
-
-        <!-- 発光強度 -->
-        <div class="space-y-1.5">
-          <span class="text-xs text-slate-300 font-bold block">ネオン発光強度（教室の明るさに合わせて調整）</span>
-          <div class="grid grid-cols-3 gap-2">
-            <button data-set-glow="high" class="glow-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">強（サイバー）</button>
-            <button data-set-glow="medium" class="glow-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">中（標準）</button>
-            <button data-set-glow="crisp" class="glow-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">くっきり</button>
-          </div>
-        </div>
-
-        <!-- フォント切替 -->
-        <div class="space-y-1.5">
-          <span class="text-xs text-slate-300 font-bold block">書体（フォント）</span>
-          <div class="grid grid-cols-3 gap-2">
-            <button data-set-font="gothic" class="font-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">太ゴシック</button>
-            <button data-set-font="mincho" class="font-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">明朝体</button>
-            <button data-set-font="pop" class="font-btn py-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold transition">ポップ体</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ローカルファイル保存・読み込み（エクスポート / インポート） -->
-      <section class="space-y-3 pt-3 border-t border-slate-800">
-        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">データ保存・読み込み（ローカルファイル）</h3>
-
-        <!-- 保存（エクスポート） -->
-        <div class="space-y-2 p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-          <label for="input-export-filename" class="text-[11px] font-bold text-slate-300 block">
-            保存するファイル名（空欄なら日時で自動命名）
-          </label>
+      <!-- 🧪 デモ子機パネル -->
+      <div id="sim-drawer" class="hidden neon-card rounded-2xl p-4 border-yellow-400/50">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
-            <input id="input-export-filename" type="text" placeholder="例：2年歴史_戦国時代" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none text-xs text-white font-bold">
-            <button id="btn-export-json" class="shrink-0 px-3 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-400/60 text-cyan-200 text-xs font-bold transition active:scale-95">
-              💾 保存 (.json)
+            <span class="text-sm font-black neon-text-yellow">🧪 1台リハーサル用・デモ子機</span>
+            <span class="text-xs text-slate-400">[A] プレイヤーA / [L] プレイヤーB で早押しテスト</span>
+          </div>
+          <button onclick="toggleSimDrawer()" class="text-xs text-slate-400 hover:text-white cursor-pointer">✕ 閉じる</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-[#080a18] border border-cyan-500/40 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <div class="font-black text-sm text-cyan-300">🤖 プレイヤーA</div>
+              <div id="sim-status-1" class="text-xs text-slate-400 mt-0.5">待機中</div>
+            </div>
+            <button id="sim-btn-1" onclick="triggerSimBuzz('sim_a', 'プレイヤーA', '#00f3ff')"
+              class="neon-buzzer-btn px-5 py-2 rounded-full font-cyber font-black text-xs cursor-pointer">PUSH! [A]</button>
+          </div>
+          <div class="bg-[#080a18] border border-pink-500/40 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <div class="font-black text-sm text-pink-300">🦊 プレイヤーB</div>
+              <div id="sim-status-2" class="text-xs text-slate-400 mt-0.5">待機中</div>
+            </div>
+            <button id="sim-btn-2" onclick="triggerSimBuzz('sim_b', 'プレイヤーB', '#ff007f')"
+              class="neon-buzzer-btn px-5 py-2 rounded-full font-cyber font-black text-xs cursor-pointer">PUSH! [L]</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 🏆 司会者用：最終結果ダッシュボード（結果発表中のみ表示） -->
+      <div id="host-results-panel" class="hidden neon-card rounded-3xl p-6 border-amber-400/70 shadow-[0_0_40px_rgba(255,215,0,0.2)] space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/30 pb-4">
+          <div>
+            <div class="font-cyber text-xs font-black neon-text-gold tracking-widest">FINAL RESULTS DASHBOARD</div>
+            <h2 class="text-2xl font-black text-white mt-0.5">🏆 最終結果発表（プロジェクター＆子機に同期中）</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="closeFinalResults()"
+              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs sm:text-sm font-bold cursor-pointer">
+              ↩ 結果画面を閉じる
+            </button>
+            <button onclick="restartQuizFromFirst()"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00f3ff] to-[#00ff88] text-[#050510] text-xs sm:text-sm font-black cursor-pointer">
+              🔄 スコアをリセットして第1問からやり直す
             </button>
           </div>
         </div>
+        <div id="host-results-table" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
 
-        <!-- 読み込み（インポート） -->
-        <div id="import-dropzone" class="space-y-2.5 p-3 rounded-xl bg-slate-900/80 border-2 border-dashed border-slate-700 hover:border-fuchsia-400/70 transition-colors">
-          <div class="text-[11px] text-slate-300 font-bold text-center">
-            📂 .jsonファイルをここにドラッグ＆ドロップ<br>
-            <span class="text-slate-400 font-normal">または下のボタンからファイルを選択</span>
+      <!-- 通常司会進行エリア -->
+      <div id="host-main-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- 左メインカラム（8列） -->
+        <div class="lg:col-span-8 flex flex-col gap-5">
+
+          <!-- 🤫 司会者カンペ -->
+          <div class="neon-card-green rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-emerald-500/25">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black bg-emerald-500/25 text-emerald-300 border border-emerald-400/60 px-2.5 py-0.5 rounded-full">🤫 司会者カンペ</span>
+                <span class="font-cyber text-xs font-bold text-slate-300">Q.<span id="host-q-num">1</span> / <span id="host-q-total">5</span></span>
+                <span id="host-q-genre" class="text-xs font-bold bg-pink-500/20 text-pink-300 border border-pink-500/40 px-2 py-0.5 rounded-md">ジャンル</span>
+              </div>
+              <span id="host-phase-badge" class="font-cyber text-xs font-bold px-3 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">STANDBY</span>
+            </div>
+            <div class="space-y-2.5">
+              <div class="bg-[#04120c]/90 rounded-xl p-3 border border-emerald-500/25">
+                <div class="text-[10px] font-bold text-emerald-400/80 mb-0.5">現在の問題全文</div>
+                <p id="host-kanpe-full" class="text-sm sm:text-base font-bold text-slate-100 leading-relaxed">---</p>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-950/50 rounded-xl px-3.5 py-2.5 border border-emerald-400/40">
+                <div>
+                  <span class="text-[11px] font-bold text-emerald-300 mr-2">正解:</span>
+                  <span id="host-kanpe-answer" class="text-lg sm:text-2xl font-black neon-text-green">---</span>
+                </div>
+                <div class="text-[11px] text-slate-400 truncate max-w-xs">
+                  次の問題: <span id="host-kanpe-next" class="text-slate-300 font-bold">---</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-import-overwrite" class="py-2 px-2 rounded-lg bg-fuchsia-600/25 hover:bg-fuchsia-600/45 border border-fuchsia-500/50 text-fuchsia-200 text-xs font-bold transition active:scale-95">
-              読み込む（上書き）
-            </button>
-            <button id="btn-import-append" class="py-2 px-2 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-500/50 text-emerald-200 text-xs font-bold transition active:scale-95">
-              読み込む（後ろに追加）
-            </button>
+
+          <!-- 進行操作パネル -->
+          <div class="neon-card rounded-2xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="font-cyber text-xs font-black neon-text-cyan tracking-wider">📡 PROJECTOR SYNC MONITOR</span>
+              <div class="flex items-center flex-wrap gap-2">
+                <button onclick="toggleTypeSound()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 cursor-pointer">
+                  ⌨️ 文字音: <span id="type-sound-label" class="text-cyan-400">ON</span>
+                </button>
+                <div class="flex items-center gap-1 bg-[#050510] p-1 rounded-xl border border-slate-800">
+                  <button onclick="setReadSpeed(160)" data-speed="160" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer">遅い</button>
+                  <button onclick="setReadSpeed(95)" data-speed="95" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer">普通</button>
+                  <button onclick="setReadSpeed(60)" data-speed="60" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer">速い</button>
+                  <button onclick="setReadSpeed(35)" data-speed="35" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer">超速</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="min-h-[110px] flex flex-col justify-center bg-[#04050d]/95 rounded-xl p-4 border border-cyan-500/30 relative">
+              <p id="host-question-display" class="text-lg sm:text-2xl font-black leading-relaxed text-white break-words">
+                <span class="text-slate-500 text-base font-medium">「▶ 問題スタート」を押すと、1文字ずつ表示されます…</span>
+              </p>
+              <div class="absolute bottom-0 left-0 right-0 h-1 bg-slate-900 rounded-b-xl overflow-hidden">
+                <div id="host-question-progress" class="h-full bg-gradient-to-r from-[#00f3ff] via-[#ff007f] to-[#ffee00] w-0 transition-all duration-100"></div>
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button id="btn-start-resume" onclick="startOrResumeQuestion()"
+                class="py-3 px-3 rounded-xl font-black text-xs sm:text-sm text-[#050510] bg-[#00f3ff] hover:bg-cyan-300 shadow-[0_0_16px_rgba(0,243,255,0.4)] cursor-pointer">
+                ▶ 問題スタート
+              </button>
+              <button onclick="pauseQuestion()"
+                class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-yellow-300 border border-yellow-400/40 cursor-pointer">
+                ⏸ 一時停止
+              </button>
+              <button onclick="resetCurrentQuestion()"
+                class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">
+                🔄 最初から
+              </button>
+              <button id="btn-next-question" onclick="handleNextOrResults()"
+                class="py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 cursor-pointer">
+                ⏭ 次の問題へ
+              </button>
+            </div>
           </div>
-          <input id="input-import-file" type="file" accept=".json,application/json" class="hidden">
+
+          <!-- 判定操作パネル -->
+          <div class="neon-card-pink rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-cyber text-xs sm:text-sm font-black neon-text-pink tracking-wider">⚡ BUZZER &amp; JUDGE</h2>
+              <span class="text-[11px] text-slate-400">不正解で誤答ロック → 1.2秒後に続きを自動再開</span>
+            </div>
+
+            <div id="host-winner-stage" class="rounded-xl border border-dashed border-pink-500/35 bg-[#050510]/75 p-5 text-center min-h-[105px] flex flex-col items-center justify-center">
+              <p class="text-slate-400 font-bold text-sm">早押し待機中…</p>
+            </div>
+
+            <div id="host-buzz-queue" class="mt-2.5 space-y-1.5"></div>
+
+            <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button id="btn-judge-correct" onclick="judgeAnswer(true)" disabled
+                class="py-3.5 px-4 rounded-xl font-black text-sm text-[#050510] bg-[#00ff88] hover:bg-emerald-300 disabled:bg-slate-800 disabled:text-slate-600 cursor-pointer disabled:cursor-not-allowed">
+                ⭕ 正解 (+10pt)
+              </button>
+              <button id="btn-judge-wrong" onclick="judgeAnswer(false)" disabled
+                class="py-3.5 px-4 rounded-xl font-black text-sm text-white bg-rose-600 hover:bg-rose-500 disabled:bg-slate-800 disabled:text-slate-600 cursor-pointer disabled:cursor-not-allowed">
+                ❌ 不正解 (ロック＆続き)
+              </button>
+              <button onclick="openAnswerThrough()"
+                class="py-3.5 px-4 rounded-xl font-bold text-sm text-yellow-200 bg-yellow-500/20 hover:bg-yellow-500/35 border border-yellow-400/50 cursor-pointer">
+                👁️ 答えオープン
+              </button>
+            </div>
+          </div>
         </div>
-      </section>
-    </div>
 
-    <!-- ドロワーフッター -->
-    <div class="px-5 py-3 border-t border-slate-800 flex items-center justify-between shrink-0 bg-slate-950">
-      <button id="btn-reset-samples" class="text-xs text-slate-400 hover:text-rose-300 underline transition">サンプルを初期化</button>
-      <button id="btn-done-drawer" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm transition active:scale-95">完了して投影</button>
-    </div>
-  </aside>
+        <!-- 右サイドバー（4列） -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+          <!-- QRコード -->
+          <div class="neon-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="font-cyber text-xs font-bold neon-text-cyan">JOIN VIA QR</span>
+              <span class="font-cyber text-xs font-bold bg-slate-900 border border-cyan-500/40 px-2.5 py-1 rounded-lg">
+                ROOM: <strong id="host-room-code" class="neon-text-yellow tracking-widest">----</strong>
+              </span>
+            </div>
+            <div class="flex flex-col items-center bg-[#04050d] rounded-xl p-4 border border-cyan-500/20">
+              <div onclick="openQrModal()" title="クリックで拡大" class="bg-white p-2.5 rounded-xl cursor-pointer hover:scale-105 transition">
+                <div id="host-qrcode"></div>
+              </div>
+              <div class="mt-3 w-full grid grid-cols-2 gap-2">
+                <button onclick="openQrModal()" class="py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/50 text-xs font-bold cursor-pointer">🔍 拡大</button>
+                <button onclick="copyRoomUrl()" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold cursor-pointer">📋 URLコピー</button>
+              </div>
+            </div>
+          </div>
 
-  <!-- トースト通知（alertの代わり） -->
-  <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-cyan-400/70 text-cyan-200 text-sm font-bold shadow-[0_0_20px_rgba(0,243,255,0.35)] opacity-0 pointer-events-none transition-opacity duration-300">
-    通知メッセージ
+          <!-- スコアボード -->
+          <div class="neon-card rounded-2xl p-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-cyan-500/20">
+              <h3 class="font-cyber text-xs font-black neon-text-yellow flex items-center gap-2">
+                🏆 SCOREBOARD
+                <span id="host-player-count" class="bg-yellow-400/20 text-yellow-300 px-2 py-0.5 rounded-full text-[11px]">0</span>
+              </h3>
+              <button onclick="resetAllScores()" class="text-[11px] text-slate-400 hover:text-rose-400 font-bold cursor-pointer">リセット</button>
+            </div>
+            <div id="host-scoreboard-list" class="space-y-2 flex-1 overflow-y-auto max-h-[380px] pr-1">
+              <p class="text-xs text-slate-500 text-center py-6">QRコードから参加者を待っています…</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- #######################################################
+         2. 📺 プロジェクター専用画面
+         ####################################################### -->
+    <section id="projector-view" class="hidden fixed inset-0 z-30 bg-[#050510] flex flex-col justify-between p-5 sm:p-8 overflow-hidden">
+      <!-- 背景グリッド -->
+      <div class="pointer-events-none absolute inset-0 opacity-45"
+        style="background-image: radial-gradient(circle at 20% 20%, rgba(0,243,255,0.14) 0%, transparent 45%), radial-gradient(circle at 80% 80%, rgba(255,0,127,0.14) 0%, transparent 45%), linear-gradient(rgba(0,243,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,243,255,0.06) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;">
+      </div>
+
+      <!-- 上部バー -->
+      <div class="relative z-10 flex items-start justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="font-cyber font-black text-2xl sm:text-3xl tracking-wider">
+            <span class="neon-text-cyan">NEON</span> <span class="neon-text-pink">BUZZER</span>
+          </div>
+          <span class="font-cyber font-black text-lg sm:text-2xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 px-4 py-1 rounded-xl">
+            Q.<span id="proj-q-num">1</span>
+          </span>
+          <span id="proj-q-genre" class="text-sm sm:text-lg font-bold bg-pink-500/20 text-pink-300 border border-pink-500/50 px-3.5 py-1 rounded-xl">
+            ジャンル
+          </span>
+        </div>
+
+        <!-- 待機中QRコード（隅に表示） -->
+        <div id="proj-qr-wrapper" class="bg-white p-1.5 rounded-xl shadow-[0_0_20px_rgba(0,243,255,0.4)] flex flex-col items-center">
+          <div id="proj-qrcode"></div>
+          <div class="font-cyber text-[10px] font-black text-[#050510] mt-0.5">ROOM: <span id="proj-room-code">----</span></div>
+        </div>
+      </div>
+
+      <!-- 中央：早押しバナー ＆ 問題文 -->
+      <div class="relative z-10 flex-1 flex flex-col items-center justify-center my-4 px-2 sm:px-8">
+        <div id="proj-buzz-banner" class="hidden mb-6 w-full max-w-4xl rounded-2xl border-2 border-[#ffee00] bg-gradient-to-r from-[#2b1f00]/95 via-[#2a051d]/95 to-[#00222b]/95 px-6 py-4 text-center shadow-[0_0_45px_rgba(255,238,0,0.45)] animate-cutin">
+          <div class="font-cyber text-xs sm:text-sm font-black text-[#ffee00] tracking-widest mb-1">⚡ 1ST BUZZER ⚡</div>
+          <div id="proj-buzz-winner-text" class="text-3xl sm:text-5xl font-black text-white"></div>
+        </div>
+
+        <div class="w-full max-w-6xl neon-card rounded-3xl p-8 sm:p-12 border-cyan-400/50 shadow-[0_0_50px_rgba(0,243,255,0.16)] min-h-[250px] sm:min-h-[320px] flex items-center justify-center">
+          <p id="proj-question-display" class="text-3xl sm:text-5xl lg:text-6xl font-black leading-snug tracking-wide text-white text-center break-words">
+            <span class="font-cyber text-2xl sm:text-4xl neon-text-cyan opacity-80">STANDBY FOR NEXT QUESTION...</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- 下部スコアボード -->
+      <div class="relative z-10 w-full max-w-6xl mx-auto">
+        <div id="proj-scoreboard" class="flex items-center justify-center flex-wrap gap-2.5"></div>
+      </div>
+
+      <!-- 🎉 正解バーン！オーバーレイ -->
+      <div id="proj-answer-boom-overlay" class="hidden fixed inset-0 z-40 bg-[#050510]/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center overflow-hidden">
+        <div id="proj-shockwave-container" class="absolute inset-0 flex items-center justify-center pointer-events-none"></div>
+        <div class="relative z-10 animate-boom max-w-5xl w-full">
+          <div id="proj-boom-label" class="font-cyber text-4xl sm:text-6xl font-black neon-text-yellow tracking-widest mb-5">⭕ 正解!!</div>
+          <div id="proj-boom-answer" class="text-5xl sm:text-7xl lg:text-8xl font-black neon-text-green leading-tight break-words px-6 py-8 rounded-3xl bg-emerald-950/60 border-2 border-[#00ff88] shadow-[0_0_65px_rgba(0,255,136,0.55)]">
+            ---
+          </div>
+          <div id="proj-boom-winner" class="mt-6 text-2xl sm:text-4xl font-black text-white"></div>
+        </div>
+      </div>
+
+      <!-- ❌ 不正解カットインオーバーレイ -->
+      <div id="proj-wrong-overlay" class="hidden fixed inset-0 z-40 bg-rose-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center pointer-events-none">
+        <div class="animate-wrong-shake">
+          <div class="text-6xl sm:text-8xl font-black text-rose-400 drop-shadow-[0_0_35px_rgba(244,63,94,0.95)]">❌ 不正解！</div>
+          <div id="proj-wrong-name" class="mt-4 text-2xl sm:text-4xl font-black text-white"></div>
+          <div class="mt-2 text-sm sm:text-lg font-bold text-rose-200">まもなく問題文の続きを再開します…</div>
+        </div>
+      </div>
+
+      <!-- 🏆 最終結果発表オーバーレイ（TOP3立体表彰台＆4位以降） -->
+      <div id="proj-results-overlay" class="hidden fixed inset-0 z-50 bg-[#050510]/96 backdrop-blur-lg flex flex-col items-center justify-between p-6 sm:p-10 overflow-y-auto">
+        <div class="text-center">
+          <div class="font-cyber text-sm sm:text-lg font-black neon-text-cyan tracking-[0.3em]">GRAND FINALE</div>
+          <h2 class="text-4xl sm:text-6xl font-black neon-text-gold mt-1">🏆 最終結果発表 🏆</h2>
+        </div>
+
+        <!-- TOP3 立体ネオン表彰台 -->
+        <div id="proj-podium" class="w-full max-w-4xl flex items-end justify-center gap-3 sm:gap-6 my-6 min-h-[280px]"></div>
+
+        <!-- 4位以降ランキング -->
+        <div id="proj-results-rest" class="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-4"></div>
+      </div>
+    </section>
+
+    <!-- #######################################################
+         3. 📱 子機（プレイヤー）画面
+         ####################################################### -->
+    <section id="player-view" class="hidden max-w-md mx-auto">
+
+      <!-- 参加登録 -->
+      <div id="player-join-panel" class="neon-card rounded-3xl p-6 space-y-5">
+        <div class="text-center">
+          <div class="font-cyber text-xs font-bold neon-text-cyan tracking-widest">PLAYER ENTRY</div>
+          <h2 class="text-2xl font-black text-white mt-1">早押しクイズに参加</h2>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-cyan-300 mb-1">ルームID</label>
+            <input id="player-room-input" type="text" maxlength="8" placeholder="例: A7K2"
+              class="w-full font-cyber font-black text-xl tracking-widest text-center uppercase bg-[#04050d] border border-cyan-500/50 rounded-xl py-3 text-yellow-300 focus:outline-none focus:border-cyan-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-cyan-300 mb-1">ニックネーム</label>
+            <input id="player-name-input" type="text" maxlength="12" placeholder="例: クイズ王"
+              class="w-full font-bold text-base bg-[#04050d] border border-cyan-500/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-300" />
+          </div>
+        </div>
+        <button onclick="joinAsPlayer()"
+          class="w-full py-4 rounded-2xl font-black text-base text-[#050510] bg-gradient-to-r from-[#00f3ff] via-[#00ff88] to-[#ffee00] shadow-[0_0_25px_rgba(0,243,255,0.45)] cursor-pointer">
+          ⚡ スタジオに参加する
+        </button>
+      </div>
+
+      <!-- プレイ画面 -->
+      <div id="player-play-panel" class="hidden neon-card rounded-3xl p-5 flex flex-col justify-between min-h-[560px]">
+        <div class="flex items-center justify-between bg-[#04050d] border border-slate-800 rounded-2xl px-4 py-3">
+          <div class="min-w-0">
+            <div id="player-my-name-display" class="font-black text-base text-white truncate">---</div>
+            <div class="font-cyber text-[10px] text-cyan-400">Q.<span id="player-q-num">1</span> | ROOM <span id="player-connected-room">----</span></div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-cyber text-xl font-black neon-text-yellow leading-none"><span id="player-my-score">0</span> <span class="text-[10px] text-slate-400">PT</span></div>
+            <div id="player-my-rank" class="text-[11px] font-bold text-cyan-300 mt-0.5">参加中</div>
+          </div>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center py-4">
+          <div id="player-status-banner" class="w-full text-center py-3 px-4 rounded-2xl font-black text-sm mb-7 bg-slate-900 text-cyan-300 border border-cyan-500/40">
+            待機中…
+          </div>
+          <button id="player-buzz-btn" onpointerdown="pressPlayerBuzzer(event)"
+            class="neon-buzzer-btn w-60 h-60 sm:w-64 sm:h-64 rounded-full flex flex-col items-center justify-center cursor-pointer">
+            <span id="player-buzz-label" class="font-cyber font-black text-4xl tracking-widest">WAIT</span>
+            <span id="player-buzz-sub" class="text-xs font-bold opacity-90 mt-1.5">早押しボタン</span>
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+          <span>SPACEキーでも早押し可能</span>
+          <button onclick="leavePlayerRoom()" class="text-slate-400 hover:text-rose-400 font-bold cursor-pointer">退出</button>
+        </div>
+      </div>
+
+      <!-- 🏆 子機用：最終結果画面 -->
+      <div id="player-results-panel" class="hidden neon-card rounded-3xl p-6 space-y-5 border-amber-400/70">
+        <div class="text-center">
+          <div class="font-cyber text-xs font-black neon-text-gold tracking-widest">FINAL RESULT</div>
+          <h2 class="text-2xl font-black text-white mt-1">🏆 最終結果発表 🏆</h2>
+        </div>
+
+        <div class="bg-[#04050d] border border-amber-400/50 rounded-2xl p-5 text-center">
+          <div class="text-xs font-bold text-slate-400">あなたの最終順位</div>
+          <div id="player-res-rank" class="font-cyber text-5xl font-black neon-text-gold my-2">- 位</div>
+          <div id="player-res-score" class="font-cyber text-2xl font-black neon-text-yellow">0 PT</div>
+          <div id="player-res-stats" class="mt-2 text-xs font-bold text-slate-300">⭕ 正解 0回 / ❌ 誤答 0回</div>
+        </div>
+
+        <div>
+          <div class="font-cyber text-xs font-black neon-text-cyan mb-2">TOP 3 RANKING</div>
+          <div id="player-res-top3" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       QR拡大モーダル
+       ========================================================= -->
+  <div id="qr-modal" onclick="closeQrModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="neon-card rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border-cyan-400/60">
+      <div class="font-cyber text-sm font-black neon-text-cyan tracking-widest">SCAN TO JOIN</div>
+      <div class="font-cyber text-3xl font-black neon-text-yellow my-3">ROOM: <span id="qr-modal-room">----</span></div>
+      <div class="bg-white p-4 rounded-2xl inline-block"><div id="qr-modal-code"></div></div>
+      <p class="text-sm text-slate-300 font-bold mt-4">スマホのカメラで読み取って参加してください！</p>
+      <button onclick="closeQrModal()" class="mt-5 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm cursor-pointer">閉じる</button>
+    </div>
   </div>
 
+  <!-- =========================================================
+       📝 問題編集モーダル
+       ========================================================= -->
+  <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="neon-card rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border-pink-500/50">
+      <div class="px-5 py-4 bg-[#070818] border-b border-pink-500/30 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-black text-base sm:text-lg text-white">📝 問題エディタ（自動保存）</h2>
+        <div class="flex items-center gap-2">
+          <button onclick="exportQuestionsJSON()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-cyan-300 border border-cyan-500/40 text-xs font-bold cursor-pointer">⬇ JSON出力</button>
+          <label class="px-3 py-1.5 rounded-lg bg-slate-800 text-yellow-300 border border-yellow-400/40 text-xs font-bold cursor-pointer">
+            ⬆ JSON読込
+            <input type="file" accept=".json" onchange="importQuestionsJSON(event)" class="hidden" />
+          </label>
+          <button onclick="closeEditorModal()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/50 text-xs font-black cursor-pointer">✕ 閉じる</button>
+        </div>
+      </div>
+
+      <div class="px-5 pt-2 bg-[#070818] flex items-center gap-2 border-b border-slate-800">
+        <button id="ed-tab-list" onclick="switchEditorTab('list')" class="px-4 py-2 text-xs font-black border-b-2 border-cyan-400 text-cyan-300 cursor-pointer">📋 問題一覧 (<span id="editor-q-count">0</span>問)</button>
+        <button id="ed-tab-bulk" onclick="switchEditorTab('bulk')" class="px-4 py-2 text-xs font-bold border-b-2 border-transparent text-slate-400 cursor-pointer">⚡ 一括登録</button>
+      </div>
+
+      <div id="ed-panel-list" class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 flex flex-col gap-3">
+          <button onclick="resetEditorForm()" class="w-full py-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 text-xs font-black cursor-pointer">＋ 新規問題を作成</button>
+          <div id="editor-question-list" class="space-y-2 max-h-[440px] overflow-y-auto pr-1"></div>
+        </div>
+        <div class="lg:col-span-6 bg-[#04050d] border border-slate-800 rounded-2xl p-4 space-y-3 h-fit">
+          <h3 id="editor-form-title" class="font-black text-sm neon-text-cyan">新規問題を追加</h3>
+          <input type="hidden" id="ed-id" value="" />
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">ジャンル</label>
+            <input id="ed-genre" type="text" placeholder="例: 地理、科学、歴史" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">問題文（必須）</label>
+            <textarea id="ed-text" rows="3" placeholder="問題文を入力..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">正解（必須）</label>
+            <input id="ed-answer" type="text" placeholder="正解を入力..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-emerald-300" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="saveEditorQuestion()" class="flex-1 py-2.5 rounded-xl bg-[#00f3ff] text-[#050510] font-black text-sm cursor-pointer">💾 保存</button>
+            <button onclick="resetEditorForm()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs cursor-pointer">クリア</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ed-panel-bulk" class="hidden flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="bg-cyan-500/10 border border-cyan-500/30 rounded-xl p-3 text-xs text-cyan-200">
+          書式：1行につき1問、<code class="bg-slate-900 px-1.5 py-0.5 rounded text-yellow-300">問題文 | 正解 | ジャンル</code> の形式で入力（ジャンル省略可）。
+        </div>
+        <textarea id="ed-bulk-textarea" rows="9" placeholder="日本で一番面積が小さい都道府県は？ | 香川県 | 地理&#10;元素記号「O」の気体は？ | 酸素 | 科学"
+          class="w-full bg-[#04050d] border border-slate-700 rounded-xl p-4 text-sm text-white font-mono"></textarea>
+        <div class="flex justify-end gap-3">
+          <button onclick="importBulkText(false)" class="px-5 py-2.5 rounded-xl bg-[#00ff88] text-[#050510] font-black text-sm cursor-pointer">＋ 追加登録</button>
+          <button onclick="importBulkText(true)" class="px-5 py-2.5 rounded-xl bg-pink-600 text-white font-black text-sm cursor-pointer">🔄 全入替</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JavaScript ロジック
+       ========================================================= -->
   <script>
-    (() => {
-      'use strict';
+    // 1. Firebase 初期化
+    const firebaseConfig = {
+      apiKey: "AIzaSyBLF7ZQYaJuqeGIJiXFlVQF6Hu4nB3xX20",
+      authDomain: "neon-quiz-6a5cf.firebaseapp.com",
+      databaseURL: "https://neon-quiz-6a5cf-default-rtdb.firebaseio.com",
+      projectId: "neon-quiz-6a5cf",
+      storageBucket: "neon-quiz-6a5cf.firebasestorage.app",
+      messagingSenderId: "567847743962",
+      appId: "1:567847743962:web:801a8ba8754a9a628e10e3",
+      measurementId: "G-P4MBVVMKGT"
+    };
 
-      // ==========================================
-      // 1. 初期サンプルデータ＆状態管理
-      // ==========================================
-      const STORAGE_KEY = 'neon_mekuri_board_v1';
+    let db = null;
+    let isFirebaseLive = false;
 
-      const DEFAULT_SLIDES = [
-        {
-          id: 'slide-1',
-          title: '歴史クイズ：戦国時代',
-          direction: 'horizontal',
-          align: 'center',
-          lines: [
-            '1582年、[明智光秀] が',
-            '京都の [本能寺] で',
-            '[織田信長] を討った事件を',
-            '【本能寺の変】という！'
-          ]
-        },
-        {
-          id: 'slide-2',
-          title: '国語・名句（縦書き）',
-          direction: 'vertical',
-          align: 'start',
-          lines: [
-            '古池や',
-            '[蛙] 飛びこむ',
-            '[水] の音',
-            '―― 松尾芭蕉'
-          ]
-        },
-        {
-          id: 'slide-3',
-          title: '英語キーフレーズ（左揃え）',
-          direction: 'horizontal',
-          align: 'start',
-          lines: [
-            'Practice makes [perfect].',
-            '訳：練習は [完璧] を作る',
-            '→ 【継続は力なり】'
-          ]
+    function updateConnectionBadge(live) {
+      isFirebaseLive = live;
+      const badge = document.getElementById('fb-status-badge');
+      if (!badge) return;
+      badge.textContent = live ? '🟢 LIVE: Firebase接続済' : '🟡 ローカル同期';
+      badge.className = live ? 'text-[10px] font-bold text-[#00ff88]' : 'text-[10px] font-bold text-amber-300';
+    }
+
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        db.ref('.info/connected').on('value', (snap) => updateConnectionBadge(snap.val() === true));
+      }
+    } catch (e) {
+      console.warn('Firebase fallback:', e);
+      updateConnectionBadge(false);
+    }
+
+    // 2. 初期サンプル問題（5問）＆ localStorage
+    const STORAGE_KEY = 'neon_buzzer_quiz_questions_v3';
+    const DEFAULT_QUESTIONS = [
+      { id: 'q1', genre: '地理', text: '日本で一番高い山は富士山ですが、日本で2番目に高い山はどこでしょう？', answer: '北岳（きただけ）' },
+      { id: 'q2', genre: '科学', text: '元素記号「Au」で表される、オリンピックの1位メダルにも使われる金属は何でしょう？', answer: '金（ゴールド）' },
+      { id: 'q3', genre: '雑学', text: '1年12ヶ月のうち、日本の国民の祝日が1日もない月は「6月」と何月でしょう？', answer: '12月' },
+      { id: 'q4', genre: '歴史', text: '「鳴かぬなら 殺してしまえ ホトトギス」と詠まれた戦国武将は誰でしょう？', answer: '織田信長' },
+      { id: 'q5', genre: '宇宙', text: '太陽系の惑星の中で、最も大きくて衛星の数も多いガス惑星は何でしょう？', answer: '木星' }
+    ];
+
+    function loadQuestions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
-      ];
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
 
-      let state = {
-        slides: JSON.parse(JSON.stringify(DEFAULT_SLIDES)),
-        currentSlideIndex: 0,
-        theme: 'cyan-magenta',
-        glow: 'high',
-        font: 'gothic',
-        fontScale: 100,
-        soundEnabled: true
+    function saveQuestions(list) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    // 3. 状態管理
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoom = urlParams.get('room');
+    const paramMode = urlParams.get('mode');
+    const initialMode = paramMode === 'projector' ? 'projector' : (paramRoom ? 'player' : 'host');
+
+    const state = {
+      mode: initialMode,
+      roomId: (paramRoom || generateRoomCode()).toUpperCase(),
+      myPlayerId: 'p_' + Math.random().toString(36).slice(2, 10),
+      myName: '',
+      joinedRoom: false,
+      soundEnabled: true,
+      typeSoundEnabled: true,
+      simDrawerOpen: false,
+      questions: loadQuestions(),
+      room: {
+        status: 'waiting', // waiting | reading | paused | buzzed | wrong_flash | revealed | results
+        currentQuestionIndex: 0,
+        currentQuestion: null,
+        revealedChars: 0,
+        slashIndices: [],
+        charIntervalMs: 95,
+        startedAt: null,
+        startCharIndex: 0,
+        readingSessionId: null,
+        updatedAt: 0,
+        revealInfo: null,
+        wrongInfo: null,
+        resultsTimestamp: 0,
+        players: {},
+        buzzes: {}
+      }
+    };
+
+    let roomRef = null;
+    let bcChannel = null;
+    let typewriterTimer = null;
+    let typewriterRaf = null;
+    let wrongResumeTimer = null;
+    let lastBuzzCount = 0;
+    let lastRenderedSessionId = null;
+    let lastRenderedChars = -1;
+    let lastAppliedUpdatedAt = 0;
+    let lastRevealTs = 0;
+    let lastWrongTs = 0;
+    let lastResultsTs = 0;
+
+    // 4. Web Audio API 効果音エンジン
+    const SoundFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      },
+      tone(freq, type, dur, offset = 0, vol = 0.22) {
+        if (!state.soundEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime + offset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur);
+      },
+      typeTick() {
+        if (!state.typeSoundEnabled) return;
+        this.tone(1400, 'sine', 0.02, 0, 0.035);
+      },
+      buzz() {
+        this.tone(1046.5, 'sine', 0.1, 0, 0.3);
+        this.tone(1567.98, 'triangle', 0.42, 0.07, 0.34);
+      },
+      correct() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 'sine', 0.35, i * 0.11, 0.28));
+      },
+      wrong() {
+        this.tone(146.83, 'sawtooth', 0.2, 0, 0.26);
+        this.tone(130.81, 'sawtooth', 0.42, 0.22, 0.28);
+      },
+      fanfare() {
+        // ドラムロール風連打 → 和音ファンファーレ
+        for (let i = 0; i < 12; i++) {
+          this.tone(120 + (i % 2) * 25, 'triangle', 0.05, i * 0.06, 0.16);
+        }
+        const base = 0.78;
+        [523.25, 659.25, 783.99].forEach(f => this.tone(f, 'triangle', 0.25, base, 0.22));
+        [523.25, 659.25, 783.99, 1046.5].forEach(f => this.tone(f, 'sawtooth', 0.85, base + 0.24, 0.18));
+      }
+    };
+
+    // 5. ユーティリティ
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'cyan') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const map = {
+        cyan: 'bg-[#081224] text-cyan-200 border-cyan-400/70',
+        pink: 'bg-[#240818] text-pink-200 border-pink-400/70',
+        green: 'bg-[#062014] text-emerald-200 border-emerald-400/70',
+        yellow: 'bg-[#241e06] text-yellow-200 border-yellow-400/70'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold ${map[type] || map.cyan}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function triggerScreenFlash() {
+      const el = document.getElementById('screen-flash-overlay');
+      if (!el) return;
+      el.classList.remove('flash-active');
+      void el.offsetWidth;
+      el.classList.add('flash-active');
+    }
+
+    function spawnConfetti(count = 45) {
+      const colors = ['#00f3ff', '#ff007f', '#ffee00', '#00ff88', '#ffd700'];
+      for (let i = 0; i < count; i++) {
+        const div = document.createElement('div');
+        div.className = 'confetti-piece';
+        div.style.left = Math.random() * 100 + 'vw';
+        div.style.width = (8 + Math.random() * 8) + 'px';
+        div.style.height = (10 + Math.random() * 10) + 'px';
+        div.style.background = colors[i % colors.length];
+        div.style.animationDuration = (1.6 + Math.random() * 1.5) + 's';
+        div.style.animationDelay = (Math.random() * 0.4) + 's';
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 3500);
+      }
+    }
+
+    function spawnShockwaves() {
+      const container = document.getElementById('proj-shockwave-container');
+      if (!container) return;
+      container.innerHTML = '';
+      ['#00ff88', '#00f3ff', '#ffee00'].forEach((col, i) => {
+        const ring = document.createElement('div');
+        ring.className = 'shockwave';
+        ring.style.borderColor = col;
+        ring.style.animationDelay = (i * 0.14) + 's';
+        container.appendChild(ring);
+      });
+    }
+
+    function getHostQuestion(offset = 0) {
+      const list = state.questions.length ? state.questions : DEFAULT_QUESTIONS;
+      const idx = ((state.room.currentQuestionIndex || 0) + offset + list.length) % list.length;
+      return list[idx];
+    }
+
+    function getActiveQuestion() {
+      return state.mode === 'host' ? getHostQuestion(0) : (state.room.currentQuestion || getHostQuestion(0));
+    }
+
+    function getSortedBuzzes() {
+      return Object.values(state.room.buzzes || {}).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    }
+
+    // 同点同率順位つきランキング算出
+    function getRankedPlayers() {
+      const list = Object.values(state.room.players || {}).sort((a, b) => {
+        if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+        return (b.correctCount || 0) - (a.correctCount || 0);
+      });
+      let currentRank = 1;
+      return list.map((p, i) => {
+        if (i > 0 && (p.score || 0) < (list[i - 1].score || 0)) {
+          currentRank = i + 1;
+        }
+        return { ...p, rank: currentRank };
+      });
+    }
+
+    // 6. 同期エンジン（Firebase ＋ BroadcastChannel）
+    function applyLocalPatch(patch) {
+      Object.entries(patch).forEach(([key, val]) => {
+        if (key.includes('/')) {
+          const parts = key.split('/');
+          let target = state.room;
+          for (let i = 0; i < parts.length - 1; i++) {
+            if (!target[parts[i]] || typeof target[parts[i]] !== 'object') target[parts[i]] = {};
+            target = target[parts[i]];
+          }
+          if (val === null) delete target[parts[parts.length - 1]];
+          else target[parts[parts.length - 1]] = val;
+        } else {
+          if (val === null && (key === 'buzzes' || key === 'players')) state.room[key] = {};
+          else state.room[key] = val;
+        }
+      });
+    }
+
+    function writeRoomPatch(patch) {
+      const stamped = { ...patch, updatedAt: Date.now() };
+      applyLocalPatch(stamped);
+      if (db && roomRef && isFirebaseLive) {
+        try { roomRef.update(stamped); } catch (e) {}
+      }
+      if (bcChannel) {
+        try { bcChannel.postMessage({ type: 'ROOM_STATE', room: state.room }); } catch (e) {}
+      }
+      handleRoomStateUpdated(state.room);
+    }
+
+    function subscribeRoom(roomId) {
+      if (roomRef) { try { roomRef.off(); } catch (e) {} }
+      if (bcChannel) { try { bcChannel.close(); } catch (e) {} }
+
+      state.roomId = roomId;
+      ['header-room-id', 'host-room-code', 'proj-room-code'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = roomId;
+      });
+
+      if (typeof BroadcastChannel !== 'undefined') {
+        bcChannel = new BroadcastChannel('neon_quiz_sync_' + roomId);
+        bcChannel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg) return;
+          if (msg.type === 'ROOM_STATE' && state.mode !== 'host') {
+            handleRoomStateUpdated(msg.room);
+          } else if (msg.type === 'PLAYER_BUZZ' && state.mode === 'host' && !isFirebaseLive) {
+            registerBuzzLocal(msg.player, msg.buzz);
+          } else if (msg.type === 'PLAYER_JOIN' && state.mode === 'host' && !isFirebaseLive) {
+            writeRoomPatch({ [`players/${msg.player.id}`]: msg.player });
+          } else if (msg.type === 'REQUEST_STATE' && state.mode === 'host') {
+            bcChannel.postMessage({ type: 'ROOM_STATE', room: state.room });
+          }
+        };
+        if (state.mode !== 'host') bcChannel.postMessage({ type: 'REQUEST_STATE' });
+      }
+
+      if (db) {
+        try {
+          roomRef = db.ref('neon_quiz_rooms/' + roomId);
+          if (state.mode === 'host') {
+            roomRef.child('status').once('value', (snap) => {
+              if (!snap.exists()) {
+                roomRef.update({
+                  status: 'waiting',
+                  currentQuestionIndex: 0,
+                  currentQuestion: getHostQuestion(0),
+                  revealedChars: 0,
+                  slashIndices: [],
+                  charIntervalMs: 95,
+                  startCharIndex: 0
+                });
+              }
+            });
+          }
+          roomRef.on('value', (snap) => {
+            if (snap.val()) handleRoomStateUpdated(snap.val());
+          });
+        } catch (e) {}
+      }
+    }
+
+    function registerBuzzLocal(playerObj, buzzObj) {
+      const pid = playerObj.id;
+      const existing = state.room.players[pid];
+      if (existing && existing.lockedOut) return;
+      if (state.room.buzzes[pid]) return;
+      const patch = {};
+      if (!existing) patch[`players/${pid}`] = playerObj;
+      patch[`buzzes/${pid}`] = buzzObj;
+      writeRoomPatch(patch);
+    }
+
+    function handleRoomStateUpdated(data) {
+      if (!data) return;
+      if (data.updatedAt && lastAppliedUpdatedAt && data.updatedAt < lastAppliedUpdatedAt) return;
+      if (data.updatedAt) lastAppliedUpdatedAt = data.updatedAt;
+
+      state.room = {
+        status: data.status || 'waiting',
+        currentQuestionIndex: data.currentQuestionIndex || 0,
+        currentQuestion: data.currentQuestion || state.room.currentQuestion || getHostQuestion(0),
+        revealedChars: data.revealedChars || 0,
+        slashIndices: Array.isArray(data.slashIndices) ? data.slashIndices : [],
+        charIntervalMs: data.charIntervalMs || 95,
+        startedAt: data.startedAt || null,
+        startCharIndex: data.startCharIndex || 0,
+        readingSessionId: data.readingSessionId || null,
+        updatedAt: data.updatedAt || 0,
+        revealInfo: data.revealInfo || null,
+        wrongInfo: data.wrongInfo || null,
+        resultsTimestamp: data.resultsTimestamp || 0,
+        players: data.players || {},
+        buzzes: data.buzzes || {}
       };
 
-      // 現在表示中のスライドのめくり状態（インデックスのSet）
-      let revealedIndices = new Set();
-      let totalSecretsCount = 0;
-
-      // DOM要素参照
-      const stageViewport = document.getElementById('stage-viewport');
-      const boardContent = document.getElementById('board-content');
-      const headerSlideTitle = document.getElementById('header-slide-title');
-      const headerRevealStatus = document.getElementById('header-reveal-status');
-      const hudSlideCounter = document.getElementById('hud-slide-counter');
-      const directionLabel = document.getElementById('direction-label');
-      const soundIcon = document.getElementById('sound-icon');
-
-      const editorDrawer = document.getElementById('editor-drawer');
-      const drawerBackdrop = document.getElementById('drawer-backdrop');
-      const slideTabsEl = document.getElementById('slide-tabs');
-      const inputSlideTitle = document.getElementById('input-slide-title');
-      const linesEditorList = document.getElementById('lines-editor-list');
-      const inputFontScale = document.getElementById('input-font-scale');
-      const scaleValueLabel = document.getElementById('scale-value-label');
-      const toastBox = document.getElementById('toast-box');
-      const inputExportFilename = document.getElementById('input-export-filename');
-      const inputImportFile = document.getElementById('input-import-file');
-      const importDropzone = document.getElementById('import-dropzone');
-
-      // ==========================================
-      // 2. Web Audio API 効果音エンジン（外部ファイル不要）
-      // ==========================================
-      let audioCtx = null;
-
-      function initAudio() {
-        if (!audioCtx) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) {
-            audioCtx = new AudioContextClass();
-          }
-        }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
+      // readingSessionId 変更時は描画済み文字数キャッシュを必ずリセット
+      if (state.room.readingSessionId !== lastRenderedSessionId || state.room.status === 'waiting') {
+        lastRenderedSessionId = state.room.readingSessionId;
+        lastRenderedChars = -1;
       }
 
-      // 「ペリッ！」＋サイバー決定音
-      function playPeelSound() {
-        if (!state.soundEnabled) return;
-        try {
-          initAudio();
-          if (!audioCtx) return;
-          const now = audioCtx.currentTime;
-
-          // 1) シールが剥がれる「ペリッ」ノイズ（バンドパスフィルタースイープ）
-          const bufferSize = Math.floor(audioCtx.sampleRate * 0.22);
-          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-          const data = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
-          }
-          const noise = audioCtx.createBufferSource();
-          noise.buffer = noiseBuffer;
-
-          const filter = audioCtx.createBiquadFilter();
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(900, now);
-          filter.frequency.exponentialRampToValueAtTime(3400, now + 0.18);
-          filter.Q.value = 1.8;
-
-          const noiseGain = audioCtx.createGain();
-          noiseGain.gain.setValueAtTime(0.32, now);
-          noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
-
-          noise.connect(filter);
-          filter.connect(noiseGain);
-          noiseGain.connect(audioCtx.destination);
-          noise.start(now);
-
-          // 2) サイバーなキラキラ決定音（2音アルペジオ）
-          const freqs = [587.33, 880.0]; // D5 -> A5
-          freqs.forEach((freq, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'triangle';
-            const t = now + 0.05 + idx * 0.065;
-            osc.frequency.setValueAtTime(freq, t);
-            gain.gain.setValueAtTime(0.001, t);
-            gain.gain.linearRampToValueAtTime(0.16, t + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(t);
-            osc.stop(t + 0.3);
-          });
-        } catch (e) {
-          console.warn('Audio error:', e);
-        }
-      }
-
-      // 再カバー時の軽い「シュッ」音
-      function playCoverSound() {
-        if (!state.soundEnabled) return;
-        try {
-          initAudio();
-          if (!audioCtx) return;
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(420, now);
-          osc.frequency.exponentialRampToValueAtTime(210, now + 0.12);
-          gain.gain.setValueAtTime(0.12, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.14);
-        } catch (e) {
-          console.warn('Audio error:', e);
-        }
-      }
-
-      // ==========================================
-      // 3. 永続化 (localStorage) & トースト通知
-      // ==========================================
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          console.warn('Failed to save state:', e);
-        }
-      }
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0) {
-              state = Object.assign(state, parsed);
-              if (state.currentSlideIndex >= state.slides.length) {
-                state.currentSlideIndex = 0;
-              }
-            }
-          }
-        } catch (e) {
-          console.warn('Failed to load state:', e);
-        }
-      }
-
-      let toastTimer = null;
-      function showToast(msg) {
-        toastBox.textContent = msg;
-        toastBox.classList.remove('opacity-0');
-        toastBox.classList.add('opacity-100');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toastBox.classList.remove('opacity-100');
-          toastBox.classList.add('opacity-0');
-        }, 2000);
-      }
-
-      function getCurrentSlide() {
-        return state.slides[state.currentSlideIndex];
-      }
-
-      // ==========================================
-      // 4. テキストのパース＆ボード描画
-      // ==========================================
-      // [言葉] または 【言葉】 を隠し要素として抽出
-      function parseLineSegments(text) {
-        const segments = [];
-        const regex = /(\[([^\[\]]+)\]|【([^【】]+)】)/g;
-        let lastIndex = 0;
-        let match;
-
-        while ((match = regex.exec(text)) !== null) {
-          if (match.index > lastIndex) {
-            segments.push({ type: 'text', value: text.slice(lastIndex, match.index) });
-          }
-          const secretText = match[2] !== undefined ? match[2] : match[3];
-          segments.push({ type: 'secret', value: secretText });
-          lastIndex = regex.lastIndex;
-        }
-        if (lastIndex < text.length) {
-          segments.push({ type: 'text', value: text.slice(lastIndex) });
-        }
-        return segments;
-      }
-
-      function renderBoard() {
-        const slide = getCurrentSlide();
-        if (!slide) return;
-
-        // 縦横クラス設定
-        const isVertical = slide.direction === 'vertical';
-        const align = slide.align || 'center';
-        boardContent.classList.toggle('mode-vertical', isVertical);
-        boardContent.classList.toggle('mode-horizontal', !isVertical);
-        boardContent.classList.remove('align-start', 'align-center', 'align-end');
-        boardContent.classList.add(`align-${align}`);
-        directionLabel.textContent = isVertical ? '縦書き' : '横書き';
-        updateAlignButtonsUI(isVertical, align);
-
-        // ヘッダー・HUD更新
-        headerSlideTitle.textContent = slide.title || `スライド ${state.currentSlideIndex + 1}`;
-        hudSlideCounter.textContent = `${state.currentSlideIndex + 1}/${state.slides.length}`;
-
-        // ボード中身を構築
-        boardContent.innerHTML = '';
-        let secretIdx = 0;
-
-        const visibleLines = slide.lines.filter(l => l.trim() !== '');
-        const linesToRender = visibleLines.length > 0 ? visibleLines : ['右下の「編集」から文字を入力してください'];
-
-        linesToRender.forEach((lineText) => {
-          const lineDiv = document.createElement('div');
-          lineDiv.className = 'board-line';
-
-          const segments = parseLineSegments(lineText);
-          segments.forEach((seg) => {
-            if (seg.type === 'text') {
-              const span = document.createElement('span');
-              span.textContent = seg.value;
-              lineDiv.appendChild(span);
-            } else {
-              const currentIdx = secretIdx++;
-              const wrapper = document.createElement('span');
-              wrapper.className = 'mekuri-wrapper';
-              wrapper.dataset.secretIndex = String(currentIdx);
-
-              if (revealedIndices.has(currentIdx)) {
-                wrapper.classList.add('is-revealed');
-              }
-
-              // 答えテキスト
-              const answerSpan = document.createElement('span');
-              answerSpan.className = 'mekuri-answer';
-              answerSpan.textContent = seg.value;
-
-              // めくりシール
-              const sealDiv = document.createElement('span');
-              sealDiv.className = 'mekuri-seal';
-              const badge = document.createElement('span');
-              badge.className = 'seal-badge';
-              badge.textContent = `Q${currentIdx + 1}`;
-              sealDiv.appendChild(badge);
-
-              wrapper.appendChild(answerSpan);
-              wrapper.appendChild(sealDiv);
-
-              // クリックでめくる / 再カバー
-              wrapper.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleSecret(currentIdx, wrapper);
-              });
-
-              lineDiv.appendChild(wrapper);
-            }
-          });
-
-          boardContent.appendChild(lineDiv);
-        });
-
-        totalSecretsCount = secretIdx;
-        updateRevealStatusUI();
-
-        // フォントサイズ自動最大化を実行
-        requestAnimationFrame(() => {
-          fitTextToStage();
-        });
-      }
-
-      function updateRevealStatusUI() {
-        headerRevealStatus.textContent = `めくり: ${revealedIndices.size} / ${totalSecretsCount}`;
-      }
-
-      // 個別のめくり・再カバー
-      function toggleSecret(index, wrapperEl) {
-        if (!wrapperEl) {
-          wrapperEl = boardContent.querySelector(`.mekuri-wrapper[data-secret-index="${index}"]`);
-        }
-        if (!wrapperEl) return;
-
-        if (revealedIndices.has(index)) {
-          // 再カバー
-          revealedIndices.delete(index);
-          wrapperEl.classList.remove('is-revealed', 'is-peeling', 'just-revealed');
-          wrapperEl.classList.add('is-covering');
-          playCoverSound();
-          setTimeout(() => wrapperEl.classList.remove('is-covering'), 260);
-        } else {
-          // ペロッと剥がす
-          revealedIndices.add(index);
-          wrapperEl.classList.remove('is-covering');
-          wrapperEl.classList.add('is-peeling', 'is-revealed', 'just-revealed');
-          playPeelSound();
-          setTimeout(() => {
-            wrapperEl.classList.remove('is-peeling', 'just-revealed');
-          }, 580);
-        }
-        updateRevealStatusUI();
-      }
-
-      // 次の未めくりを1つ開く
-      function revealNext() {
-        for (let i = 0; i < totalSecretsCount; i++) {
-          if (!revealedIndices.has(i)) {
-            toggleSecret(i);
-            return true;
-          }
-        }
-        showToast('すべてめくり終わりました！');
-        return false;
-      }
-
-      // すべてめくる
-      function revealAll() {
-        let delay = 0;
-        let triggered = false;
-        for (let i = 0; i < totalSecretsCount; i++) {
-          if (!revealedIndices.has(i)) {
-            triggered = true;
-            setTimeout(() => {
-              if (!revealedIndices.has(i)) {
-                toggleSecret(i);
-              }
-            }, delay);
-            delay += 120;
-          }
-        }
-        if (!triggered && totalSecretsCount > 0) {
-          showToast('すでにすべてめくられています');
-        }
-      }
-
-      // すべて隠す（リセット）
-      function hideAll() {
-        if (revealedIndices.size === 0) return;
-        revealedIndices.clear();
-        const wrappers = boardContent.querySelectorAll('.mekuri-wrapper');
-        wrappers.forEach((w) => {
-          w.classList.remove('is-revealed', 'is-peeling', 'just-revealed');
-          w.classList.add('is-covering');
-          setTimeout(() => w.classList.remove('is-covering'), 260);
-        });
-        playCoverSound();
-        updateRevealStatusUI();
-        showToast('すべて隠しました');
-      }
-
-      // ==========================================
-      // 5. 文字サイズ自動最大化アルゴリズム（二分探索）
-      // ==========================================
-      function fitTextToStage() {
-        const style = window.getComputedStyle(stageViewport);
-        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-
-        // 安全マージンを確保（ネオン発光やシールのはみ出し分を考慮）
-        const availW = Math.max(100, stageViewport.clientWidth - padX - 24);
-        const availH = Math.max(100, stageViewport.clientHeight - padY - 24);
-
-        let low = 16;
-        let high = 320;
-        let best = 24;
-
-        // 二分探索で収まる最大フォントサイズを高速計算
-        while (low <= high) {
-          const mid = Math.floor((low + high) / 2);
-          boardContent.style.fontSize = `${mid}px`;
-
-          const rect = boardContent.getBoundingClientRect();
-          if (rect.width <= availW && rect.height <= availH) {
-            best = mid;
-            low = mid + 1;
-          } else {
-            high = mid - 1;
-          }
-        }
-
-        // ユーザー設定の倍率（70%〜110%）を適用
-        const finalSize = Math.max(14, Math.floor(best * (state.fontScale / 100)));
-        boardContent.style.fontSize = `${finalSize}px`;
-      }
-
-      // ==========================================
-      // 6. 編集ドロワーの描画＆操作
-      // ==========================================
-      function renderEditorDrawer() {
-        const slide = getCurrentSlide();
-        if (!slide) return;
-
-        // スライドタブ描画
-        slideTabsEl.innerHTML = '';
-        state.slides.forEach((s, idx) => {
-          const btn = document.createElement('button');
-          const isActive = idx === state.currentSlideIndex;
-          btn.className = `px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-            isActive
-              ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200 shadow-[0_0_10px_rgba(0,243,255,0.3)]'
-              : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
-          }`;
-          btn.textContent = `${idx + 1}. ${s.title ? s.title.slice(0, 8) : '無題'}`;
-          btn.addEventListener('click', () => {
-            switchSlide(idx);
-          });
-          slideTabsEl.appendChild(btn);
-        });
-
-        // タイトル入力
-        inputSlideTitle.value = slide.title || '';
-
-        // 行入力リスト描画
-        linesEditorList.innerHTML = '';
-        slide.lines.forEach((lineVal, lineIdx) => {
-          const card = document.createElement('div');
-          card.className = 'p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2';
-
-          const topRow = document.createElement('div');
-          topRow.className = 'flex items-center gap-2';
-
-          const badge = document.createElement('span');
-          badge.className = 'text-[11px] font-cyber font-bold text-slate-400 w-5 shrink-0';
-          badge.textContent = `${lineIdx + 1}`;
-
-          const input = document.createElement('input');
-          input.type = 'text';
-          input.value = lineVal;
-          input.placeholder = `${lineIdx + 1}行目のテキスト...`;
-          input.className = 'flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none text-sm text-white font-bold';
-
-          input.addEventListener('input', (e) => {
-            slide.lines[lineIdx] = e.target.value;
-            saveState();
-            renderBoard();
-          });
-
-          const delBtn = document.createElement('button');
-          delBtn.className = 'px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/40 text-slate-400 hover:text-rose-200 text-xs transition';
-          delBtn.textContent = '✕';
-          delBtn.title = 'この行を削除';
-          delBtn.addEventListener('click', () => {
-            if (slide.lines.length <= 1) {
-              slide.lines[0] = '';
-            } else {
-              slide.lines.splice(lineIdx, 1);
-            }
-            saveState();
-            renderEditorDrawer();
-            renderBoard();
-          });
-
-          topRow.appendChild(badge);
-          topRow.appendChild(input);
-          topRow.appendChild(delBtn);
-
-          // 隠す補助ボタン行
-          const actionRow = document.createElement('div');
-          actionRow.className = 'flex items-center gap-1.5 pl-7';
-
-          const btnWrapSelection = document.createElement('button');
-          btnWrapSelection.className = 'px-2.5 py-1 rounded-md bg-fuchsia-600/25 hover:bg-fuchsia-600/45 border border-fuchsia-500/40 text-fuchsia-200 text-[11px] font-bold transition';
-          btnWrapSelection.textContent = '選択部分を隠す [ ]';
-          btnWrapSelection.addEventListener('click', () => {
-            const start = input.selectionStart;
-            const end = input.selectionEnd;
-            const val = input.value;
-            if (start !== end) {
-              const selected = val.slice(start, end);
-              const nextVal = val.slice(0, start) + `[${selected}]` + val.slice(end);
-              input.value = nextVal;
-              slide.lines[lineIdx] = nextVal;
-              saveState();
-              renderBoard();
-              input.focus();
-            } else {
-              showToast('隠したい文字をドラッグで選択してください');
-              input.focus();
-            }
-          });
-
-          const btnWrapAll = document.createElement('button');
-          btnWrapAll.className = 'px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[11px] font-bold transition';
-          btnWrapAll.textContent = '行全体を隠す';
-          btnWrapAll.addEventListener('click', () => {
-            const trimmed = input.value.trim();
-            if (!trimmed) return;
-            // すでに全体が [ ] で囲まれていたら外す
-            if (trimmed.startsWith('[') && trimmed.endsWith(']') && trimmed.indexOf(']') === trimmed.length - 1) {
-              input.value = trimmed.slice(1, -1);
-            } else {
-              input.value = `[${trimmed}]`;
-            }
-            slide.lines[lineIdx] = input.value;
-            saveState();
-            renderBoard();
-          });
-
-          actionRow.appendChild(btnWrapSelection);
-          actionRow.appendChild(btnWrapAll);
-
-          card.appendChild(topRow);
-          card.appendChild(actionRow);
-          linesEditorList.appendChild(card);
-        });
-
-        // デザイン設定のアクティブ表示更新
-        syncSettingsUI();
-      }
-
-      function syncSettingsUI() {
-        document.body.dataset.theme = state.theme;
-        document.body.dataset.glow = state.glow;
-        document.body.dataset.font = state.font;
-
-        inputFontScale.value = state.fontScale;
-        scaleValueLabel.textContent = `${state.fontScale}%`;
-        soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
-
-        document.querySelectorAll('.theme-btn').forEach(btn => {
-          const active = btn.dataset.setTheme === state.theme;
-          btn.classList.toggle('border-cyan-400', active);
-          btn.classList.toggle('bg-slate-800', active);
-        });
-
-        document.querySelectorAll('.glow-btn').forEach(btn => {
-          const active = btn.dataset.setGlow === state.glow;
-          btn.classList.toggle('border-cyan-400', active);
-          btn.classList.toggle('text-cyan-300', active);
-          btn.classList.toggle('bg-cyan-950/50', active);
-        });
-
-        document.querySelectorAll('.font-btn').forEach(btn => {
-          const active = btn.dataset.setFont === state.font;
-          btn.classList.toggle('border-cyan-400', active);
-          btn.classList.toggle('text-cyan-300', active);
-          btn.classList.toggle('bg-cyan-950/50', active);
-        });
-      }
-
-      // 揃え位置ボタンのラベル（縦横連動）とアクティブ状態を更新
-      function updateAlignButtonsUI(isVertical, align) {
-        const hudLabels = isVertical
-          ? { start: '上', center: '中', end: '下' }
-          : { start: '左', center: '中', end: '右' };
-        const fullLabels = isVertical
-          ? { start: '上揃え', center: '中央揃え', end: '下揃え' }
-          : { start: '左揃え', center: '中央揃え', end: '右揃え' };
-
-        document.querySelectorAll('.hud-align-btn').forEach(btn => {
-          const val = btn.dataset.setAlign;
-          const active = val === align;
-          btn.textContent = hudLabels[val];
-          btn.title = fullLabels[val];
-          btn.classList.toggle('bg-cyan-500/25', active);
-          btn.classList.toggle('text-cyan-200', active);
-          btn.classList.toggle('text-slate-300', !active);
-        });
-
-        document.querySelectorAll('.drawer-align-btn').forEach(btn => {
-          const val = btn.dataset.setAlign;
-          const active = val === align;
-          btn.textContent = fullLabels[val];
-          btn.classList.toggle('border-cyan-400', active);
-          btn.classList.toggle('text-cyan-300', active);
-          btn.classList.toggle('bg-cyan-950/50', active);
-        });
-      }
-
-      function setSlideAlign(align) {
-        const slide = getCurrentSlide();
-        if (!slide) return;
-        slide.align = align;
-        saveState();
-        renderBoard();
-        const isVertical = slide.direction === 'vertical';
-        const labelMap = isVertical
-          ? { start: '上揃え', center: '中央揃え', end: '下揃え' }
-          : { start: '左揃え', center: '中央揃え', end: '右揃え' };
-        showToast(`${labelMap[align]} に切り替えました`);
-      }
-
-      // ==========================================
-      // 7. ドロワー開閉・スライド切替
-      // ==========================================
-      let isDrawerOpen = false;
-
-      function openDrawer() {
-        isDrawerOpen = true;
-        renderEditorDrawer();
-        drawerBackdrop.classList.remove('hidden');
-        requestAnimationFrame(() => {
-          drawerBackdrop.classList.remove('opacity-0');
-          editorDrawer.classList.remove('translate-x-full');
-        });
-      }
-
-      function closeDrawer() {
-        isDrawerOpen = false;
-        drawerBackdrop.classList.add('opacity-0');
-        editorDrawer.classList.add('translate-x-full');
-        setTimeout(() => {
-          if (!isDrawerOpen) drawerBackdrop.classList.add('hidden');
-        }, 300);
-      }
-
-      function switchSlide(index) {
-        if (index < 0) index = state.slides.length - 1;
-        if (index >= state.slides.length) index = 0;
-        state.currentSlideIndex = index;
-        revealedIndices.clear();
-        saveState();
-        renderBoard();
-        if (isDrawerOpen) renderEditorDrawer();
-      }
-
-      // ==========================================
-      // 8. イベントリスナー登録
-      // ==========================================
-      document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
-        isDrawerOpen ? closeDrawer() : openDrawer();
-      });
-      document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
-      document.getElementById('btn-done-drawer').addEventListener('click', closeDrawer);
-      drawerBackdrop.addEventListener('click', closeDrawer);
-
-      document.getElementById('btn-prev-slide').addEventListener('click', () => switchSlide(state.currentSlideIndex - 1));
-      document.getElementById('btn-next-slide').addEventListener('click', () => switchSlide(state.currentSlideIndex + 1));
-
-      document.getElementById('btn-toggle-direction').addEventListener('click', () => {
-        const slide = getCurrentSlide();
-        slide.direction = slide.direction === 'vertical' ? 'horizontal' : 'vertical';
-        saveState();
-        renderBoard();
-        showToast(slide.direction === 'vertical' ? '縦書きに切り替えました' : '横書きに切り替えました');
-      });
-
-      document.querySelectorAll('[data-set-align]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          setSlideAlign(btn.dataset.setAlign);
-        });
-      });
-
-      document.getElementById('btn-reveal-next').addEventListener('click', revealNext);
-      document.getElementById('btn-reveal-all').addEventListener('click', revealAll);
-      document.getElementById('btn-hide-all').addEventListener('click', hideAll);
-
-      document.getElementById('btn-toggle-sound').addEventListener('click', () => {
-        state.soundEnabled = !state.soundEnabled;
-        saveState();
-        syncSettingsUI();
-        showToast(state.soundEnabled ? '効果音 ON' : '効果音 OFF');
-      });
-
-      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
-
-      function toggleFullscreen() {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {
-            showToast('全画面表示がブロックされました');
-          });
-        } else {
-          document.exitFullscreen?.();
-        }
-      }
-
-      // スライドタイトル変更
-      inputSlideTitle.addEventListener('input', (e) => {
-        const slide = getCurrentSlide();
-        slide.title = e.target.value;
-        headerSlideTitle.textContent = slide.title || `スライド ${state.currentSlideIndex + 1}`;
-        saveState();
-        // タブ名だけ更新
-        const activeTab = slideTabsEl.children[state.currentSlideIndex];
-        if (activeTab) {
-          activeTab.textContent = `${state.currentSlideIndex + 1}. ${slide.title ? slide.title.slice(0, 8) : '無題'}`;
-        }
-      });
-
-      // スライド追加
-      document.getElementById('btn-add-slide').addEventListener('click', () => {
-        const newNum = state.slides.length + 1;
-        state.slides.push({
-          id: `slide-${Date.now()}`,
-          title: `問題 ${newNum}`,
-          direction: 'horizontal',
-          align: 'center',
-          lines: [
-            `問題 ${newNum} のテキスト`,
-            'ここが [答え] になります',
-            ''
-          ]
-        });
-        switchSlide(state.slides.length - 1);
-        showToast('新しいスライドを追加しました');
-      });
-
-      // スライド削除
-      document.getElementById('btn-delete-slide').addEventListener('click', () => {
-        if (state.slides.length <= 1) {
-          showToast('スライドは最低1枚必要です');
+      const buzzes = getSortedBuzzes();
+      if (buzzes.length > 0 && lastBuzzCount === 0) {
+        SoundFX.buzz();
+        triggerScreenFlash();
+        if (state.mode === 'host' && (state.room.status === 'reading' || state.room.status === 'paused')) {
+          const chars = computeRevealedChars();
+          stopTypewriter();
+          const slashes = [...(state.room.slashIndices || [])];
+          if (chars > 0 && !slashes.includes(chars)) slashes.push(chars);
+          writeRoomPatch({ status: 'buzzed', revealedChars: chars, slashIndices: slashes, startedAt: null });
           return;
         }
-        state.slides.splice(state.currentSlideIndex, 1);
-        if (state.currentSlideIndex >= state.slides.length) {
-          state.currentSlideIndex = state.slides.length - 1;
-        }
-        revealedIndices.clear();
-        saveState();
-        renderEditorDrawer();
-        renderBoard();
-        showToast('スライドを削除しました');
-      });
-
-      // 行を追加
-      document.getElementById('btn-add-line').addEventListener('click', () => {
-        const slide = getCurrentSlide();
-        if (slide.lines.length >= 8) {
-          showToast('最大8行まで追加できます');
-          return;
-        }
-        slide.lines.push('');
-        saveState();
-        renderEditorDrawer();
-        renderBoard();
-      });
-
-      // 倍率スライダー
-      inputFontScale.addEventListener('input', (e) => {
-        state.fontScale = Number(e.target.value);
-        scaleValueLabel.textContent = `${state.fontScale}%`;
-        saveState();
-        fitTextToStage();
-      });
-
-      // テーマ・発光・フォント切替ボタン
-      document.querySelectorAll('.theme-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.theme = btn.dataset.setTheme;
-          saveState();
-          syncSettingsUI();
-        });
-      });
-      document.querySelectorAll('.glow-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.glow = btn.dataset.setGlow;
-          saveState();
-          syncSettingsUI();
-        });
-      });
-      document.querySelectorAll('.font-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.font = btn.dataset.setFont;
-          saveState();
-          syncSettingsUI();
-          requestAnimationFrame(fitTextToStage);
-        });
-      });
-
-      // サンプル初期化
-      document.getElementById('btn-reset-samples').addEventListener('click', () => {
-        state.slides = JSON.parse(JSON.stringify(DEFAULT_SLIDES));
-        state.currentSlideIndex = 0;
-        revealedIndices.clear();
-        saveState();
-        renderEditorDrawer();
-        renderBoard();
-        showToast('サンプルスライドを初期化しました');
-      });
-
-      // ==========================================
-      // 8.5 ローカルファイル保存（エクスポート）＆読み込み（インポート）
-      // ==========================================
-      let currentImportMode = 'overwrite'; // 'overwrite' | 'append'
-
-      function formatTimestampForFilename() {
-        const d = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
       }
+      lastBuzzCount = buzzes.length;
 
-      function exportDataToJson() {
-        try {
-          const payload = {
-            app: 'NEON_MEKURI_BOARD',
-            version: 1,
-            exportedAt: new Date().toISOString(),
-            data: {
-              slides: state.slides,
-              theme: state.theme,
-              glow: state.glow,
-              font: state.font,
-              fontScale: state.fontScale
-            }
-          };
-
-          const jsonStr = JSON.stringify(payload, null, 2);
-          const blob = new Blob([jsonStr], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-
-          let rawName = (inputExportFilename.value || '').trim();
-          // ファイル名に使えない記号を除去
-          rawName = rawName.replace(/[\\/:*?"<>|]/g, '_');
-          const fileName = rawName
-            ? (rawName.toLowerCase().endsWith('.json') ? rawName : `${rawName}.json`)
-            : `neon_mekuri_${formatTimestampForFilename()}.json`;
-
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = fileName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-
-          showToast(`「${fileName}」を保存しました！`);
-        } catch (err) {
-          console.error('Export failed:', err);
-          showToast('ファイルの保存に失敗しました');
+      // 正解バーン！演出トリガー
+      if (state.room.revealInfo && state.room.revealInfo.timestamp !== lastRevealTs) {
+        lastRevealTs = state.room.revealInfo.timestamp;
+        if (state.mode === 'projector') {
+          SoundFX.correct();
+          spawnShockwaves();
+          spawnConfetti(45);
         }
       }
 
-      function importDataFromFile(file, mode = 'overwrite') {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const parsed = JSON.parse(ev.target.result);
-            // フォーマット検証（新形式 { data: { slides } } または旧/直接 { slides } に対応）
-            const importedData = (parsed && parsed.data && Array.isArray(parsed.data.slides))
-              ? parsed.data
-              : (parsed && Array.isArray(parsed.slides) ? parsed : null);
+      // 不正解演出トリガー
+      if (state.room.wrongInfo && state.room.wrongInfo.timestamp !== lastWrongTs) {
+        lastWrongTs = state.room.wrongInfo.timestamp;
+        if (state.mode === 'projector') SoundFX.wrong();
+      }
 
-            if (!importedData || importedData.slides.length === 0) {
-              showToast('エラー：有効なNEON MEKURIデータではありません');
-              return;
-            }
+      // 最終結果発表トリガー
+      if (state.room.status === 'results' && state.room.resultsTimestamp !== lastResultsTs) {
+        lastResultsTs = state.room.resultsTimestamp;
+        if (state.mode === 'projector' || state.mode === 'host') {
+          SoundFX.fanfare();
+          spawnConfetti(70);
+        }
+      }
 
-            // スライドデータの正規化
-            const sanitizedSlides = importedData.slides.map((s, idx) => ({
-              id: `slide-${Date.now()}-${idx}`,
-              title: typeof s.title === 'string' ? s.title : `スライド ${idx + 1}`,
-              direction: s.direction === 'vertical' ? 'vertical' : 'horizontal',
-              align: ['start', 'center', 'end'].includes(s.align) ? s.align : 'center',
-              lines: Array.isArray(s.lines) && s.lines.length > 0
-                ? s.lines.map(l => String(l))
-                : ['']
-            }));
+      if (state.room.status === 'reading') startTypewriter();
+      else stopTypewriter();
 
-            if (mode === 'append') {
-              const prevLen = state.slides.length;
-              state.slides = state.slides.concat(sanitizedSlides);
-              state.currentSlideIndex = prevLen;
-              showToast(`${sanitizedSlides.length}枚のスライドを後ろに追加しました！`);
-            } else {
-              state.slides = sanitizedSlides;
-              state.currentSlideIndex = 0;
-              if (importedData.theme) state.theme = importedData.theme;
-              if (importedData.glow) state.glow = importedData.glow;
-              if (importedData.font) state.font = importedData.font;
-              if (typeof importedData.fontScale === 'number') state.fontScale = importedData.fontScale;
-              showToast(`${sanitizedSlides.length}枚のスライドを読み込みました！`);
-            }
+      renderAll();
+    }
 
-            revealedIndices.clear();
-            saveState();
-            syncSettingsUI();
-            renderEditorDrawer();
-            renderBoard();
-          } catch (err) {
-            console.error('Import failed:', err);
-            showToast('エラー：JSONファイルの読み込みに失敗しました');
-          }
+    // 7. 滑らかな文字送りエンジン（rAF ＋ setInterval(33ms) ハイブリッド）
+    function computeRevealedChars() {
+      const q = getActiveQuestion();
+      if (!q || !q.text) return 0;
+      if (state.room.status === 'reading' && state.room.startedAt) {
+        const elapsed = Math.max(0, Date.now() - state.room.startedAt);
+        const added = Math.floor(elapsed / (state.room.charIntervalMs || 95));
+        return Math.min(q.text.length, (state.room.startCharIndex || 0) + added);
+      }
+      return state.room.revealedChars || 0;
+    }
+
+    function renderTypewriterTick() {
+      const q = getActiveQuestion();
+      if (!q || state.room.status !== 'reading') {
+        stopTypewriter();
+        return;
+      }
+      const chars = computeRevealedChars();
+      if (chars !== lastRenderedChars) {
+        if (chars > lastRenderedChars && lastRenderedChars >= 0 && state.mode === 'host') {
+          SoundFX.typeTick();
+        }
+        lastRenderedChars = chars;
+        renderQuestionTextOnly(chars);
+      }
+      if (chars >= q.text.length) {
+        stopTypewriter();
+        if (state.mode === 'host') {
+          writeRoomPatch({ status: 'paused', revealedChars: q.text.length, startedAt: null });
+        }
+      }
+    }
+
+    function startTypewriter() {
+      if (!typewriterTimer) typewriterTimer = setInterval(renderTypewriterTick, 33);
+      if (!typewriterRaf) {
+        const loop = () => {
+          if (state.room.status !== 'reading') { typewriterRaf = null; return; }
+          renderTypewriterTick();
+          typewriterRaf = requestAnimationFrame(loop);
         };
-        reader.onerror = () => {
-          showToast('エラー：ファイルを読み取れませんでした');
+        typewriterRaf = requestAnimationFrame(loop);
+      }
+      renderTypewriterTick();
+    }
+
+    function stopTypewriter() {
+      if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null; }
+      if (typewriterRaf) { cancelAnimationFrame(typewriterRaf); typewriterRaf = null; }
+    }
+
+    function formatQuestionHtml(text, revealedChars, slashIndices, isFull) {
+      if (!text) return '';
+      const slashes = (slashIndices || []).filter(n => n > 0 && n <= text.length).sort((a, b) => a - b);
+      const limit = isFull ? text.length : Math.min(text.length, revealedChars);
+      let html = '';
+      let prev = 0;
+      slashes.forEach(idx => {
+        if (idx <= limit && idx > prev) {
+          html += `<span>${escapeHtml(text.slice(prev, idx))}</span><span class="quiz-slash">／</span>`;
+          prev = idx;
+        }
+      });
+      if (limit > prev) html += `<span>${escapeHtml(text.slice(prev, limit))}</span>`;
+      if (!isFull && state.room.status === 'reading') {
+        html += `<span class="inline-block w-2.5 h-7 bg-[#00f3ff] ml-1 align-middle animate-pulse"></span>`;
+      }
+      return html;
+    }
+
+    function renderQuestionTextOnly(chars) {
+      const q = getActiveQuestion();
+      if (!q) return;
+      const html = formatQuestionHtml(q.text, chars, state.room.slashIndices, state.room.status === 'revealed');
+      const hostEl = document.getElementById('host-question-display');
+      if (hostEl) hostEl.innerHTML = html;
+      const projEl = document.getElementById('proj-question-display');
+      if (projEl) projEl.innerHTML = html;
+      const prog = document.getElementById('host-question-progress');
+      if (prog) prog.style.width = `${Math.min(100, (chars / Math.max(1, q.text.length)) * 100)}%`;
+    }
+
+    // 8. 司会者操作
+    function startOrResumeQuestion() {
+      if (wrongResumeTimer) { clearTimeout(wrongResumeTimer); wrongResumeTimer = null; }
+      const q = getHostQuestion(0);
+      if (!q) return;
+      const now = Date.now();
+      const sessionId = 's_' + now + '_' + Math.random().toString(36).slice(2, 6);
+      lastRenderedSessionId = sessionId;
+      lastRenderedChars = -1;
+
+      if (state.room.status === 'paused' && state.room.revealedChars < q.text.length) {
+        writeRoomPatch({
+          status: 'reading',
+          startCharIndex: state.room.revealedChars,
+          startedAt: now,
+          readingSessionId: sessionId
+        });
+      } else {
+        const patch = {
+          status: 'reading',
+          currentQuestion: q,
+          revealedChars: 0,
+          startCharIndex: 0,
+          slashIndices: [],
+          startedAt: now,
+          readingSessionId: sessionId,
+          revealInfo: null,
+          wrongInfo: null,
+          buzzes: null
         };
-        reader.readAsText(file);
+        Object.keys(state.room.players || {}).forEach(pid => { patch[`players/${pid}/lockedOut`] = false; });
+        writeRoomPatch(patch);
+      }
+    }
+
+    function pauseQuestion() {
+      if (state.room.status !== 'reading') return;
+      const chars = computeRevealedChars();
+      writeRoomPatch({ status: 'paused', revealedChars: chars, startedAt: null });
+    }
+
+    function resetCurrentQuestion() {
+      if (wrongResumeTimer) { clearTimeout(wrongResumeTimer); wrongResumeTimer = null; }
+      const patch = {
+        status: 'waiting',
+        currentQuestion: getHostQuestion(0),
+        revealedChars: 0,
+        startCharIndex: 0,
+        slashIndices: [],
+        startedAt: null,
+        revealInfo: null,
+        wrongInfo: null,
+        buzzes: null
+      };
+      Object.keys(state.room.players || {}).forEach(pid => { patch[`players/${pid}/lockedOut`] = false; });
+      writeRoomPatch(patch);
+    }
+
+    function handleNextOrResults() {
+      const isLast = (state.room.currentQuestionIndex || 0) >= state.questions.length - 1;
+      if (isLast && state.room.status === 'revealed') {
+        showFinalResults();
+        return;
+      }
+      if (wrongResumeTimer) { clearTimeout(wrongResumeTimer); wrongResumeTimer = null; }
+      const nextIdx = ((state.room.currentQuestionIndex || 0) + 1) % state.questions.length;
+      const patch = {
+        currentQuestionIndex: nextIdx,
+        currentQuestion: state.questions[nextIdx],
+        status: 'waiting',
+        revealedChars: 0,
+        startCharIndex: 0,
+        slashIndices: [],
+        startedAt: null,
+        revealInfo: null,
+        wrongInfo: null,
+        buzzes: null
+      };
+      Object.keys(state.room.players || {}).forEach(pid => { patch[`players/${pid}/lockedOut`] = false; });
+      writeRoomPatch(patch);
+    }
+
+    function setReadSpeed(ms) {
+      const isReading = state.room.status === 'reading';
+      const chars = computeRevealedChars();
+      const now = Date.now();
+      const sessionId = 's_' + now;
+      writeRoomPatch({
+        charIntervalMs: ms,
+        ...(isReading ? { startCharIndex: chars, startedAt: now, readingSessionId: sessionId } : {})
+      });
+    }
+
+    function judgeAnswer(isCorrect) {
+      const buzzes = getSortedBuzzes();
+      if (buzzes.length === 0) return;
+      const top = buzzes[0];
+      const player = state.room.players[top.playerId] || {};
+      const q = getHostQuestion(0);
+
+      if (isCorrect) {
+        SoundFX.correct();
+        writeRoomPatch({
+          [`players/${top.playerId}/score`]: (player.score || 0) + 10,
+          [`players/${top.playerId}/correctCount`]: (player.correctCount || 0) + 1,
+          status: 'revealed',
+          revealedChars: q ? q.text.length : 0,
+          startedAt: null,
+          buzzes: null,
+          wrongInfo: null,
+          revealInfo: { type: 'correct', answer: q ? q.answer : '', winnerName: top.name, timestamp: Date.now() }
+        });
+        showToast(`⭕ ${top.name} さん正解！ (+10pt)`, 'green');
+      } else {
+        SoundFX.wrong();
+        const stoppedChars = state.room.revealedChars || 0;
+        writeRoomPatch({
+          [`players/${top.playerId}/lockedOut`]: true,
+          [`players/${top.playerId}/wrongCount`]: (player.wrongCount || 0) + 1,
+          buzzes: null,
+          status: 'wrong_flash',
+          startedAt: null,
+          wrongInfo: { name: top.name, timestamp: Date.now() }
+        });
+        showToast(`❌ ${top.name} さん不正解（ロック）→ 続きを再開`, 'pink');
+
+        if (wrongResumeTimer) clearTimeout(wrongResumeTimer);
+        wrongResumeTimer = setTimeout(() => {
+          if (state.room.status !== 'wrong_flash') return;
+          const curQ = getHostQuestion(0);
+          const hasMore = curQ && stoppedChars < curQ.text.length;
+          const now = Date.now();
+          const sessionId = 's_' + now;
+          lastRenderedSessionId = sessionId;
+          lastRenderedChars = -1;
+          writeRoomPatch({
+            status: hasMore ? 'reading' : 'paused',
+            startCharIndex: stoppedChars,
+            revealedChars: stoppedChars,
+            startedAt: hasMore ? now : null,
+            readingSessionId: sessionId,
+            wrongInfo: null
+          });
+        }, 1200);
+      }
+    }
+
+    function openAnswerThrough() {
+      if (wrongResumeTimer) { clearTimeout(wrongResumeTimer); wrongResumeTimer = null; }
+      const q = getHostQuestion(0);
+      if (!q) return;
+      SoundFX.correct();
+      writeRoomPatch({
+        status: 'revealed',
+        revealedChars: q.text.length,
+        startedAt: null,
+        buzzes: null,
+        wrongInfo: null,
+        revealInfo: { type: 'open', answer: q.answer, winnerName: '', timestamp: Date.now() }
+      });
+    }
+
+    function showFinalResults() {
+      if (wrongResumeTimer) { clearTimeout(wrongResumeTimer); wrongResumeTimer = null; }
+      writeRoomPatch({
+        status: 'results',
+        startedAt: null,
+        buzzes: null,
+        revealInfo: null,
+        wrongInfo: null,
+        resultsTimestamp: Date.now()
+      });
+    }
+
+    function closeFinalResults() {
+      writeRoomPatch({ status: 'waiting' });
+    }
+
+    function restartQuizFromFirst() {
+      const patch = {
+        currentQuestionIndex: 0,
+        currentQuestion: state.questions[0],
+        status: 'waiting',
+        revealedChars: 0,
+        startCharIndex: 0,
+        slashIndices: [],
+        startedAt: null,
+        revealInfo: null,
+        wrongInfo: null,
+        buzzes: null
+      };
+      Object.keys(state.room.players || {}).forEach(pid => {
+        patch[`players/${pid}/score`] = 0;
+        patch[`players/${pid}/correctCount`] = 0;
+        patch[`players/${pid}/wrongCount`] = 0;
+        patch[`players/${pid}/lockedOut`] = false;
+      });
+      writeRoomPatch(patch);
+      showToast('スコアをリセットして第1問から再開します！', 'cyan');
+    }
+
+    function resetAllScores() {
+      const patch = { buzzes: null };
+      Object.keys(state.room.players || {}).forEach(pid => {
+        patch[`players/${pid}/score`] = 0;
+        patch[`players/${pid}/correctCount`] = 0;
+        patch[`players/${pid}/wrongCount`] = 0;
+        patch[`players/${pid}/lockedOut`] = false;
+      });
+      writeRoomPatch(patch);
+      showToast('全員のスコアをリセットしました', 'yellow');
+    }
+
+    function triggerSimBuzz(simId, name, color) {
+      if (!['reading', 'paused', 'buzzed'].includes(state.room.status)) {
+        showToast('「▶ 問題スタート」を押してから早押ししてください', 'yellow');
+        return;
+      }
+      const existing = state.room.players[simId];
+      if (existing && existing.lockedOut) return;
+      if (state.room.buzzes[simId]) return;
+
+      const playerObj = { id: simId, name, color, score: 0, correctCount: 0, wrongCount: 0, lockedOut: false };
+      const buzzObj = { playerId: simId, name, color, timestamp: Date.now() };
+      if (db && roomRef && isFirebaseLive) {
+        if (!existing) roomRef.child(`players/${simId}`).set(playerObj);
+        roomRef.child(`buzzes/${simId}`).set(buzzObj);
+      } else {
+        registerBuzzLocal(playerObj, buzzObj);
+      }
+    }
+
+    // 9. 子機操作
+    function joinAsPlayer() {
+      const roomVal = document.getElementById('player-room-input').value.trim().toUpperCase();
+      const nameVal = document.getElementById('player-name-input').value.trim() || 'チャレンジャー';
+      if (!roomVal) { showToast('ルームIDを入力してください', 'yellow'); return; }
+      SoundFX.init();
+      state.myName = nameVal;
+      state.joinedRoom = true;
+      subscribeRoom(roomVal);
+
+      const playerObj = { id: state.myPlayerId, name: state.myName, color: '#00f3ff', score: 0, correctCount: 0, wrongCount: 0, lockedOut: false };
+      if (db && roomRef && isFirebaseLive) roomRef.child(`players/${state.myPlayerId}`).set(playerObj);
+      else if (bcChannel) bcChannel.postMessage({ type: 'PLAYER_JOIN', player: playerObj });
+
+      document.getElementById('player-join-panel').classList.add('hidden');
+      document.getElementById('player-play-panel').classList.remove('hidden');
+      renderPlayerUI();
+    }
+
+    function pressPlayerBuzzer(ev) {
+      if (ev) ev.preventDefault();
+      const btn = document.getElementById('player-buzz-btn');
+      if (!btn || btn.disabled) return;
+      const me = state.room.players[state.myPlayerId];
+      if (me && me.lockedOut) return;
+      if (state.room.buzzes[state.myPlayerId]) return;
+
+      SoundFX.buzz();
+      if (navigator.vibrate) navigator.vibrate(45);
+
+      const playerObj = { id: state.myPlayerId, name: state.myName, color: '#00f3ff', score: me ? me.score : 0, correctCount: me ? (me.correctCount || 0) : 0, wrongCount: me ? (me.wrongCount || 0) : 0, lockedOut: false };
+      const buzzObj = { playerId: state.myPlayerId, name: state.myName, color: '#00f3ff', timestamp: Date.now() };
+      if (db && roomRef && isFirebaseLive) roomRef.child(`buzzes/${state.myPlayerId}`).set(buzzObj);
+      else if (bcChannel) bcChannel.postMessage({ type: 'PLAYER_BUZZ', player: playerObj, buzz: buzzObj });
+    }
+
+    function leavePlayerRoom() {
+      state.joinedRoom = false;
+      document.getElementById('player-play-panel').classList.add('hidden');
+      document.getElementById('player-results-panel').classList.add('hidden');
+      document.getElementById('player-join-panel').classList.remove('hidden');
+    }
+
+    // 10. UIレンダリング
+    function renderAll() {
+      if (state.mode === 'host') renderHostUI();
+      else if (state.mode === 'projector') renderProjectorUI();
+      else renderPlayerUI();
+    }
+
+    function renderHostUI() {
+      const r = state.room;
+      const isResults = r.status === 'results';
+      document.getElementById('host-results-panel').classList.toggle('hidden', !isResults);
+      document.getElementById('host-main-grid').classList.toggle('hidden', isResults);
+
+      const ranked = getRankedPlayers();
+
+      if (isResults) {
+        const table = document.getElementById('host-results-table');
+        table.innerHTML = ranked.length === 0
+          ? '<p class="text-sm text-slate-400 text-center py-6">参加者がいません</p>'
+          : ranked.map(p => `
+            <div class="flex items-center justify-between bg-[#04050d] border ${p.rank === 1 ? 'border-amber-400' : 'border-slate-800'} rounded-xl px-4 py-3">
+              <div class="flex items-center gap-3">
+                <span class="font-cyber font-black text-lg ${p.rank === 1 ? 'neon-text-gold' : 'text-slate-400'} w-10">${p.rank}位</span>
+                <span class="font-black text-base text-white">${escapeHtml(p.name)}</span>
+              </div>
+              <div class="flex items-center gap-4 text-xs sm:text-sm">
+                <span class="text-emerald-400 font-bold">⭕ ${p.correctCount || 0}</span>
+                <span class="text-rose-400 font-bold">❌ ${p.wrongCount || 0}</span>
+                <span class="font-cyber font-black text-lg neon-text-yellow w-16 text-right">${p.score || 0}pt</span>
+              </div>
+            </div>
+          `).join('');
+        return;
       }
 
-      document.getElementById('btn-export-json').addEventListener('click', exportDataToJson);
+      const q = getHostQuestion(0);
+      const nextQ = getHostQuestion(1);
+      const buzzes = getSortedBuzzes();
+      const isLastQ = (r.currentQuestionIndex || 0) >= state.questions.length - 1;
 
-      document.getElementById('btn-import-overwrite').addEventListener('click', () => {
-        currentImportMode = 'overwrite';
-        inputImportFile.value = '';
-        inputImportFile.click();
-      });
+      document.getElementById('host-q-num').textContent = (r.currentQuestionIndex || 0) + 1;
+      document.getElementById('host-q-total').textContent = state.questions.length;
+      document.getElementById('host-q-genre').textContent = q ? q.genre : '-';
+      document.getElementById('host-kanpe-full').textContent = q ? q.text : '---';
+      document.getElementById('host-kanpe-answer').textContent = q ? q.answer : '---';
+      document.getElementById('host-kanpe-next').textContent = isLastQ ? '（最終問題）' : (nextQ ? nextQ.text.slice(0, 22) + '…' : '---');
 
-      document.getElementById('btn-import-append').addEventListener('click', () => {
-        currentImportMode = 'append';
-        inputImportFile.value = '';
-        inputImportFile.click();
-      });
+      const badge = document.getElementById('host-phase-badge');
+      badge.textContent = r.status.toUpperCase();
 
-      inputImportFile.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (file) {
-          importDataFromFile(file, currentImportMode);
-        }
-      });
+      document.getElementById('btn-start-resume').textContent = r.status === 'paused' ? '▶ 再開' : '▶ 問題スタート';
 
-      // ドラッグ＆ドロップ読み込み（ドロップ時は上書き読み込み）
-      ['dragenter', 'dragover'].forEach((evtName) => {
-        importDropzone.addEventListener(evtName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          importDropzone.classList.add('border-fuchsia-400', 'bg-fuchsia-950/30');
-        });
-      });
-
-      ['dragleave', 'drop'].forEach((evtName) => {
-        importDropzone.addEventListener(evtName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          importDropzone.classList.remove('border-fuchsia-400', 'bg-fuchsia-950/30');
-        });
-      });
-
-      importDropzone.addEventListener('drop', (e) => {
-        const file = e.dataTransfer?.files?.[0];
-        if (file) {
-          if (!file.name.toLowerCase().endsWith('.json')) {
-            showToast('エラー：.jsonファイルを選択してください');
-            return;
-          }
-          importDataFromFile(file, 'overwrite');
-        }
-      });
-
-      // キーボードショートカット
-      window.addEventListener('keydown', (e) => {
-        // 入力欄にフォーカス中はショートカットを無効化
-        const tag = document.activeElement?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA') {
-          if (e.key === 'Escape' && isDrawerOpen) closeDrawer();
-          return;
-        }
-
-        if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
-          e.preventDefault();
-          revealNext();
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          // 直前に開いたものを1つ隠す
-          for (let i = totalSecretsCount - 1; i >= 0; i--) {
-            if (revealedIndices.has(i)) {
-              toggleSecret(i);
-              break;
-            }
-          }
-        } else if (e.key === 'r' || e.key === 'R') {
-          e.preventDefault();
-          hideAll();
-        } else if (e.key === 'v' || e.key === 'V') {
-          e.preventDefault();
-          document.getElementById('btn-toggle-direction').click();
-        } else if (e.key === 'e' || e.key === 'E') {
-          e.preventDefault();
-          isDrawerOpen ? closeDrawer() : openDrawer();
-        } else if (e.key === 'f' || e.key === 'F') {
-          e.preventDefault();
-          toggleFullscreen();
-        } else if (e.key === 'Escape' && isDrawerOpen) {
-          closeDrawer();
-        }
-      });
-
-      // マウス無操作時のHUD自動フェード（投影の邪魔をしない）
-      let hudIdleTimer = null;
-      function resetHudIdle() {
-        document.body.classList.remove('hud-dimmed');
-        clearTimeout(hudIdleTimer);
-        hudIdleTimer = setTimeout(() => {
-          if (!isDrawerOpen) {
-            document.body.classList.add('hud-dimmed');
-          }
-        }, 4000);
+      // 最終問題で正解/オープン後 → 「🏆 結果発表！」ボタンへ変化
+      const nextBtn = document.getElementById('btn-next-question');
+      if (isLastQ && r.status === 'revealed') {
+        nextBtn.textContent = '🏆 結果発表！';
+        nextBtn.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm text-[#050510] bg-gradient-to-r from-[#ffd700] to-[#ffee00] shadow-[0_0_22px_rgba(255,215,0,0.75)] animate-pulse cursor-pointer';
+      } else {
+        nextBtn.textContent = '⏭ 次の問題へ';
+        nextBtn.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 cursor-pointer';
       }
-      window.addEventListener('mousemove', resetHudIdle, { passive: true });
-      window.addEventListener('touchstart', resetHudIdle, { passive: true });
-      window.addEventListener('keydown', resetHudIdle, { passive: true });
 
-      // ウィンドウリサイズ時の自動再フィット
-      let resizeTimer = null;
-      window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-          fitTextToStage();
-        }, 80);
+      if (r.status === 'waiting') {
+        document.getElementById('host-question-display').innerHTML = '<span class="text-slate-500 text-base font-medium">「▶ 問題スタート」を押すと、1文字ずつ表示されます…</span>';
+        document.getElementById('host-question-progress').style.width = '0%';
+      } else {
+        renderQuestionTextOnly(computeRevealedChars());
+      }
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const active = Number(btn.dataset.speed) === (r.charIntervalMs || 95);
+        btn.className = active
+          ? 'speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/50 cursor-pointer'
+          : 'speed-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer';
       });
 
-      // ==========================================
-      // 9. 初期化実行
-      // ==========================================
-      loadState();
-      syncSettingsUI();
-      renderBoard();
-      resetHudIdle();
+      const stage = document.getElementById('host-winner-stage');
+      const queueEl = document.getElementById('host-buzz-queue');
+      const btnCorrect = document.getElementById('btn-judge-correct');
+      const btnWrong = document.getElementById('btn-judge-wrong');
 
-      // Webフォント読み込み完了後に再計算してズレを防止
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => {
-          fitTextToStage();
-        });
+      if (buzzes.length > 0) {
+        const first = buzzes[0];
+        stage.innerHTML = `
+          <div class="font-cyber text-xs font-black bg-[#ffee00] text-[#050510] px-3 py-0.5 rounded-full mb-1.5">👑 1ST BUZZER</div>
+          <div class="text-2xl sm:text-4xl font-black neon-text-cyan">${escapeHtml(first.name)}</div>
+        `;
+        btnCorrect.disabled = false;
+        btnWrong.disabled = false;
+        queueEl.innerHTML = buzzes.slice(1).map((b, i) => `
+          <div class="flex items-center justify-between bg-[#060816] border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+            <span class="font-bold text-slate-200">${i + 2}位: ${escapeHtml(b.name)}</span>
+            <span class="font-cyber text-pink-400">+${Math.max(0, (b.timestamp - first.timestamp) / 1000).toFixed(2)}s</span>
+          </div>
+        `).join('');
+      } else {
+        stage.innerHTML = '<p class="text-slate-400 font-bold text-sm">早押し待機中…</p>';
+        queueEl.innerHTML = '';
+        btnCorrect.disabled = true;
+        btnWrong.disabled = true;
       }
-    })();
+
+      // スコアボード
+      document.getElementById('host-player-count').textContent = ranked.length;
+      const sb = document.getElementById('host-scoreboard-list');
+      sb.innerHTML = ranked.length === 0
+        ? '<p class="text-xs text-slate-500 text-center py-6">QRコードから参加者を待っています…</p>'
+        : ranked.map(p => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-800 bg-[#060816]">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-cyber text-xs font-black text-slate-400">${p.rank}位</span>
+                <span class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</span>
+                ${p.lockedOut ? '<span class="text-[10px] bg-rose-500/25 text-rose-300 px-1.5 rounded">🚫</span>' : ''}
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">⭕ ${p.correctCount || 0} / ❌ ${p.wrongCount || 0}</div>
+            </div>
+            <span class="font-cyber font-black text-sm neon-text-yellow shrink-0">${p.score || 0}pt</span>
+          </div>
+        `).join('');
+
+      // デモ子機
+      ['sim_a', 'sim_b'].forEach((sid, i) => {
+        const p = r.players[sid];
+        const stEl = document.getElementById(`sim-status-${i + 1}`);
+        const bEl = document.getElementById(`sim-btn-${i + 1}`);
+        if (!stEl || !bEl) return;
+        const canBuzz = ['reading', 'paused', 'buzzed'].includes(r.status);
+        if (p && p.lockedOut) { stEl.textContent = '🚫 お手つきロック'; bEl.disabled = true; }
+        else if (!canBuzz) { stEl.textContent = `${p ? p.score : 0}pt / 待機中`; bEl.disabled = true; }
+        else { stEl.textContent = `${p ? p.score : 0}pt / 押せます！`; bEl.disabled = false; }
+      });
+    }
+
+    function renderProjectorUI() {
+      const q = getActiveQuestion();
+      const r = state.room;
+      const buzzes = getSortedBuzzes();
+      const ranked = getRankedPlayers();
+
+      document.getElementById('proj-q-num').textContent = (r.currentQuestionIndex || 0) + 1;
+      document.getElementById('proj-q-genre').textContent = q ? q.genre : '-';
+      document.getElementById('proj-qr-wrapper').classList.toggle('hidden', r.status !== 'waiting');
+
+      if (r.status === 'waiting') {
+        document.getElementById('proj-question-display').innerHTML = '<span class="font-cyber text-2xl sm:text-4xl neon-text-cyan opacity-80">STANDBY FOR NEXT QUESTION...</span>';
+      } else {
+        renderQuestionTextOnly(computeRevealedChars());
+      }
+
+      const buzzBanner = document.getElementById('proj-buzz-banner');
+      if (buzzes.length > 0 && r.status === 'buzzed') {
+        const first = buzzes[0];
+        buzzBanner.classList.remove('hidden');
+        document.getElementById('proj-buzz-winner-text').innerHTML = `<span class="neon-text-cyan">${escapeHtml(first.name)}</span> <span class="text-2xl sm:text-3xl">が解答権獲得！</span>`;
+      } else {
+        buzzBanner.classList.add('hidden');
+      }
+
+      const boomOverlay = document.getElementById('proj-answer-boom-overlay');
+      if (r.status === 'revealed' && r.revealInfo) {
+        boomOverlay.classList.remove('hidden');
+        document.getElementById('proj-boom-label').textContent = r.revealInfo.type === 'correct' ? '⭕ 正解!!' : '👁️ 正解発表';
+        document.getElementById('proj-boom-answer').textContent = r.revealInfo.answer || '';
+        document.getElementById('proj-boom-winner').innerHTML = r.revealInfo.type === 'correct'
+          ? `<span class="neon-text-cyan">${escapeHtml(r.revealInfo.winnerName)}</span> <span class="neon-text-yellow ml-2">+10pt!</span>`
+          : '';
+      } else {
+        boomOverlay.classList.add('hidden');
+      }
+
+      const wrongOverlay = document.getElementById('proj-wrong-overlay');
+      if (r.status === 'wrong_flash' && r.wrongInfo) {
+        wrongOverlay.classList.remove('hidden');
+        document.getElementById('proj-wrong-name').textContent = `${r.wrongInfo.name} さん（お手つき）`;
+      } else {
+        wrongOverlay.classList.add('hidden');
+      }
+
+      // 最終結果オーバーレイ
+      const resOverlay = document.getElementById('proj-results-overlay');
+      if (r.status === 'results') {
+        resOverlay.classList.remove('hidden');
+        const podiumOrder = [ranked[1], ranked[0], ranked[2]]; // 左2位・中央1位・右3位
+        const styles = [
+          { h: 'h-40 sm:h-48', border: 'border-[#00f3ff]', bg: 'from-cyan-950/90 to-slate-950', text: 'neon-text-cyan', medal: '🥈', delay: '0.2s' },
+          { h: 'h-52 sm:h-64', border: 'border-[#ffd700]', bg: 'from-amber-900/90 to-slate-950', text: 'neon-text-gold', medal: '👑', delay: '0.05s' },
+          { h: 'h-32 sm:h-40', border: 'border-[#ff007f]', bg: 'from-pink-950/90 to-slate-950', text: 'neon-text-pink', medal: '🥉', delay: '0.35s' }
+        ];
+        document.getElementById('proj-podium').innerHTML = podiumOrder.map((p, idx) => {
+          if (!p) return '<div class="flex-1 max-w-[260px]"></div>';
+          const st = styles[idx];
+          return `
+            <div class="flex-1 max-w-[260px] flex flex-col items-center animate-podium" style="animation-delay:${st.delay}">
+              <div class="text-4xl sm:text-5xl mb-1">${st.medal}</div>
+              <div class="font-black text-xl sm:text-3xl text-white truncate max-w-full px-2">${escapeHtml(p.name)}</div>
+              <div class="font-cyber font-black text-2xl sm:text-3xl ${st.text} mb-2">${p.score || 0}<span class="text-xs ml-1">pt</span></div>
+              <div class="w-full ${st.h} rounded-t-3xl border-t-4 border-x-2 ${st.border} bg-gradient-to-b ${st.bg} flex flex-col items-center justify-center p-3 shadow-[0_0_30px_rgba(0,0,0,0.6)]">
+                <div class="font-cyber text-3xl sm:text-5xl font-black ${st.text}">${p.rank}位</div>
+                <div class="text-xs sm:text-sm font-bold text-slate-300 mt-2">⭕ ${p.correctCount || 0} / ❌ ${p.wrongCount || 0}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('proj-results-rest').innerHTML = ranked.slice(3).map(p => `
+          <div class="flex items-center justify-between bg-[#090c1e]/90 border border-slate-700 rounded-2xl px-5 py-3">
+            <div class="flex items-center gap-3">
+              <span class="font-cyber font-black text-lg text-slate-400">${p.rank}位</span>
+              <span class="font-black text-lg text-white">${escapeHtml(p.name)}</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm font-bold">
+              <span class="text-emerald-400">⭕ ${p.correctCount || 0}</span>
+              <span class="text-rose-400">❌ ${p.wrongCount || 0}</span>
+              <span class="font-cyber font-black text-xl neon-text-yellow">${p.score || 0}pt</span>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        resOverlay.classList.add('hidden');
+      }
+
+      // 下部スコアボード
+      const sb = document.getElementById('proj-scoreboard');
+      sb.innerHTML = ranked.slice(0, 8).map(p => `
+        <div class="flex items-center gap-2 px-4 py-2 rounded-2xl border ${p.lockedOut ? 'border-rose-500/60 bg-rose-950/50 opacity-75' : 'border-cyan-500/40 bg-[#090c1e]/90'}">
+          <span class="font-cyber text-xs font-black text-slate-400">${p.rank}位</span>
+          <span class="font-black text-sm sm:text-base text-white">${escapeHtml(p.name)}</span>
+          ${p.lockedOut ? '<span>🚫</span>' : ''}
+          <span class="font-cyber font-black text-base neon-text-yellow ml-1">${p.score || 0}pt</span>
+        </div>
+      `).join('');
+    }
+
+    function renderPlayerUI() {
+      if (!state.joinedRoom) return;
+      const r = state.room;
+      const ranked = getRankedPlayers();
+      const me = ranked.find(p => p.id === state.myPlayerId);
+
+      // 最終結果画面切替
+      const isResults = r.status === 'results';
+      document.getElementById('player-play-panel').classList.toggle('hidden', isResults);
+      document.getElementById('player-results-panel').classList.toggle('hidden', !isResults);
+
+      if (isResults) {
+        document.getElementById('player-res-rank').textContent = me ? `${me.rank} 位` : '- 位';
+        document.getElementById('player-res-score').textContent = `${me ? (me.score || 0) : 0} PT`;
+        document.getElementById('player-res-stats').textContent = `⭕ 正解 ${me ? (me.correctCount || 0) : 0}回 / ❌ 誤答 ${me ? (me.wrongCount || 0) : 0}回`;
+        document.getElementById('player-res-top3').innerHTML = ranked.slice(0, 3).map(p => `
+          <div class="flex items-center justify-between bg-[#04050d] border border-slate-800 rounded-xl px-4 py-2.5">
+            <span class="font-cyber font-black text-sm ${p.rank === 1 ? 'neon-text-gold' : 'text-cyan-300'}">${p.rank}位 ${escapeHtml(p.name)}</span>
+            <span class="font-cyber font-black text-sm neon-text-yellow">${p.score || 0}pt</span>
+          </div>
+        `).join('');
+        return;
+      }
+
+      const buzzes = getSortedBuzzes();
+      document.getElementById('player-my-name-display').textContent = state.myName;
+      document.getElementById('player-q-num').textContent = (r.currentQuestionIndex || 0) + 1;
+      document.getElementById('player-connected-room').textContent = state.roomId;
+      document.getElementById('player-my-score').textContent = me ? (me.score || 0) : 0;
+      document.getElementById('player-my-rank').textContent = me ? `現在 ${me.rank} 位 / ${ranked.length}人` : '参加中';
+
+      const btn = document.getElementById('player-buzz-btn');
+      const label = document.getElementById('player-buzz-label');
+      const sub = document.getElementById('player-buzz-sub');
+      const banner = document.getElementById('player-status-banner');
+      btn.classList.remove('winner-state', 'locked-state');
+
+      const myBuzzIdx = buzzes.findIndex(b => b.playerId === state.myPlayerId);
+
+      if (me && me.lockedOut) {
+        btn.disabled = true;
+        btn.classList.add('locked-state');
+        label.textContent = '🚫';
+        sub.textContent = '次の問題までロック';
+        banner.textContent = '🚫 お手つき（次の問題までロック）';
+      } else if (myBuzzIdx === 0) {
+        btn.disabled = true;
+        btn.classList.add('winner-state');
+        label.textContent = '1ST!';
+        sub.textContent = '回答してください！';
+        banner.textContent = '⚡ 1位で早押し成功！';
+      } else if (r.status === 'buzzed' && buzzes.length > 0) {
+        btn.disabled = true;
+        label.textContent = 'WAIT';
+        sub.textContent = '解答中…';
+        banner.textContent = `${buzzes[0].name} さんが解答中`;
+      } else if (r.status === 'reading' || r.status === 'paused') {
+        btn.disabled = false;
+        label.textContent = '押せ!!';
+        sub.textContent = '早押しボタン';
+        banner.textContent = '⚡ 早押し受付中！';
+      } else {
+        btn.disabled = true;
+        label.textContent = 'WAIT';
+        sub.textContent = '待機中';
+        banner.textContent = '次の問題を待っています…';
+      }
+    }
+
+    // 11. QR・ウィンドウ・エディタ
+    function getJoinUrl() {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('mode');
+      u.searchParams.set('room', state.roomId);
+      return u.toString();
+    }
+
+    function openProjectorWindow() {
+      const u = new URL(window.location.href);
+      u.searchParams.set('room', state.roomId);
+      u.searchParams.set('mode', 'projector');
+      const win = window.open(u.toString(), 'neon_proj_' + state.roomId, 'width=1280,height=720');
+      if (!win) showToast('ポップアップがブロックされました。ヘッダーの「📺 投影」から切替できます', 'yellow');
+    }
+
+    function renderQRCode(targetId, size) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      el.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        try { new QRCode(el, { text: getJoinUrl(), width: size, height: size, colorDark: '#050510', colorLight: '#ffffff' }); } catch (e) {}
+      }
+    }
+
+    function openQrModal() {
+      document.getElementById('qr-modal-room').textContent = state.roomId;
+      renderQRCode('qr-modal-code', 250);
+      document.getElementById('qr-modal').classList.remove('hidden');
+    }
+    function closeQrModal() { document.getElementById('qr-modal').classList.add('hidden'); }
+
+    function copyRoomUrl() {
+      const input = document.createElement('input');
+      input.value = getJoinUrl();
+      document.body.appendChild(input);
+      input.select();
+      try { document.execCommand('copy'); showToast('参加用URLをコピーしました！', 'cyan'); } catch (e) {}
+      document.body.removeChild(input);
+    }
+
+    function openEditorModal() { document.getElementById('editor-modal').classList.remove('hidden'); renderEditorList(); }
+    function closeEditorModal() { document.getElementById('editor-modal').classList.add('hidden'); }
+
+    function switchEditorTab(tab) {
+      const isList = tab === 'list';
+      document.getElementById('ed-panel-list').classList.toggle('hidden', !isList);
+      document.getElementById('ed-panel-bulk').classList.toggle('hidden', isList);
+    }
+
+    function renderEditorList() {
+      document.getElementById('editor-q-count').textContent = state.questions.length;
+      document.getElementById('editor-question-list').innerHTML = state.questions.map((q, idx) => `
+        <div class="bg-[#04050d] border border-slate-800 rounded-xl p-3 flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1 cursor-pointer" onclick="editQuestionByIndex(${idx})">
+            <div class="text-[10px] font-bold text-cyan-400">Q.${idx + 1} [${escapeHtml(q.genre || '一般')}]</div>
+            <p class="text-xs font-bold text-white line-clamp-2">${escapeHtml(q.text)}</p>
+            <p class="text-[11px] text-emerald-400 font-bold">答: ${escapeHtml(q.answer)}</p>
+          </div>
+          <div class="flex flex-col gap-1 shrink-0">
+            <div class="flex gap-1">
+              <button onclick="moveQuestion(${idx}, -1)" class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] cursor-pointer">▲</button>
+              <button onclick="moveQuestion(${idx}, 1)" class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] cursor-pointer">▼</button>
+            </div>
+            <button onclick="deleteQuestion(${idx})" class="px-2 py-0.5 rounded bg-rose-950/60 text-[10px] text-rose-300 cursor-pointer">削除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editQuestionByIndex(idx) {
+      const q = state.questions[idx];
+      if (!q) return;
+      document.getElementById('ed-id').value = q.id;
+      document.getElementById('ed-genre').value = q.genre || '';
+      document.getElementById('ed-text').value = q.text || '';
+      document.getElementById('ed-answer').value = q.answer || '';
+      document.getElementById('editor-form-title').textContent = `Q.${idx + 1} を編集中`;
+    }
+
+    function resetEditorForm() {
+      ['ed-id', 'ed-genre', 'ed-text', 'ed-answer'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('editor-form-title').textContent = '新規問題を追加';
+    }
+
+    function saveEditorQuestion() {
+      const id = document.getElementById('ed-id').value;
+      const genre = document.getElementById('ed-genre').value.trim() || '一般';
+      const text = document.getElementById('ed-text').value.trim();
+      const answer = document.getElementById('ed-answer').value.trim();
+      if (!text || !answer) { showToast('問題文と正解は必須です', 'yellow'); return; }
+      if (id) {
+        const idx = state.questions.findIndex(q => q.id === id);
+        if (idx >= 0) state.questions[idx] = { id, genre, text, answer };
+      } else {
+        state.questions.push({ id: 'q_' + Date.now(), genre, text, answer });
+      }
+      saveQuestions(state.questions);
+      renderEditorList();
+      resetEditorForm();
+      renderHostUI();
+      showToast('保存しました！', 'green');
+    }
+
+    function moveQuestion(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.questions.length) return;
+      [state.questions[idx], state.questions[target]] = [state.questions[target], state.questions[idx]];
+      saveQuestions(state.questions);
+      renderEditorList();
+      renderHostUI();
+    }
+
+    function deleteQuestion(idx) {
+      if (state.questions.length <= 1) return;
+      state.questions.splice(idx, 1);
+      saveQuestions(state.questions);
+      renderEditorList();
+      renderHostUI();
+    }
+
+    function importBulkText(replaceAll) {
+      const lines = document.getElementById('ed-bulk-textarea').value.trim().split('\n').map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach((line, i) => {
+        const p = line.split('|').map(s => s.trim());
+        if (p.length >= 2 && p[0] && p[1]) parsed.push({ id: `qb_${Date.now()}_${i}`, text: p[0], answer: p[1], genre: p[2] || '一般' });
+      });
+      if (!parsed.length) { showToast('「問題文 | 正解」形式で入力してください', 'yellow'); return; }
+      state.questions = replaceAll ? parsed : [...state.questions, ...parsed];
+      saveQuestions(state.questions);
+      document.getElementById('ed-bulk-textarea').value = '';
+      switchEditorTab('list');
+      renderEditorList();
+      renderHostUI();
+      showToast(`${parsed.length}問を登録しました！`, 'green');
+    }
+
+    function exportQuestionsJSON() {
+      const blob = new Blob([JSON.stringify(state.questions, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `neon-quiz-${state.roomId}.json`;
+      a.click();
+    }
+
+    function importQuestionsJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed) && parsed.length) {
+            state.questions = parsed;
+            saveQuestions(state.questions);
+            renderEditorList();
+            renderHostUI();
+            showToast(`${parsed.length}問を読み込みました！`, 'green');
+          }
+        } catch (err) { showToast('JSON読み込みエラー', 'pink'); }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    // 12. モード切替 ＆ 初期化
+    function switchMode(target) {
+      state.mode = target;
+      const isHost = target === 'host';
+      const isProj = target === 'projector';
+      const isPlayer = target === 'player';
+
+      document.getElementById('main-header').classList.toggle('hidden', isProj);
+      document.getElementById('host-view').classList.toggle('hidden', !isHost);
+      document.getElementById('projector-view').classList.toggle('hidden', !isProj);
+      document.getElementById('player-view').classList.toggle('hidden', !isPlayer);
+
+      ['header-open-proj-btn', 'header-editor-btn', 'header-sim-btn', 'header-results-btn'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', !isHost);
+      });
+
+      const active = 'px-2.5 py-1 rounded-lg cursor-pointer bg-cyan-500/20 text-cyan-300 border border-cyan-400/50';
+      const idle = 'px-2.5 py-1 rounded-lg cursor-pointer text-slate-400 hover:text-white';
+      document.getElementById('nav-host-btn').className = isHost ? active : idle;
+      document.getElementById('nav-projector-btn').className = isProj ? active : idle;
+      document.getElementById('nav-player-btn').className = isPlayer ? active : idle;
+
+      if (isHost) {
+        renderQRCode('host-qrcode', 148);
+        subscribeRoom(state.roomId);
+        renderHostUI();
+      } else if (isProj) {
+        renderQRCode('proj-qrcode', 76);
+        subscribeRoom(state.roomId);
+        renderProjectorUI();
+      } else {
+        document.getElementById('player-room-input').value = state.roomId;
+        renderPlayerUI();
+      }
+    }
+
+    function toggleSimDrawer() {
+      state.simDrawerOpen = !state.simDrawerOpen;
+      document.getElementById('sim-drawer').classList.toggle('hidden', !state.simDrawerOpen);
+    }
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+    }
+    function toggleTypeSound() {
+      state.typeSoundEnabled = !state.typeSoundEnabled;
+      document.getElementById('type-sound-label').textContent = state.typeSoundEnabled ? 'ON' : 'OFF';
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (state.mode === 'host' && state.simDrawerOpen) {
+        if (e.key.toLowerCase() === 'a') triggerSimBuzz('sim_a', 'プレイヤーA', '#00f3ff');
+        if (e.key.toLowerCase() === 'l') triggerSimBuzz('sim_b', 'プレイヤーB', '#ff007f');
+      } else if (state.mode === 'player' && state.joinedRoom && e.code === 'Space') {
+        e.preventDefault();
+        pressPlayerBuzzer();
+      }
+    });
+
+    window.addEventListener('load', () => switchMode(state.mode));
   </script>
 </body>
 </html>
