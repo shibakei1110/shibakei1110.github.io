@@ -491,7 +491,7 @@
             <div id="sub-active-mode-badge" class="px-4 py-1.5 rounded-[4px] bg-neonCyan/20 border border-neonCyan/60 text-neonCyan text-base sm:text-lg font-extrabold">
               👀 黙読タイマー
             </div>
-            <button id="btn-open-student-timer" onclick="openStudentTimerWindow()" class="px-4 py-2 rounded-[4px] bg-neonPurple/20 hover:bg-neonPurple/35 border border-neonPurple text-neonPurple hover:text-white font-extrabold text-sm sm:text-base shadow-[0_0_14px_rgba(181,55,242,0.3)] transition flex items-center gap-2 cursor-pointer">
+            <button id="btn-open-student-timer" onclick="openStudentTimerWindow()" class="px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,243,255,0.4)] transition flex items-center gap-2 cursor-pointer">
               <span>🖥️</span>
               <span>タイマーを別画面出力</span>
             </button>
@@ -558,22 +558,31 @@
           <div id="prompter-phase-list" class="space-y-2 max-h-[65vh] overflow-y-auto pr-1">
             <!-- JSで動的生成 -->
           </div>
-          <!-- 選択中フェーズヘッダー＆前後移動・生徒用画面出力スクエアボタン -->
-          <div class="glass-panel px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span id="prompter-phase-index" class="text-sm font-mono font-bold text-neonCyan">PHASE 01</span>
-              <h3 id="prompter-phase-title" class="text-2xl sm:text-[26px] font-extrabold text-white">導入・漢字確認</h3>
+        </div>
+
+        <!-- 右：発問・つまずき補足・板書メモ エディタ＆ビューア -->
+        <div class="lg:col-span-8 space-y-5">
+          <!-- 選択中フェーズヘッダー＆生徒用画面出力スクエアボタン（最上部右端に配置） -->
+          <div class="glass-panel px-5 py-4 border-neonCyan/40 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="prompter-phase-index" class="text-sm font-mono font-bold text-neonCyan">PHASE 01</span>
+                  <span id="prompter-phase-duration" class="px-2 py-0.5 rounded-[3px] bg-neonCyan/15 border border-neonCyan/40 font-mono text-xs font-bold text-neonCyan">05:00</span>
+                </div>
+                <h3 id="prompter-phase-title" class="text-2xl sm:text-[26px] font-extrabold text-white">導入・漢字確認</h3>
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button id="btn-open-student-prompter" onclick="openStudentPrompterWindow()" class="px-4 py-2 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border border-neonCyan text-neonCyan font-extrabold text-sm sm:text-base shadow-[0_0_14px_rgba(0,243,255,0.3)] transition flex items-center gap-2 cursor-pointer">
-                <span>🖥️</span>
-                <span>生徒用画面を出力</span>
-              </button>
               <button onclick="stepPrompterPhase(-1)" class="px-3.5 py-2 rounded-[4px] bg-midnight hover:bg-white/15 border border-white/25 text-base font-bold text-slate-200 transition cursor-pointer">
                 ← 前の活動
               </button>
               <button onclick="stepPrompterPhase(1)" class="px-3.5 py-2 rounded-[4px] bg-midnight hover:bg-neonCyan/20 border border-neonCyan/50 text-base font-bold text-neonCyan transition cursor-pointer">
                 次の活動 →
+              </button>
+              <button id="btn-open-student-prompter" onclick="openStudentPrompterWindow()" class="px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,243,255,0.45)] transition flex items-center gap-2 cursor-pointer">
+                <span>🖥️</span>
+                <span>生徒用画面を出力</span>
               </button>
             </div>
           </div>
@@ -590,9 +599,14 @@
 
           <!-- 2. つまずき・語句補足メモ -->
           <div class="glass-panel p-6 border-neonAmber/50 space-y-3">
-            <span class="text-base sm:text-lg font-extrabold text-neonAmber tracking-wider flex items-center gap-2">
-              <span>🗣️</span> つまずき補足・指導のポイント
-            </span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-base sm:text-lg font-extrabold text-neonAmber tracking-wider flex items-center gap-2">
+                <span>🗣️</span> つまずき補足・指導のポイント
+              </span>
+              <span class="px-2.5 py-0.5 rounded-[3px] bg-neonAmber/15 border border-neonAmber/40 text-xs font-bold text-neonAmber">
+                ※生徒用画面には表示されません
+              </span>
+            </div>
             <textarea id="prompter-hints" rows="3" oninput="savePrompterField('hints', this.value)"
               placeholder="生徒がつまずきやすい語句や、机間指導でのヒントを入力..."
               class="w-full bg-midnight/85 border border-white/20 focus:border-neonAmber rounded-[4px] p-4 text-lg sm:text-[22px] text-slate-100 leading-relaxed focus:outline-none resize-y"></textarea>
@@ -1489,12 +1503,6 @@
       syncStudentWindows();
     }
 
-    function setBoardDirection(dir) {
-      state.boardDirection = dir;
-      saveState();
-      applyBoardDirectionUI();
-    }
-
     function applyBoardDirectionUI() {
       const ta = document.getElementById('prompter-board');
       const btnV = document.getElementById('btn-board-vertical');
@@ -1544,6 +1552,8 @@
       if (!p) return;
 
       document.getElementById('prompter-phase-index').textContent = `PHASE ${String(idx + 1).padStart(2, '0')}${idx === state.currentPhaseIndex ? '  ■ 進行中' : ''}`;
+      const durEl = document.getElementById('prompter-phase-duration');
+      if (durEl) durEl.textContent = formatTime(p.baseSec);
       document.getElementById('prompter-phase-title').textContent = p.title;
       document.getElementById('prompter-key-question').value = p.keyQuestion || '';
       document.getElementById('prompter-hints').value = p.hints || '';
@@ -2279,19 +2289,19 @@
       if (pBtn) {
         if (pOpen) {
           pBtn.innerHTML = '<span>🟢</span><span>別画面出力中</span>';
-          pBtn.className = 'px-4 py-2 rounded-[4px] bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400 text-emerald-300 font-extrabold text-sm sm:text-base shadow-[0_0_14px_rgba(16,185,129,0.3)] transition flex items-center gap-2 cursor-pointer';
+          pBtn.className = 'px-5 py-2.5 rounded-[4px] bg-emerald-500/25 hover:bg-emerald-500/35 border-2 border-emerald-400 text-emerald-300 font-extrabold text-base shadow-[0_0_16px_rgba(16,185,129,0.35)] transition flex items-center gap-2 cursor-pointer';
         } else {
           pBtn.innerHTML = '<span>🖥️</span><span>生徒用画面を出力</span>';
-          pBtn.className = 'px-4 py-2 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border border-neonCyan text-neonCyan font-extrabold text-sm sm:text-base shadow-[0_0_14px_rgba(0,243,255,0.3)] transition flex items-center gap-2 cursor-pointer';
+          pBtn.className = 'px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,243,255,0.45)] transition flex items-center gap-2 cursor-pointer';
         }
       }
       if (tBtn) {
         if (tOpen) {
           tBtn.innerHTML = '<span>🟢</span><span>別画面出力中</span>';
-          tBtn.className = 'px-4 py-2 rounded-[4px] bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400 text-emerald-300 font-extrabold text-sm sm:text-base shadow-[0_0_14px_rgba(16,185,129,0.3)] transition flex items-center gap-2 cursor-pointer';
+          tBtn.className = 'px-5 py-2.5 rounded-[4px] bg-emerald-500/25 hover:bg-emerald-500/35 border-2 border-emerald-400 text-emerald-300 font-extrabold text-base shadow-[0_0_16px_rgba(16,185,129,0.35)] transition flex items-center gap-2 cursor-pointer';
         } else {
           tBtn.innerHTML = '<span>🖥️</span><span>タイマーを別画面出力</span>';
-          tBtn.className = 'px-4 py-2 rounded-[4px] bg-neonPurple/20 hover:bg-neonPurple/35 border border-neonPurple text-neonPurple hover:text-white font-extrabold text-sm sm:text-base shadow-[0_0_14px_rgba(181,55,242,0.3)] transition flex items-center gap-2 cursor-pointer';
+          tBtn.className = 'px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,243,255,0.4)] transition flex items-center gap-2 cursor-pointer';
         }
       }
     }
