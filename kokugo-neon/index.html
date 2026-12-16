@@ -21,11 +21,11 @@
             mono: ['"JetBrains Mono"', 'monospace'],
           },
           colors: {
-            midnight: '#090d16',
+            midnight: '#070b14',
             panel: '#111827',
-            neonCyan: '#00f3ff',
+            neonCyan: '#00f5d4',
             elecBlue: '#38bdf8',
-            neonPurple: '#b537f2',
+            neonPurple: '#b5179e',
             neonAmber: '#ffb703',
             neonRose: '#ff2a85',
           }
@@ -35,10 +35,10 @@
   </script>
   <style>
     :root {
-      --bg-midnight: #090d16;
-      --cyan: #00f3ff;
+      --bg-midnight: #070b14;
+      --cyan: #00f5d4;
       --blue: #38bdf8;
-      --purple: #b537f2;
+      --purple: #b5179e;
       --amber: #ffb703;
       --rose: #ff2a85;
     }
@@ -46,8 +46,8 @@
     body {
       background-color: var(--bg-midnight);
       background-image:
-        radial-gradient(circle at 12% 8%, rgba(0, 243, 255, 0.08) 0%, transparent 42%),
-        radial-gradient(circle at 88% 15%, rgba(181, 55, 242, 0.09) 0%, transparent 42%),
+        radial-gradient(circle at 12% 8%, rgba(0, 245, 212, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(181, 23, 158, 0.1) 0%, transparent 42%),
         radial-gradient(circle at 50% 92%, rgba(56, 189, 248, 0.06) 0%, transparent 48%);
       color: #f1f5f9;
       font-size: 18px;
@@ -279,33 +279,35 @@
     </div>
   </header>
 
-  <!-- ==================== スクエア・ドック風 3タブバー ==================== -->
-  <nav class="max-w-6xl mx-auto px-3 sm:px-6 pt-4 pb-2">
-    <div class="relative grid grid-cols-3 tab-dock p-1">
-      <!-- スライドするネオンアクティブスクエア -->
-      <div id="tab-active-pill"></div>
+  <!-- ==================== スクエア・ドック風 3タブバー（ヘッダー直下に固定） ==================== -->
+  <div class="sticky top-[64px] z-30 bg-midnight/90 backdrop-blur-xl border-b border-white/10">
+    <nav class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5">
+      <div class="relative grid grid-cols-3 tab-dock p-1">
+        <!-- スライドするネオンアクティブスクエア -->
+        <div id="tab-active-pill"></div>
 
-      <button id="tab-btn-timeline" onclick="switchTab('timeline')" class="relative z-10 py-3 px-2 sm:px-4 rounded-[4px] text-base sm:text-lg font-extrabold transition flex items-center justify-center gap-2 cursor-pointer">
-        <span class="text-lg sm:text-xl">⚡</span>
-        <span class="truncate">伸縮タイムライン</span>
-      </button>
+        <button id="tab-btn-timeline" onclick="switchTab('timeline')" class="relative z-10 py-3 px-2 sm:px-4 rounded-[4px] text-base sm:text-lg font-extrabold transition flex items-center justify-center gap-2 cursor-pointer">
+          <span class="text-lg sm:text-xl">⚡</span>
+          <span class="truncate">伸縮タイムライン</span>
+        </button>
 
-      <button id="tab-btn-subtimer" onclick="switchTab('subtimer')" class="relative z-10 py-3 px-2 sm:px-4 rounded-[4px] text-base sm:text-lg font-extrabold transition flex items-center justify-center gap-2 cursor-pointer">
-        <span class="text-lg sm:text-xl">📖</span>
-        <span class="truncate">音読・黙読・記述タイマー</span>
-        <!-- バックグラウンド稼働中 LIVE スクエアバッジ -->
-        <span id="tab-sub-live-badge" class="hidden items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-neonPurple/35 border border-neonPurple text-[11px] font-mono font-extrabold text-white shadow-[0_0_10px_#b537f2]">
-          <span class="w-1.5 h-1.5 rounded-[1px] bg-neonPurple animate-ping"></span>
-          <span>LIVE</span>
-        </span>
-      </button>
+        <button id="tab-btn-subtimer" onclick="switchTab('subtimer')" class="relative z-10 py-3 px-2 sm:px-4 rounded-[4px] text-base sm:text-lg font-extrabold transition flex items-center justify-center gap-2 cursor-pointer">
+          <span class="text-lg sm:text-xl">📖</span>
+          <span class="truncate">音読・黙読・記述タイマー</span>
+          <!-- バックグラウンド稼働中 LIVE スクエアバッジ -->
+          <span id="tab-sub-live-badge" class="hidden items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-neonPurple/35 border border-neonPurple text-[11px] font-mono font-extrabold text-white shadow-[0_0_10px_#b537f2]">
+            <span class="w-1.5 h-1.5 rounded-[1px] bg-neonPurple animate-ping"></span>
+            <span>LIVE</span>
+          </span>
+        </button>
 
-      <button id="tab-btn-prompter" onclick="switchTab('prompter')" class="relative z-10 py-3 px-2 sm:px-4 rounded-[4px] text-base sm:text-lg font-extrabold transition flex items-center justify-center gap-2 cursor-pointer">
-        <span class="text-lg sm:text-xl">🖋️</span>
-        <span class="truncate">発問＆板書プロンプター</span>
-      </button>
-    </div>
-  </nav>
+        <button id="tab-btn-prompter" onclick="switchTab('prompter')" class="relative z-10 py-3 px-2 sm:px-4 rounded-[4px] text-base sm:text-lg font-extrabold transition flex items-center justify-center gap-2 cursor-pointer">
+          <span class="text-lg sm:text-xl">🖋️</span>
+          <span class="truncate">発問＆板書プロンプター</span>
+        </button>
+      </div>
+    </nav>
+  </div>
 
   <!-- ==================== メインコンテンツ領域 ==================== -->
   <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4">
@@ -491,7 +493,7 @@
             <div id="sub-active-mode-badge" class="px-4 py-1.5 rounded-[4px] bg-neonCyan/20 border border-neonCyan/60 text-neonCyan text-base sm:text-lg font-extrabold">
               👀 黙読タイマー
             </div>
-            <button id="btn-open-student-timer" onclick="openStudentTimerWindow()" class="px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,243,255,0.4)] transition flex items-center gap-2 cursor-pointer">
+            <button id="btn-open-student-timer" onclick="openStudentWindow('timer')" class="px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,245,212,0.4)] transition flex items-center gap-2 cursor-pointer">
               <span>🖥️</span>
               <span>タイマーを別画面出力</span>
             </button>
@@ -580,7 +582,7 @@
               <button onclick="stepPrompterPhase(1)" class="px-3.5 py-2 rounded-[4px] bg-midnight hover:bg-neonCyan/20 border border-neonCyan/50 text-base font-bold text-neonCyan transition cursor-pointer">
                 次の活動 →
               </button>
-              <button id="btn-open-student-prompter" onclick="openStudentPrompterWindow()" class="px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,243,255,0.45)] transition flex items-center gap-2 cursor-pointer">
+              <button id="btn-open-student-prompter" onclick="openStudentWindow('prompter')" class="px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,245,212,0.45)] transition flex items-center gap-2 cursor-pointer">
                 <span>🖥️</span>
                 <span>生徒用画面を出力</span>
               </button>
@@ -594,7 +596,7 @@
             </span>
             <textarea id="prompter-key-question" rows="2" oninput="savePrompterField('keyQuestion', this.value)"
               placeholder="このフェーズで投げかける核心的な発問を入力..."
-              class="w-full bg-midnight/85 border border-white/20 focus:border-neonCyan rounded-[4px] p-4 font-serif text-[22px] sm:text-[26px] text-white leading-relaxed focus:outline-none resize-y"></textarea>
+              class="w-full bg-midnight/85 border border-white/20 focus:border-neonCyan rounded-[4px] p-4 font-sans font-bold text-[22px] sm:text-[26px] text-white leading-relaxed focus:outline-none resize-y"></textarea>
           </div>
 
           <!-- 2. つまずき・語句補足メモ -->
@@ -1820,10 +1822,12 @@
     }
 
     // =========================================================================
-    // 10. 生徒用別画面出力（プロンプター＆サブタイマー）＆リアルタイム同期
+    // 10. 生徒用別画面出力（共通エンジン＆DOM直接リアルタイム同期）
     // =========================================================================
-    let studentPrompterWin = null;
-    let studentTimerWin = null;
+    let studentWins = {
+      prompter: null,
+      timer: null
+    };
     let fallbackOverlayMode = null; // null | 'prompter' | 'timer'
 
     function buildStudentPayload() {
@@ -1860,393 +1864,430 @@
       };
     }
 
+    // 純粋なHTML/CSSのみで構築された生徒用プロンプターレイアウト（インラインscriptなし）
     function getStudentPrompterHTML() {
-      return `<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>生徒用スクリーン // 発問＆板書</title>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Noto+Sans+JP:wght@700;900&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #070b14;
-      background-image: radial-gradient(circle at 15% 10%, rgba(0,240,255,0.08), transparent 45%), radial-gradient(circle at 85% 90%, rgba(176,38,255,0.08), transparent 45%);
-      color: #f8fafc;
-      font-family: 'Noto Sans JP', sans-serif;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .topbar {
-      background: rgba(13, 19, 33, 0.96);
-      border-bottom: 1px solid rgba(0, 240, 255, 0.35);
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-shrink: 0;
-    }
-    .phase-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      padding: 6px 16px;
-      border-radius: 4px;
-      background: rgba(0, 240, 255, 0.14);
-      border: 1px solid rgba(0, 240, 255, 0.65);
-      font-size: clamp(18px, 2.2vw, 28px);
-      font-weight: 900;
-      color: #ffffff;
-    }
-    .phase-num { color: #00f0ff; font-family: 'JetBrains Mono', monospace; }
-    .top-right { display: flex; align-items: center; gap: 16px; }
-    .sub-mini {
-      display: none;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 14px;
-      border-radius: 4px;
-      background: rgba(176, 38, 255, 0.22);
-      border: 1px solid #b026ff;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: clamp(18px, 2vw, 24px);
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .phase-time {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
-      font-size: clamp(28px, 3.6vw, 48px);
-      font-weight: 800;
-      color: #00f0ff;
-      text-shadow: 0 0 16px rgba(0, 240, 255, 0.6);
-      line-height: 1;
-    }
-    .phase-time.over { color: #ff2a5f; text-shadow: 0 0 18px rgba(255, 42, 95, 0.8); }
-    .fs-btn {
-      padding: 8px 14px;
-      border-radius: 4px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.25);
-      color: #e2e8f0;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .fs-btn:hover { background: rgba(0,240,255,0.2); border-color: #00f0ff; color: #fff; }
-    .progress-track { width: 100%; height: 5px; background: #0d1321; flex-shrink: 0; }
-    .progress-fill { height: 100%; background: linear-gradient(90deg, #00f0ff, #b026ff); transition: width 0.25s linear; }
-    .main {
-      flex: 1;
-      padding: 20px 28px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      min-height: 0;
-    }
-    .question-box {
-      background: rgba(13, 19, 33, 0.9);
-      border: 2px solid rgba(0, 240, 255, 0.7);
-      border-radius: 6px;
-      padding: 18px 26px;
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.18);
-      flex-shrink: 0;
-    }
-    .q-label {
-      font-size: 15px;
-      font-weight: 900;
-      color: #00f0ff;
-      letter-spacing: 0.1em;
-      margin-bottom: 8px;
-    }
-    .q-text {
-      font-family: 'Noto Serif JP', serif;
-      font-size: clamp(24px, 3.2vw, 44px);
-      font-weight: 700;
-      line-height: 1.5;
-      color: #ffffff;
-      white-space: pre-wrap;
-    }
-    .board-box {
-      flex: 1;
-      min-height: 0;
-      background: radial-gradient(circle at center, #0c211d 0%, #061210 100%);
-      border: 2px solid rgba(0, 240, 255, 0.45);
-      border-radius: 6px;
-      padding: 24px 32px;
-      box-shadow: inset 0 0 40px rgba(0,0,0,0.75);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .board-content {
-      flex: 1;
-      font-family: 'Noto Serif JP', serif;
-      font-size: clamp(24px, 2.8vw, 40px);
-      font-weight: 600;
-      color: #ecfdf5;
-      white-space: pre-wrap;
-      overflow: auto;
-    }
-    .board-content.vertical {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      line-height: 2.1;
-      letter-spacing: 0.08em;
-    }
-    .board-content.horizontal {
-      writing-mode: horizontal-tb;
-      line-height: 1.85;
-    }
-  </style>
-</head>
-<body>
-  <div class="topbar">
-    <div class="phase-badge">
-      <span id="sp-num" class="phase-num">01</span>
-      <span id="sp-title">読み込み中...</span>
-    </div>
-    <div class="top-right">
-      <div id="sp-sub-mini" class="sub-mini">
-        <span id="sp-sub-label">黙読</span>
-        <span id="sp-sub-time">00:00</span>
-      </div>
-      <div id="sp-time" class="phase-time">05:00</div>
-      <button class="fs-btn" onclick="if(!document.fullscreenElement){document.documentElement.requestFullscreen().catch(()=>{});}else{document.exitFullscreen().catch(()=>{});}">⛶ 全画面</button>
-    </div>
-  </div>
-  <div class="progress-track"><div id="sp-progress" class="progress-fill" style="width:100%;"></div></div>
-  <div class="main">
-    <div class="question-box">
-      <div class="q-label">■ 今日の問い・ミッション</div>
-      <div id="sp-question" class="q-text"></div>
-    </div>
-    <div class="board-box">
-      <div id="sp-board" class="board-content vertical"></div>
-    </div>
-  </div>
-  <script>
-    window.__updateStudentView = function(d) {
-      document.getElementById('sp-num').textContent = String(d.phaseIndex).padStart(2, '0');
-      document.getElementById('sp-title').textContent = d.phaseTitle;
-      var tEl = document.getElementById('sp-time');
-      tEl.textContent = d.phaseRemText;
-      tEl.className = 'phase-time' + (d.phaseOvertime ? ' over' : '');
-      document.getElementById('sp-progress').style.width = d.phaseProgressPct + '%';
-      document.getElementById('sp-question').textContent = d.keyQuestion || '（発問はまだ入力されていません）';
-      var bEl = document.getElementById('sp-board');
-      bEl.textContent = d.board || '';
-      bEl.className = 'board-content ' + (d.boardDirection === 'vertical' ? 'vertical' : 'horizontal');
-      var subMini = document.getElementById('sp-sub-mini');
-      if (d.subRunning) {
-        subMini.style.display = 'inline-flex';
-        document.getElementById('sp-sub-label').textContent = d.subModeLabel;
-        document.getElementById('sp-sub-time').textContent = d.subRemText;
-      } else {
-        subMini.style.display = 'none';
-      }
-    };
-  <\/script>
-</body>
-</html>`;
+      return [
+        '<!DOCTYPE html>',
+        '<html lang="ja">',
+        '<head>',
+        '  <meta charset="UTF-8" />',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+        '  <title>生徒用スクリーン // 発問＆板書</title>',
+        '  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Noto+Sans+JP:wght@700;900&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">',
+        '  <style>',
+        '    * { box-sizing: border-box; margin: 0; padding: 0; }',
+        '    body {',
+        '      background: #070b14;',
+        '      background-image: radial-gradient(circle at 15% 10%, rgba(0,245,212,0.08), transparent 45%), radial-gradient(circle at 85% 90%, rgba(181,23,158,0.1), transparent 45%);',
+        '      color: #f8fafc;',
+        '      font-family: "Noto Sans JP", sans-serif;',
+        '      height: 100vh;',
+        '      display: flex;',
+        '      flex-direction: column;',
+        '      overflow: hidden;',
+        '    }',
+        '    .topbar {',
+        '      background: rgba(13, 19, 33, 0.96);',
+        '      border-bottom: 1px solid rgba(0, 245, 212, 0.35);',
+        '      padding: 12px 24px;',
+        '      display: flex;',
+        '      align-items: center;',
+        '      justify-content: space-between;',
+        '      gap: 16px;',
+        '      flex-shrink: 0;',
+        '    }',
+        '    .phase-badge {',
+        '      display: inline-flex;',
+        '      align-items: center;',
+        '      gap: 12px;',
+        '      padding: 6px 16px;',
+        '      border-radius: 4px;',
+        '      background: rgba(0, 245, 212, 0.14);',
+        '      border: 1px solid rgba(0, 245, 212, 0.65);',
+        '      font-size: clamp(18px, 2.2vw, 28px);',
+        '      font-weight: 900;',
+        '      color: #ffffff;',
+        '    }',
+        '    .phase-num { color: #00f5d4; font-family: "JetBrains Mono", monospace; }',
+        '    .top-right { display: flex; align-items: center; gap: 16px; }',
+        '    .sub-mini {',
+        '      display: none;',
+        '      align-items: center;',
+        '      gap: 10px;',
+        '      padding: 6px 14px;',
+        '      border-radius: 4px;',
+        '      background: rgba(181, 23, 158, 0.25);',
+        '      border: 1px solid #b5179e;',
+        '      font-family: "JetBrains Mono", monospace;',
+        '      font-size: clamp(18px, 2vw, 24px);',
+        '      font-weight: 800;',
+        '      color: #ffffff;',
+        '    }',
+        '    .phase-time {',
+        '      font-family: "JetBrains Mono", monospace;',
+        '      font-variant-numeric: tabular-nums;',
+        '      font-size: clamp(28px, 3.6vw, 48px);',
+        '      font-weight: 800;',
+        '      color: #00f5d4;',
+        '      text-shadow: 0 0 16px rgba(0, 245, 212, 0.6);',
+        '      line-height: 1;',
+        '    }',
+        '    .phase-time.over { color: #ff2a85; text-shadow: 0 0 18px rgba(255, 42, 133, 0.8); }',
+        '    .fs-btn {',
+        '      padding: 8px 14px;',
+        '      border-radius: 4px;',
+        '      background: rgba(255,255,255,0.08);',
+        '      border: 1px solid rgba(255,255,255,0.25);',
+        '      color: #e2e8f0;',
+        '      font-size: 15px;',
+        '      font-weight: 700;',
+        '      cursor: pointer;',
+        '    }',
+        '    .fs-btn:hover { background: rgba(0,245,212,0.2); border-color: #00f5d4; color: #fff; }',
+        '    .progress-track { width: 100%; height: 5px; background: #0d1321; flex-shrink: 0; }',
+        '    .progress-fill { height: 100%; background: linear-gradient(90deg, #00f5d4, #b5179e); transition: width 0.25s linear; }',
+        '    .main {',
+        '      flex: 1;',
+        '      padding: 20px 28px 24px;',
+        '      display: flex;',
+        '      flex-direction: column;',
+        '      gap: 18px;',
+        '      min-height: 0;',
+        '    }',
+        '    .question-box {',
+        '      background: rgba(13, 19, 33, 0.9);',
+        '      border: 2px solid rgba(0, 245, 212, 0.7);',
+        '      border-radius: 6px;',
+        '      padding: 18px 26px;',
+        '      box-shadow: 0 0 24px rgba(0, 245, 212, 0.18);',
+        '      flex-shrink: 0;',
+        '    }',
+        '    .q-label {',
+        '      font-size: 15px;',
+        '      font-weight: 900;',
+        '      color: #00f5d4;',
+        '      letter-spacing: 0.1em;',
+        '      margin-bottom: 8px;',
+        '    }',
+        '    .q-text {',
+        '      font-family: "Noto Sans JP", sans-serif;',
+        '      font-size: clamp(24px, 3.2vw, 44px);',
+        '      font-weight: 700;',
+        '      line-height: 1.5;',
+        '      color: #ffffff;',
+        '      white-space: pre-wrap;',
+        '    }',
+        '    .board-box {',
+        '      flex: 1;',
+        '      min-height: 0;',
+        '      background: radial-gradient(circle at center, #0c211d 0%, #061210 100%);',
+        '      border: 2px solid rgba(0, 245, 212, 0.45);',
+        '      border-radius: 6px;',
+        '      padding: 24px 32px;',
+        '      box-shadow: inset 0 0 40px rgba(0,0,0,0.75);',
+        '      display: flex;',
+        '      flex-direction: column;',
+        '      overflow: hidden;',
+        '    }',
+        '    .board-content {',
+        '      flex: 1;',
+        '      font-family: "Noto Serif JP", serif;',
+        '      font-size: clamp(24px, 2.8vw, 40px);',
+        '      font-weight: 600;',
+        '      color: #ecfdf5;',
+        '      white-space: pre-wrap;',
+        '      overflow: auto;',
+        '    }',
+        '    .board-content.vertical {',
+        '      writing-mode: vertical-rl;',
+        '      text-orientation: upright;',
+        '      line-height: 2.1;',
+        '      letter-spacing: 0.08em;',
+        '    }',
+        '    .board-content.horizontal {',
+        '      writing-mode: horizontal-tb;',
+        '      line-height: 1.85;',
+        '    }',
+        '  </style>',
+        '</head>',
+        '<body>',
+        '  <div class="topbar">',
+        '    <div class="phase-badge">',
+        '      <span id="sp-num" class="phase-num">01</span>',
+        '      <span id="sp-title">読み込み中...</span>',
+        '    </div>',
+        '    <div class="top-right">',
+        '      <div id="sp-sub-mini" class="sub-mini">',
+        '        <span id="sp-sub-label">黙読</span>',
+        '        <span id="sp-sub-time">00:00</span>',
+        '      </div>',
+        '      <div id="sp-time" class="phase-time">05:00</div>',
+        '      <button id="sp-fs-btn" class="fs-btn" type="button">⛶ 全画面</button>',
+        '    </div>',
+        '  </div>',
+        '  <div class="progress-track"><div id="sp-progress" class="progress-fill" style="width:100%;"></div></div>',
+        '  <div class="main">',
+        '    <div class="question-box">',
+        '      <div class="q-label">■ 今日の問い・ミッション</div>',
+        '      <div id="sp-question" class="q-text"></div>',
+        '    </div>',
+        '    <div class="board-box">',
+        '      <div id="sp-board" class="board-content vertical"></div>',
+        '    </div>',
+        '  </div>',
+        '</body>',
+        '</html>'
+      ].join('\n');
     }
 
+    // 純粋なHTML/CSSのみで構築された生徒用タイマーレイアウト（インラインscriptなし）
     function getStudentTimerHTML() {
-      return `<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>生徒用スクリーン // 音読・黙読・記述タイマー</title>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #070b14;
-      background-image: radial-gradient(circle at 50% 50%, rgba(0,240,255,0.08), transparent 60%);
-      color: #ffffff;
-      font-family: 'Noto Sans JP', sans-serif;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
-      padding: 20px;
-    }
-    .fs-btn {
-      position: absolute;
-      top: 20px;
-      right: 24px;
-      padding: 8px 16px;
-      border-radius: 4px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.25);
-      color: #e2e8f0;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .fs-btn:hover { background: rgba(0,240,255,0.2); border-color: #00f0ff; color: #fff; }
-    .mode-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 16px;
-      padding: 10px 28px;
-      border-radius: 4px;
-      background: rgba(0, 240, 255, 0.15);
-      border: 2px solid #00f0ff;
-      font-size: clamp(24px, 3.2vw, 42px);
-      font-weight: 900;
-      color: #00f0ff;
-      margin-bottom: 24px;
-      box-shadow: 0 0 22px rgba(0, 240, 255, 0.25);
-    }
-    .char-goal {
-      color: #ffffff;
-      font-family: 'JetBrains Mono', monospace;
-      padding-left: 14px;
-      border-left: 2px solid rgba(255,255,255,0.3);
-    }
-    .ring-wrap {
-      position: relative;
-      width: min(68vh, 82vw);
-      height: min(68vh, 82vw);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .center-readout {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .digits {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
-      font-size: clamp(96px, 18vw, 220px);
-      font-weight: 800;
-      line-height: 1;
-      color: #ffffff;
-      text-shadow: 0 0 28px rgba(0, 240, 255, 0.7);
-      transition: color 0.3s ease;
-    }
-    .digits.amber { color: #ffb020; text-shadow: 0 0 30px rgba(255, 176, 32, 0.85); }
-    .digits.rose { color: #ff2a5f; text-shadow: 0 0 36px rgba(255, 42, 95, 0.95); }
-    .status {
-      margin-top: 16px;
-      padding: 6px 20px;
-      border-radius: 4px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.2);
-      font-size: clamp(18px, 2.2vw, 28px);
-      font-weight: 900;
-      letter-spacing: 0.15em;
-      color: #cbd5e1;
-    }
-  </style>
-</head>
-<body>
-  <button class="fs-btn" onclick="if(!document.fullscreenElement){document.documentElement.requestFullscreen().catch(()=>{});}else{document.exitFullscreen().catch(()=>{});}">⛶ 全画面</button>
-  <div class="mode-badge">
-    <span id="st-mode">👀 黙読</span>
-    <span id="st-chars" class="char-goal">600字</span>
-  </div>
-  <div class="ring-wrap">
-    <svg viewBox="0 0 300 300">
-      <circle cx="150" cy="150" r="134" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" />
-      <circle id="st-ring" cx="150" cy="150" r="134" fill="none" stroke="#00f0ff" stroke-width="12" stroke-linecap="butt"
-        stroke-dasharray="841.95" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.12s linear, stroke 0.3s ease;" />
-    </svg>
-    <div class="center-readout">
-      <div id="st-digits" class="digits">01:20</div>
-      <div id="st-status" class="status">一時停止</div>
-    </div>
-  </div>
-  <script>
-    window.__updateStudentView = function(d) {
-      document.getElementById('st-mode').textContent = d.subModeLabel;
-      document.getElementById('st-chars').textContent = d.subCharCount + '字';
-      document.getElementById('st-status').textContent = d.subStatusText;
-      var dig = document.getElementById('st-digits');
-      dig.textContent = d.subRemText;
-      var ring = document.getElementById('st-ring');
-      ring.style.strokeDashoffset = 841.95 * (1 - d.subRatio);
-      if (d.subRemSec <= 10) {
-        dig.className = 'digits rose';
-        ring.style.stroke = '#ff2a5f';
-      } else if (d.subRemSec <= 30) {
-        dig.className = 'digits amber';
-        ring.style.stroke = '#ffb020';
-      } else {
-        dig.className = 'digits';
-        ring.style.stroke = '#00f0ff';
-      }
-    };
-  <\/script>
-</body>
-</html>`;
+      return [
+        '<!DOCTYPE html>',
+        '<html lang="ja">',
+        '<head>',
+        '  <meta charset="UTF-8" />',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+        '  <title>生徒用スクリーン // 音読・黙読・記述タイマー</title>',
+        '  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">',
+        '  <style>',
+        '    * { box-sizing: border-box; margin: 0; padding: 0; }',
+        '    body {',
+        '      background: #070b14;',
+        '      background-image: radial-gradient(circle at 50% 50%, rgba(0,245,212,0.08), transparent 60%);',
+        '      color: #ffffff;',
+        '      font-family: "Noto Sans JP", sans-serif;',
+        '      height: 100vh;',
+        '      display: flex;',
+        '      flex-direction: column;',
+        '      align-items: center;',
+        '      justify-content: center;',
+        '      overflow: hidden;',
+        '      position: relative;',
+        '      padding: 20px;',
+        '    }',
+        '    .fs-btn {',
+        '      position: absolute;',
+        '      top: 20px;',
+        '      right: 24px;',
+        '      padding: 8px 16px;',
+        '      border-radius: 4px;',
+        '      background: rgba(255,255,255,0.08);',
+        '      border: 1px solid rgba(255,255,255,0.25);',
+        '      color: #e2e8f0;',
+        '      font-size: 16px;',
+        '      font-weight: 700;',
+        '      cursor: pointer;',
+        '    }',
+        '    .fs-btn:hover { background: rgba(0,245,212,0.2); border-color: #00f5d4; color: #fff; }',
+        '    .mode-badge {',
+        '      display: inline-flex;',
+        '      align-items: center;',
+        '      gap: 16px;',
+        '      padding: 10px 28px;',
+        '      border-radius: 4px;',
+        '      background: rgba(0, 245, 212, 0.15);',
+        '      border: 2px solid #00f5d4;',
+        '      font-size: clamp(24px, 3.2vw, 42px);',
+        '      font-weight: 900;',
+        '      color: #00f5d4;',
+        '      margin-bottom: 24px;',
+        '      box-shadow: 0 0 22px rgba(0, 245, 212, 0.25);',
+        '    }',
+        '    .char-goal {',
+        '      color: #ffffff;',
+        '      font-family: "JetBrains Mono", monospace;',
+        '      padding-left: 14px;',
+        '      border-left: 2px solid rgba(255,255,255,0.3);',
+        '    }',
+        '    .ring-wrap {',
+        '      position: relative;',
+        '      width: min(68vh, 82vw);',
+        '      height: min(68vh, 82vw);',
+        '      display: flex;',
+        '      align-items: center;',
+        '      justify-content: center;',
+        '    }',
+        '    svg { width: 100%; height: 100%; transform: rotate(-90deg); }',
+        '    .center-readout {',
+        '      position: absolute;',
+        '      inset: 0;',
+        '      display: flex;',
+        '      flex-direction: column;',
+        '      align-items: center;',
+        '      justify-content: center;',
+        '    }',
+        '    .digits {',
+        '      font-family: "JetBrains Mono", monospace;',
+        '      font-variant-numeric: tabular-nums;',
+        '      font-size: clamp(96px, 18vw, 220px);',
+        '      font-weight: 800;',
+        '      line-height: 1;',
+        '      color: #ffffff;',
+        '      text-shadow: 0 0 28px rgba(0, 245, 212, 0.7);',
+        '      transition: color 0.3s ease;',
+        '    }',
+        '    .digits.amber { color: #ffb703; text-shadow: 0 0 30px rgba(255, 183, 3, 0.85); }',
+        '    .digits.rose { color: #ff2a85; text-shadow: 0 0 36px rgba(255, 42, 133, 0.95); }',
+        '    .status {',
+        '      margin-top: 16px;',
+        '      padding: 6px 20px;',
+        '      border-radius: 4px;',
+        '      background: rgba(255,255,255,0.08);',
+        '      border: 1px solid rgba(255,255,255,0.2);',
+        '      font-size: clamp(18px, 2.2vw, 28px);',
+        '      font-weight: 900;',
+        '      letter-spacing: 0.15em;',
+        '      color: #cbd5e1;',
+        '    }',
+        '  </style>',
+        '</head>',
+        '<body>',
+        '  <button id="st-fs-btn" class="fs-btn" type="button">⛶ 全画面</button>',
+        '  <div class="mode-badge">',
+        '    <span id="st-mode">👀 黙読</span>',
+        '    <span id="st-chars" class="char-goal">600字</span>',
+        '  </div>',
+        '  <div class="ring-wrap">',
+        '    <svg viewBox="0 0 300 300">',
+        '      <circle cx="150" cy="150" r="134" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" />',
+        '      <circle id="st-ring" cx="150" cy="150" r="134" fill="none" stroke="#00f5d4" stroke-width="12" stroke-linecap="butt"',
+        '        stroke-dasharray="841.95" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.12s linear, stroke 0.3s ease;" />',
+        '    </svg>',
+        '    <div class="center-readout">',
+        '      <div id="st-digits" class="digits">01:20</div>',
+        '      <div id="st-status" class="status">一時停止</div>',
+        '    </div>',
+        '  </div>',
+        '</body>',
+        '</html>'
+      ].join('\n');
     }
 
-    function openStudentPrompterWindow() {
-      if (studentPrompterWin && !studentPrompterWin.closed) {
-        studentPrompterWin.focus();
+    // 親ウィンドウから子ウィンドウのDOMを直接書き換える同期関数
+    function applyPayloadToDocument(doc, mode, d) {
+      if (!doc) return;
+      if (mode === 'prompter') {
+        const numEl = doc.getElementById('sp-num');
+        const titleEl = doc.getElementById('sp-title');
+        const timeEl = doc.getElementById('sp-time');
+        const progEl = doc.getElementById('sp-progress');
+        const qEl = doc.getElementById('sp-question');
+        const bEl = doc.getElementById('sp-board');
+        const subMini = doc.getElementById('sp-sub-mini');
+        const subLabel = doc.getElementById('sp-sub-label');
+        const subTime = doc.getElementById('sp-sub-time');
+
+        if (!numEl) return;
+        numEl.textContent = String(d.phaseIndex).padStart(2, '0');
+        titleEl.textContent = d.phaseTitle;
+        timeEl.textContent = d.phaseRemText;
+        timeEl.className = 'phase-time' + (d.phaseOvertime ? ' over' : '');
+        progEl.style.width = d.phaseProgressPct + '%';
+        qEl.textContent = d.keyQuestion || '（発問はまだ入力されていません）';
+        bEl.textContent = d.board || '';
+        bEl.className = 'board-content ' + (d.boardDirection === 'vertical' ? 'vertical' : 'horizontal');
+
+        if (d.subRunning) {
+          subMini.style.display = 'inline-flex';
+          subLabel.textContent = d.subModeLabel;
+          subTime.textContent = d.subRemText;
+        } else {
+          subMini.style.display = 'none';
+        }
+      } else if (mode === 'timer') {
+        const modeEl = doc.getElementById('st-mode');
+        const charsEl = doc.getElementById('st-chars');
+        const statusEl = doc.getElementById('st-status');
+        const digEl = doc.getElementById('st-digits');
+        const ringEl = doc.getElementById('st-ring');
+
+        if (!modeEl) return;
+        modeEl.textContent = d.subModeLabel;
+        charsEl.textContent = d.subCharCount + '字';
+        statusEl.textContent = d.subStatusText;
+        digEl.textContent = d.subRemText;
+        ringEl.style.strokeDashoffset = 841.95 * (1 - d.subRatio);
+
+        if (d.subRemSec <= 10) {
+          digEl.className = 'digits rose';
+          ringEl.style.stroke = '#ff2a85';
+        } else if (d.subRemSec <= 30) {
+          digEl.className = 'digits amber';
+          ringEl.style.stroke = '#ffb703';
+        } else {
+          digEl.className = 'digits';
+          ringEl.style.stroke = '#00f5d4';
+        }
+      }
+    }
+
+    // 子ウィンドウ内の全画面ボタンイベントを親からアタッチ
+    function bindFullscreenButton(doc, btnId) {
+      if (!doc) return;
+      const btn = doc.getElementById(btnId);
+      if (btn) {
+        btn.onclick = () => {
+          try {
+            if (!doc.fullscreenElement) {
+              doc.documentElement.requestFullscreen().catch(() => {});
+            } else {
+              doc.exitFullscreen().catch(() => {});
+            }
+          } catch (e) {}
+        };
+      }
+    }
+
+    // 共通の別ウィンドウ生成・同期エンジン
+    function openStudentWindow(mode) {
+      const existingWin = studentWins[mode];
+      if (existingWin && !existingWin.closed) {
+        existingWin.focus();
         syncStudentWindows();
         return;
       }
-      const win = window.open('', 'kokugo_student_prompter', 'width=1280,height=720');
+
+      // ユーザー操作イベント内で同期的に window.open を最初に実行
+      const winName = 'kokugo_win_' + mode;
+      const winFeatures = 'width=1280,height=800,resizable=yes,scrollbars=yes';
+      let win = null;
+      try {
+        win = window.open('', winName, winFeatures);
+      } catch (e) {
+        win = null;
+      }
+
       if (!win) {
-        openFallbackStudentOverlay('prompter');
+        openFallbackStudentOverlay(mode);
         return;
       }
-      studentPrompterWin = win;
+
+      studentWins[mode] = win;
+      const html = mode === 'prompter' ? getStudentPrompterHTML() : getStudentTimerHTML();
+
       win.document.open();
-      win.document.write(getStudentPrompterHTML());
+      win.document.write(html);
       win.document.close();
+
+      bindFullscreenButton(win.document, mode === 'prompter' ? 'sp-fs-btn' : 'st-fs-btn');
+
       win.onbeforeunload = () => {
-        studentPrompterWin = null;
+        studentWins[mode] = null;
         updateOutputButtonsUI();
       };
+
+      // 描画完了直後に初回同期＆ボタン状態更新
+      syncStudentWindows();
+      updateOutputButtonsUI();
       setTimeout(() => {
         syncStudentWindows();
         updateOutputButtonsUI();
-      }, 100);
-      showToast('生徒用プロンプター画面を別ウィンドウで開きました');
-    }
+      }, 80);
 
-    function openStudentTimerWindow() {
-      if (studentTimerWin && !studentTimerWin.closed) {
-        studentTimerWin.focus();
-        syncStudentWindows();
-        return;
-      }
-      const win = window.open('', 'kokugo_student_timer', 'width=1280,height=720');
-      if (!win) {
-        openFallbackStudentOverlay('timer');
-        return;
-      }
-      studentTimerWin = win;
-      win.document.open();
-      win.document.write(getStudentTimerHTML());
-      win.document.close();
-      win.onbeforeunload = () => {
-        studentTimerWin = null;
-        updateOutputButtonsUI();
-      };
-      setTimeout(() => {
-        syncStudentWindows();
-        updateOutputButtonsUI();
-      }, 100);
-      showToast('生徒用タイマー画面を別ウィンドウで開きました');
+      showToast(mode === 'prompter'
+        ? '生徒用プロンプター画面を別ウィンドウで開きました'
+        : '生徒用タイマー画面を別ウィンドウで開きました');
     }
 
     function openFallbackStudentOverlay(mode) {
@@ -2259,7 +2300,9 @@
       doc.open();
       doc.write(mode === 'prompter' ? getStudentPrompterHTML() : getStudentTimerHTML());
       doc.close();
-      setTimeout(() => syncStudentWindows(), 100);
+      bindFullscreenButton(doc, mode === 'prompter' ? 'sp-fs-btn' : 'st-fs-btn');
+      syncStudentWindows();
+      setTimeout(() => syncStudentWindows(), 80);
     }
 
     function closeFallbackStudentOverlay() {
@@ -2283,8 +2326,8 @@
     function updateOutputButtonsUI() {
       const pBtn = document.getElementById('btn-open-student-prompter');
       const tBtn = document.getElementById('btn-open-student-timer');
-      const pOpen = studentPrompterWin && !studentPrompterWin.closed;
-      const tOpen = studentTimerWin && !studentTimerWin.closed;
+      const pOpen = studentWins.prompter && !studentWins.prompter.closed;
+      const tOpen = studentWins.timer && !studentWins.timer.closed;
 
       if (pBtn) {
         if (pOpen) {
@@ -2292,7 +2335,7 @@
           pBtn.className = 'px-5 py-2.5 rounded-[4px] bg-emerald-500/25 hover:bg-emerald-500/35 border-2 border-emerald-400 text-emerald-300 font-extrabold text-base shadow-[0_0_16px_rgba(16,185,129,0.35)] transition flex items-center gap-2 cursor-pointer';
         } else {
           pBtn.innerHTML = '<span>🖥️</span><span>生徒用画面を出力</span>';
-          pBtn.className = 'px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,243,255,0.45)] transition flex items-center gap-2 cursor-pointer';
+          pBtn.className = 'px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,245,212,0.45)] transition flex items-center gap-2 cursor-pointer';
         }
       }
       if (tBtn) {
@@ -2301,39 +2344,38 @@
           tBtn.className = 'px-5 py-2.5 rounded-[4px] bg-emerald-500/25 hover:bg-emerald-500/35 border-2 border-emerald-400 text-emerald-300 font-extrabold text-base shadow-[0_0_16px_rgba(16,185,129,0.35)] transition flex items-center gap-2 cursor-pointer';
         } else {
           tBtn.innerHTML = '<span>🖥️</span><span>タイマーを別画面出力</span>';
-          tBtn.className = 'px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,243,255,0.4)] transition flex items-center gap-2 cursor-pointer';
+          tBtn.className = 'px-5 py-2.5 rounded-[4px] bg-gradient-to-r from-neonCyan/25 to-elecBlue/25 hover:from-neonCyan/40 hover:to-elecBlue/40 border-2 border-neonCyan text-neonCyan hover:text-white font-extrabold text-base shadow-[0_0_18px_rgba(0,245,212,0.4)] transition flex items-center gap-2 cursor-pointer';
         }
       }
     }
 
     function syncStudentWindows() {
       const payload = buildStudentPayload();
-      if (studentPrompterWin && !studentPrompterWin.closed) {
+
+      if (studentWins.prompter && !studentWins.prompter.closed) {
         try {
-          if (typeof studentPrompterWin.__updateStudentView === 'function') {
-            studentPrompterWin.__updateStudentView(payload);
-          }
+          applyPayloadToDocument(studentWins.prompter.document, 'prompter', payload);
         } catch (e) {}
       }
-      if (studentTimerWin && !studentTimerWin.closed) {
+
+      if (studentWins.timer && !studentWins.timer.closed) {
         try {
-          if (typeof studentTimerWin.__updateStudentView === 'function') {
-            studentTimerWin.__updateStudentView(payload);
-          }
+          applyPayloadToDocument(studentWins.timer.document, 'timer', payload);
         } catch (e) {}
       }
+
       if (fallbackOverlayMode) {
         try {
           const fw = document.getElementById('fallback-student-frame').contentWindow;
-          if (fw && typeof fw.__updateStudentView === 'function') {
-            fw.__updateStudentView(payload);
+          if (fw && fw.document) {
+            applyPayloadToDocument(fw.document, fallbackOverlayMode, payload);
           }
         } catch (e) {}
       }
     }
 
     // =========================================================================
-    // 11. 初期化＆メインループ（100ms間隔でリアルタイム同期）
+    // 11. 初期化＆メインループ（200ms間隔でリアルタイム同期）
     // =========================================================================
     window.onload = function () {
       loadState();
@@ -2367,7 +2409,7 @@
             renderTimeline();
           }
         }
-      }, 100);
+      }, 200);
     };
   </script>
 </body>
